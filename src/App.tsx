@@ -49,6 +49,7 @@ const OfflinePage = lazy(() => import('@/pages/OfflinePage'));
 const SupportProjectPage = lazy(() => import('@/pages/SupportProjectPage'));
   const ExerciciosIndexPage = lazy(() => import('@/pages/ExerciciosIndexPage'));
 const GabaritosPage = lazy(() => import('@/pages/GabaritosPage'));
+const RevisaoPage = lazy(() => import('@/pages/RevisaoPage'));
 const EventsPage = lazy(() => import('@/pages/EventsPage'));
   const CalculadoraPage = lazy(() => import('@/pages/CalculadoraPage'));
   const CommunityPage = lazy(() => import('@/pages/CommunityPage'));
@@ -124,6 +125,7 @@ const AppContent = () => {
                 <Route path="/simulado/:id" element={<ProtectedRoute><StudentAppShell><SimuladoPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/exercises/:id" element={<ProtectedRoute><StudentAppShell><ExercisesPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/exercicios" element={<ProtectedRoute><StudentAppShell><ExerciciosIndexPage /></StudentAppShell></ProtectedRoute>} />
+                <Route path="/revisao" element={<ProtectedRoute><StudentAppShell><RevisaoPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/gabaritos" element={<ProtectedRoute><StudentAppShell><GabaritosPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/eventos" element={<ProtectedRoute><StudentAppShell><EventsPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/profile" element={<ProtectedRoute><StudentAppShell><ProfilePage /></StudentAppShell></ProtectedRoute>} />
