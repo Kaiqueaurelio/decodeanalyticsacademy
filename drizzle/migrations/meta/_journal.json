@@ -29,6 +29,13 @@
       "when": 1794099924046,
       "tag": "0003_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794100200792,
+      "tag": "0004_student_access",
+      "breakpoints": true
     }
   ]
 }
