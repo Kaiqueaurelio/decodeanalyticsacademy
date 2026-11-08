@@ -1229,7 +1229,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     type Provider = { name: string; url: string; key: string; models: string[]; effort: boolean };
     const providers: Provider[] = [];
     const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");
-    if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["moonshotai/kimi-k2.6", "nvidia/nemotron-3-super-120b-a12b", "deepseek-ai/deepseek-v4.1-flash", "mistralai/mistral-large-2-instruct"], effort: false });
+    if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["deepseek-ai/deepseek-v4.1-flash", "mistralai/mistral-large-2-instruct", "nvidia/nemotron-3-super-120b-a12b"], effort: false });
     if (GOOGLE_AI_API_KEY) providers.push({ name: "google", url: GOOGLE_URL, key: GOOGLE_AI_API_KEY, models: [GOOGLE_MODEL, GOOGLE_FALLBACK_MODEL], effort: true });
     if (LOVABLE_API_KEY) providers.push({ name: "gateway", url: "https://ai.gateway.lovable.dev/v1/chat/completions", key: LOVABLE_API_KEY, models: ["google/gemini-3.8-flash"], effort: false });
     let pIdx = 0;
@@ -1241,6 +1241,8 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
       const p = providers[pIdx];
       return fetch(p.url, {
         method: "POST",
+        // NVIDIA às vezes demora: após 30s cai para o próximo modelo/provedor.
+        ...(p.name === "nvidia" ? { signal: AbortSignal.timeout(30000) } : {}),
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.key}` },
         body: JSON.stringify({
           model,
@@ -1256,10 +1258,14 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
 
     // Tenta cada modelo de cada provedor até um responder.
     const requestModel = async (stream: boolean): Promise<Response | { errorStatus: number; errorText: string }> => {
-      let res = await callModel(currentModel, stream);
+      const safeCall = async (m: string) => {
+        try { return await callModel(m, stream); }
+        catch (e) { return new Response(String(e), { status: 504 }); }
+      };
+      let res = await safeCall(currentModel);
       if (res.status === 400 && effort) {
         effort = null;
-        res = await callModel(currentModel, stream);
+        res = await safeCall(currentModel);
       }
       while (!res.ok) {
         const p = providers[pIdx];
@@ -1273,7 +1279,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
         } else break;
         const failText = await res.text().catch(() => "");
         console.log(`[ella-chat] falha ${res.status}: ${failText.slice(0, 160)} -> tentando ${providers[pIdx].name}/${currentModel}`);
-        res = await callModel(currentModel, stream);
+        res = await safeCall(currentModel);
       }
       if (!res.ok) {
         const errorText = await res.text();
