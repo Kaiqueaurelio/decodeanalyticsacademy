@@ -42,6 +42,20 @@ export function getBuildInfo() {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "8.7.0",
+    date: "2026-11-08",
+    title: "Auditoria completa: 13 rotinas restauradas",
+    description: "Funções que falhavam silenciosamente agora funcionam, e brechas de segurança foram fechadas.",
+    changes: [
+      { kind: 'fix', text: 'Botão "Nova Página", separar por data e validação cronológica voltaram a funcionar.' },
+      { kind: 'fix', text: 'Simulado semanal finaliza e mostra gabarito das questões respondidas.' },
+      { kind: 'fix', text: 'Streak diário, criação/exclusão de exercícios e relatório PDF do aluno restaurados.' },
+      { kind: 'fix', text: 'Lista de vagas carregava com erro; busca semântica estava quebrada.' },
+      { kind: 'security', text: 'Bloqueadas funções que permitiam a qualquer pessoa dar XP máximo ou concluir semestres.' },
+      { kind: 'security', text: 'Limite de tentativas de login por RA ativado.' },
+    ],
+  },
+  {
     version: "8.6.2",
     date: "2026-11-08",
     title: "Anotações salvas e Ella resiliente",

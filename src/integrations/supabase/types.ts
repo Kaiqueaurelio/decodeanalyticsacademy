@@ -3631,6 +3631,39 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_create_exercise: {
+        Args: { _payload: Json }
+        Returns: {
+          allow_image_upload: boolean
+          apostila_id: string
+          correct_answer: string
+          created_at: string
+          expected_answer: Json
+          explanation: string | null
+          id: string
+          min_chars: number
+          options: Json
+          question: string
+          question_type: string
+          reference_answer: string | null
+          sort_order: number
+          type: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "exercises"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_delete_exercise: {
+        Args: { _exercise_id: string }
+        Returns: undefined
+      }
+      admin_delete_exercises_for_apostila: {
+        Args: { _apostila_id: string }
+        Returns: number
+      }
       admin_list_exercises: {
         Args: never
         Returns: {
@@ -3660,6 +3693,14 @@ export type Database = {
         Args: { _answer_id: string; _selected_answer: string }
         Returns: Json
       }
+      auth_rate_limit_check: {
+        Args: { _identifier: string; _ip_address: string }
+        Returns: Json
+      }
+      auth_rate_limit_record: {
+        Args: { _identifier: string; _ip_address: string; _success: boolean }
+        Returns: undefined
+      }
       award_badge: { Args: { _criteria: string }; Returns: Json }
       can_view_apostila: { Args: { _apostila_id: string }; Returns: boolean }
       check_exercise_answer: {
@@ -3688,6 +3729,27 @@ export type Database = {
       }
       count_open_security_notifications: { Args: never; Returns: Json }
       count_tira_duvidas_today: { Args: { _user_id: string }; Returns: number }
+      create_apostila_page: {
+        Args: { _apostila_id: string; _user_id?: string }
+        Returns: {
+          apostila_id: string
+          content: string
+          created_at: string
+          created_by: string | null
+          embedding: string | null
+          id: string
+          position: number
+          saved_date: string | null
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "apostila_pages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       delete_user_completely: {
         Args: { _target_user_id: string }
         Returns: undefined
@@ -3710,6 +3772,7 @@ export type Database = {
         }
         Returns: Json
       }
+      finish_weekly_simulado: { Args: { _simulado_id: string }; Returns: Json }
       force_complete_semesters_upto_five: {
         Args: { _user_id: string }
         Returns: undefined
@@ -3731,6 +3794,22 @@ export type Database = {
       get_email_for_ra: { Args: { _ra: string }; Returns: string }
       get_exercise_counts: { Args: never; Returns: Json }
       get_exercise_reveal: { Args: { _exercise_id: string }; Returns: Json }
+      get_public_jobs: {
+        Args: never
+        Returns: {
+          company_logo_url: string
+          company_name: string
+          description: string
+          id: string
+          is_active: boolean
+          location: string
+          published_at: string
+          requirements: string
+          salary_range: string
+          title: string
+          type: Database["public"]["Enums"]["job_type"]
+        }[]
+      }
       get_public_leaderboard: {
         Args: { _limit?: number }
         Returns: {
@@ -3741,7 +3820,19 @@ export type Database = {
         }[]
       }
       get_quiz_questions: { Args: { _quiz_id: string }; Returns: Json }
+      get_simulado_answer_reveals: {
+        Args: { _simulado_id: string }
+        Returns: {
+          correct_answer: string
+          explanation: string
+          id: string
+        }[]
+      }
       get_student_detail: { Args: { _user_id: string }; Returns: Json }
+      get_student_performance_report: {
+        Args: { _user_id: string }
+        Returns: Json
+      }
       get_student_rankings: {
         Args: { _limit?: number }
         Returns: {
@@ -3819,6 +3910,15 @@ export type Database = {
       maximize_user_gamification: {
         Args: { _user_id: string }
         Returns: undefined
+      }
+      record_study_streak: { Args: { _user_id: string }; Returns: Json }
+      run_apostila_chronology_validation: {
+        Args: { _apostila_id: string; _trigger_source?: string }
+        Returns: Json
+      }
+      separate_apostila_pages_by_date: {
+        Args: { _apostila_id: string; _user_id?: string }
+        Returns: Json
       }
       snapshot_apostila_version: {
         Args: { _apostila_id: string }
