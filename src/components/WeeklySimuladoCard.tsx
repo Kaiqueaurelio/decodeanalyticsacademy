@@ -34,7 +34,7 @@ export function WeeklySimuladoCard() {
       // em andamento → conta respondidas
       const { count } = await supabase
         .from('weekly_simulado_answers')
-        .select('*', { count: 'exact', head: true })
+        .select('id', { count: 'exact', head: true })
         .eq('simulado_id', data.id)
         .not('selected_answer', 'is', null);
       setState({ kind: 'in_progress', id: data.id, total: data.total_questions, answered: count || 0 });
