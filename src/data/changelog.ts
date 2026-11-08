@@ -42,6 +42,17 @@ export function getBuildInfo() {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "8.6.2",
+    date: "2026-11-08",
+    title: "Anotações salvas e Ella resiliente",
+    description: "Anotações do leitor agora ficam guardadas e a Ella tem provedor de reserva.",
+    changes: [
+      { kind: 'fix', text: 'Anotações: permissões do banco corrigidas e vínculo inválido com capítulos removido.' },
+      { kind: 'security', text: 'Regras de acesso das anotações restritas ao próprio aluno logado.' },
+      { kind: 'fix', text: 'Ella usa o provedor reserva automaticamente quando a chave Google falha.' },
+    ],
+  },
+  {
     version: "8.6.1",
     date: "2026-10-14",
     title: "Salvamento real de apostilas",
