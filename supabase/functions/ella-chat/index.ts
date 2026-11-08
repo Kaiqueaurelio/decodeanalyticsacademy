@@ -1111,7 +1111,8 @@ Deno.serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    if (!GOOGLE_AI_API_KEY) throw new Error("Chave do provedor Google não configurada em Admin → Provedor do Assistente.");
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!GOOGLE_AI_API_KEY && !LOVABLE_API_KEY) throw new Error("Nenhum provedor de IA configurado.");
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
@@ -1229,12 +1230,15 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     let effort: string | null = "low";
     console.log(`[ella-chat] provider=google-direct model=${currentModel} stream=${wantsStream}`);
 
+    // Provedor principal: Google (se houver chave). Reserva: Lovable AI Gateway.
+    let useGateway = !GOOGLE_AI_API_KEY;
+    if (useGateway) currentModel = "google/gemini-2.5-flash";
     const callModel = (model: string, stream: boolean) =>
-      fetch(GOOGLE_URL, {
+      fetch(useGateway ? "https://ai.gateway.lovable.dev/v1/chat/completions" : GOOGLE_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${GOOGLE_AI_API_KEY}`,
+          Authorization: `Bearer ${useGateway ? LOVABLE_API_KEY : GOOGLE_AI_API_KEY}`,
         },
         body: JSON.stringify({
           model,
@@ -1258,6 +1262,13 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
       if (!res.ok && currentModel !== GOOGLE_FALLBACK_MODEL) {
         console.log(`[ella-chat] falha ${res.status} em ${currentModel}, tentando ${GOOGLE_FALLBACK_MODEL}`);
         currentModel = GOOGLE_FALLBACK_MODEL;
+        res = await callModel(currentModel, stream);
+      }
+      if (!res.ok && !useGateway && LOVABLE_API_KEY && res.status !== 429) {
+        console.log(`[ella-chat] Google falhou (${res.status}), usando gateway de reserva`);
+        useGateway = true;
+        currentModel = "google/gemini-2.5-flash";
+        effort = null;
         res = await callModel(currentModel, stream);
       }
       if (!res.ok) {

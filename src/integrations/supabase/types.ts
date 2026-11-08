@@ -3091,13 +3091,6 @@ export type Database = {
             referencedRelation: "apostilas"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "student_notes_chapter_id_fkey"
-            columns: ["chapter_id"]
-            isOneToOne: false
-            referencedRelation: "apostila_chapters"
-            referencedColumns: ["id"]
-          },
         ]
       }
       study_goals: {
