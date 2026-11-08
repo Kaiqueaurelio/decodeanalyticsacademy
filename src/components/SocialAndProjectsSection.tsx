@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 const FALLBACK_APP_URL = typeof window !== 'undefined' && window.location?.origin?.startsWith('http')
   ? window.location.origin
-  : 'https://decodeanalyticsacademy.com.br';
+  : 'https://decodeanalyticsacademy.lovable.app';
 
 const SHARE_TEXT = 'Conheça a Decode Analytics Academy — plataforma de estudos para alunos de Tecnologia.';
 const WRITELAB_URL = 'https://writelab-one.vercel.app';
