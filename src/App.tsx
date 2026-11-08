@@ -50,6 +50,7 @@ const SupportProjectPage = lazy(() => import('@/pages/SupportProjectPage'));
   const ExerciciosIndexPage = lazy(() => import('@/pages/ExerciciosIndexPage'));
 const GabaritosPage = lazy(() => import('@/pages/GabaritosPage'));
 const RevisaoPage = lazy(() => import('@/pages/RevisaoPage'));
+const AdminAlunosPage = lazy(() => import('@/pages/AdminAlunosPage'));
 const EventsPage = lazy(() => import('@/pages/EventsPage'));
   const CalculadoraPage = lazy(() => import('@/pages/CalculadoraPage'));
   const CommunityPage = lazy(() => import('@/pages/CommunityPage'));
@@ -166,6 +167,7 @@ const AppContent = () => {
                 {/* Admin Routes (Protected) */}
                 <Route path="/admin" element={<ProtectedRoute adminOnly><AdminPage /></ProtectedRoute>} />
                 <Route path="/admin/apostilas/:id" element={<ProtectedRoute adminOnly><AdminApostilaWorkbench /></ProtectedRoute>} />
+                <Route path="/admin/alunos" element={<ProtectedRoute adminOnly><AdminAlunosPage /></ProtectedRoute>} />
                 <Route path="/admin/biblioteca" element={<ProtectedRoute adminOnly><AdminBibliotecaPage /></ProtectedRoute>} />
                 <Route path="/admin/conteudo" element={<ProtectedRoute adminOnly><AdminContentCenterPage /></ProtectedRoute>} />
                 <Route path="/admin/financeiro" element={<Navigate to="/admin?tab=overview" replace />} />

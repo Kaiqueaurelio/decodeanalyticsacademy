@@ -230,6 +230,10 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
               <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-300" />
               <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Painel administrativo</span>
             </SidebarIconButton>}
+            {isAdmin && <SidebarIconButton label="Alunos e acessos" collapsed={collapsed} onClick={() => handleNav('/admin/alunos')}>
+              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-300" />
+              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Alunos e acessos</span>
+            </SidebarIconButton>}
             <SidebarIconButton label="Revisão de apostilas" collapsed={collapsed} onClick={() => handleNav('/revisao')}>
               <CheckSquare className="h-[18px] w-[18px] shrink-0 text-violet-300" />
               <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Revisão de apostilas</span>
