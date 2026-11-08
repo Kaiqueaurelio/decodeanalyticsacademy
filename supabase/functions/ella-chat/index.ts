@@ -1239,10 +1239,12 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
 
     const callModel = (model: string, stream: boolean) => {
       const p = providers[pIdx];
+      // NVIDIA às vezes demora: se não começar a responder em 30s, cai para o próximo.
+      const ctrl = new AbortController();
+      const timer = p.name === "nvidia" ? setTimeout(() => ctrl.abort(), 30000) : null;
       return fetch(p.url, {
         method: "POST",
-        // NVIDIA às vezes demora: após 30s cai para o próximo modelo/provedor.
-        ...(p.name === "nvidia" ? { signal: AbortSignal.timeout(30000) } : {}),
+        signal: ctrl.signal,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.key}` },
         body: JSON.stringify({
           model,
@@ -1253,7 +1255,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
           ...(stream && p.name !== "nvidia" ? { stream_options: { include_usage: false } } : {}),
           ...(effort ? { reasoning_effort: effort } : {}),
         }),
-      });
+      }).finally(() => { if (timer) clearTimeout(timer); });
     };
 
     // Tenta cada modelo de cada provedor até um responder.
