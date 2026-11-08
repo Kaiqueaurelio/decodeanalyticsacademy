@@ -42,6 +42,18 @@ export function getBuildInfo() {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "8.8.0",
+    date: "2026-11-08",
+    title: "Revisão por disciplina, Ella via NVIDIA e pentest",
+    description: "Colegas revisam apostilas antes da liberação; Ella responde pela chave NVIDIA.",
+    changes: [
+      { kind: 'feature', text: 'Tela "Revisão de apostilas" por disciplina: revisores aprovam, pedem correção ou corrigem; admin libera.' },
+      { kind: 'improvement', text: 'Ella usa modelos NVIDIA ativos, com troca automática se um falhar ou demorar.' },
+      { kind: 'security', text: 'Gabarito do simulado semanal não pode mais ser lido nem alterado pelo aluno.' },
+      { kind: 'fix', text: 'Botão "Criar conta" sem corte, endereço do Google corrigido e contagem fixa de alunos removida.' },
+    ],
+  },
+  {
     version: "8.7.0",
     date: "2026-11-08",
     title: "Auditoria completa: 13 rotinas restauradas",
