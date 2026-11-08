@@ -1225,50 +1225,54 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
 
     const wantsStream = body.stream !== false;
 
-    // Provedor EXCLUSIVO: chave própria do Google (Gemini). Sem gateway, sem proxy, sem fallback externo.
-    let currentModel = GOOGLE_MODEL;
-    let effort: string | null = "low";
-    console.log(`[ella-chat] provider=google-direct model=${currentModel} stream=${wantsStream}`);
+    // Provedores em ordem: NVIDIA (chave própria) → Google (chave própria) → Lovable AI Gateway (reserva).
+    type Provider = { name: string; url: string; key: string; models: string[]; effort: boolean };
+    const providers: Provider[] = [];
+    const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");
+    if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["meta/llama-3.3-70b-instruct"], effort: false });
+    if (GOOGLE_AI_API_KEY) providers.push({ name: "google", url: GOOGLE_URL, key: GOOGLE_AI_API_KEY, models: [GOOGLE_MODEL, GOOGLE_FALLBACK_MODEL], effort: true });
+    if (LOVABLE_API_KEY) providers.push({ name: "gateway", url: "https://ai.gateway.lovable.dev/v1/chat/completions", key: LOVABLE_API_KEY, models: ["google/gemini-3.8-flash"], effort: false });
+    let pIdx = 0;
+    let currentModel = providers[0].models[0];
+    let effort: string | null = providers[0].effort ? "low" : null;
+    console.log(`[ella-chat] provider=${providers[0].name} model=${currentModel} stream=${wantsStream}`);
 
-    // Provedor principal: Google (se houver chave). Reserva: Lovable AI Gateway.
-    let useGateway = !GOOGLE_AI_API_KEY;
-    if (useGateway) currentModel = "google/gemini-3.8-flash";
-    const callModel = (model: string, stream: boolean) =>
-      fetch(useGateway ? "https://ai.gateway.lovable.dev/v1/chat/completions" : GOOGLE_URL, {
+    const callModel = (model: string, stream: boolean) => {
+      const p = providers[pIdx];
+      return fetch(p.url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${useGateway ? LOVABLE_API_KEY : GOOGLE_AI_API_KEY}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.key}` },
         body: JSON.stringify({
           model,
           messages,
           tools: availableTools,
           tool_choice: "auto",
           stream,
-          ...(stream ? { stream_options: { include_usage: false } } : {}),
+          ...(stream && p.name !== "nvidia" ? { stream_options: { include_usage: false } } : {}),
           ...(effort ? { reasoning_effort: effort } : {}),
         }),
       });
+    };
 
-    // Chamada resiliente: tenta o modelo principal, cai para o secundário estável
-    // do Google e remove o parâmetro de raciocínio se o endpoint reclamar (400).
+    // Tenta cada modelo de cada provedor até um responder.
     const requestModel = async (stream: boolean): Promise<Response | { errorStatus: number; errorText: string }> => {
       let res = await callModel(currentModel, stream);
       if (res.status === 400 && effort) {
         effort = null;
         res = await callModel(currentModel, stream);
       }
-      if (!res.ok && currentModel !== GOOGLE_FALLBACK_MODEL) {
-        console.log(`[ella-chat] falha ${res.status} em ${currentModel}, tentando ${GOOGLE_FALLBACK_MODEL}`);
-        currentModel = GOOGLE_FALLBACK_MODEL;
-        res = await callModel(currentModel, stream);
-      }
-      if (!res.ok && !useGateway && LOVABLE_API_KEY && res.status !== 429) {
-        console.log(`[ella-chat] Google falhou (${res.status}), usando gateway de reserva`);
-        useGateway = true;
-        currentModel = "google/gemini-3.8-flash";
-        effort = null;
+      while (!res.ok) {
+        const p = providers[pIdx];
+        const mi = p.models.indexOf(currentModel);
+        if (mi >= 0 && mi < p.models.length - 1) {
+          currentModel = p.models[mi + 1];
+        } else if (pIdx < providers.length - 1) {
+          pIdx++;
+          currentModel = providers[pIdx].models[0];
+          effort = null;
+        } else break;
+        console.log(`[ella-chat] falha ${res.status}, tentando ${providers[pIdx].name}/${currentModel}`);
+        await res.text().catch(() => {});
         res = await callModel(currentModel, stream);
       }
       if (!res.ok) {
