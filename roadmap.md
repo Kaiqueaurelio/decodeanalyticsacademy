@@ -6,3 +6,5 @@
 - [ ] Custom domain (blocked: user must buy/connect in Project Settings → Domains)
 - [x] Apostila review screen by discipline (/revisao)
 - [ ] Android cut-off apostila rendering (pending)
+- [ ] Admin student screen: list students, assign semesters & subjects, access by email/RA
+- [ ] Test as admin: Nova Página, weekly simulado finish, gabarito, streak
