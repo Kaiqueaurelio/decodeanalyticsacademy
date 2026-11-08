@@ -142,7 +142,7 @@ serve(async (req) => {
     let poolQuery = admin
       .from("exercises")
       .select("id, question, options, apostila_id, type, correct_answer, explanation, apostilas!inner(id, title, category, published)")
-      .eq("type", "multiple_choice")
+      .in("type", ["objective", "multiple_choice"])
       .eq("apostilas.published", true);
 
     if (scope === "enem_only") {
