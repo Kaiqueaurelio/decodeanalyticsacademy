@@ -855,6 +855,67 @@ export type Database = {
           },
         ]
       }
+      apostila_reviewers: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apostila_reviewers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      apostila_reviews: {
+        Row: {
+          apostila_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          reviewer_id: string
+          verdict: string
+        }
+        Insert: {
+          apostila_id: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          reviewer_id: string
+          verdict: string
+        }
+        Update: {
+          apostila_id?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          reviewer_id?: string
+          verdict?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apostila_reviews_apostila_id_fkey"
+            columns: ["apostila_id"]
+            isOneToOne: false
+            referencedRelation: "apostilas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       apostila_shares: {
         Row: {
           apostila_id: string
@@ -3689,6 +3750,24 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      admin_list_reviewers: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string
+          ra: string
+          user_id: string
+        }[]
+      }
+      admin_release_apostila: {
+        Args: { _apostila_id: string }
+        Returns: undefined
+      }
+      admin_set_reviewer: {
+        Args: { _email: string; _enabled: boolean }
+        Returns: Json
+      }
       answer_simulado_question: {
         Args: { _answer_id: string; _selected_answer: string }
         Returns: Json
@@ -3820,6 +3899,8 @@ export type Database = {
         }[]
       }
       get_quiz_questions: { Args: { _quiz_id: string }; Returns: Json }
+      get_review_apostila: { Args: { _apostila_id: string }; Returns: Json }
+      get_review_queue: { Args: never; Returns: Json }
       get_simulado_answer_reveals: {
         Args: { _simulado_id: string }
         Returns: {
@@ -3857,6 +3938,7 @@ export type Database = {
         Args: { _amount: number; _user_id: string }
         Returns: undefined
       }
+      is_reviewer: { Args: { _user_id: string }; Returns: boolean }
       log_study_activity:
         | {
             Args: {
@@ -3934,6 +4016,16 @@ export type Database = {
             }
             Returns: Json
           }
+      submit_apostila_review: {
+        Args: {
+          _apostila_id: string
+          _content?: string
+          _notes?: string
+          _page_id?: string
+          _verdict: string
+        }
+        Returns: Json
+      }
       submit_quiz: {
         Args: { _answers: Json; _quiz_id: string; _time_spent?: number }
         Returns: Json
