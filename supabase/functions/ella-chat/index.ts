@@ -1229,7 +1229,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     type Provider = { name: string; url: string; key: string; models: string[]; effort: boolean };
     const providers: Provider[] = [];
     const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");
-    if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["meta/llama-3.3-70b-instruct"], effort: false });
+    if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["meta/llama-4-maverick-17b-128e-instruct", "nvidia/llama-3.3-nemotron-super-49b-v1.5", "qwen/qwen3-next-80b-a3b-instruct", "meta/llama-3.1-70b-instruct"], effort: false });
     if (GOOGLE_AI_API_KEY) providers.push({ name: "google", url: GOOGLE_URL, key: GOOGLE_AI_API_KEY, models: [GOOGLE_MODEL, GOOGLE_FALLBACK_MODEL], effort: true });
     if (LOVABLE_API_KEY) providers.push({ name: "gateway", url: "https://ai.gateway.lovable.dev/v1/chat/completions", key: LOVABLE_API_KEY, models: ["google/gemini-3.8-flash"], effort: false });
     let pIdx = 0;
@@ -1271,8 +1271,8 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
           currentModel = providers[pIdx].models[0];
           effort = null;
         } else break;
-        console.log(`[ella-chat] falha ${res.status}, tentando ${providers[pIdx].name}/${currentModel}`);
-        await res.text().catch(() => {});
+        const failText = await res.text().catch(() => "");
+        console.log(`[ella-chat] falha ${res.status}: ${failText.slice(0, 160)} -> tentando ${providers[pIdx].name}/${currentModel}`);
         res = await callModel(currentModel, stream);
       }
       if (!res.ok) {
@@ -1323,7 +1323,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
         messages.push({ role: "assistant", content: msg.content ?? null, tool_calls: msg.tool_calls });
         const toolCalls = msg.tool_calls ?? [];
         if (!toolCalls.length) {
-          return new Response(JSON.stringify({ reply: msg.content ?? "", actions: executedTools }), {
+          return new Response(JSON.stringify({ reply: msg.content ?? "", actions: executedTools, provider: providers[pIdx].name, model: currentModel }), {
             headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
           });
         }
