@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -97,8 +98,8 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
   const location = useLocation();
   const navigate = useNavigate();
   const { isAdmin, signOut, user } = useAuth();
-  const [isReviewer, setIsReviewer] = React.useState(false);
-  React.useEffect(() => {
+  const [isReviewer, setIsReviewer] = useState(false);
+  useEffect(() => {
     if (!user) return;
     (supabase.rpc as any)('is_reviewer', { _user_id: user.id }).then(({ data }: any) => setIsReviewer(data === true));
   }, [user]);
@@ -228,7 +229,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
             {isAdmin && <SidebarIconButton label="Painel administrativo" collapsed={collapsed} onClick={() => handleNav('/admin')}>
               <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-300" />
               <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Painel administrativo</span>
-            </SidebarIconButton>
+            </SidebarIconButton>}
             <SidebarIconButton label="Revisão de apostilas" collapsed={collapsed} onClick={() => handleNav('/revisao')}>
               <CheckSquare className="h-[18px] w-[18px] shrink-0 text-violet-300" />
               <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Revisão de apostilas</span>
