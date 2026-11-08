@@ -1112,7 +1112,7 @@ Deno.serve(async (req) => {
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!GOOGLE_AI_API_KEY && !LOVABLE_API_KEY) throw new Error("Nenhum provedor de IA configurado.");
+    if (!GOOGLE_AI_API_KEY && !LOVABLE_API_KEY && !Deno.env.get("NVIDIA_API_KEY")) throw new Error("Nenhum provedor de IA configurado.");
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
