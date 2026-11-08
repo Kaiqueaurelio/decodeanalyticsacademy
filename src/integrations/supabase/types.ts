@@ -3110,6 +3110,38 @@ export type Database = {
         }
         Relationships: []
       }
+      student_access: {
+        Row: {
+          semesters: number[]
+          subjects: string[]
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          semesters?: number[]
+          subjects?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          semesters?: number[]
+          subjects?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       student_notes: {
         Row: {
           apostila_id: string | null
@@ -3760,6 +3792,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_list_students: { Args: never; Returns: Json }
       admin_release_apostila: {
         Args: { _apostila_id: string }
         Returns: undefined
@@ -3767,6 +3800,15 @@ export type Database = {
       admin_set_reviewer: {
         Args: { _email: string; _enabled: boolean }
         Returns: Json
+      }
+      admin_update_student_access: {
+        Args: {
+          _ra?: string
+          _semesters: number[]
+          _subjects: string[]
+          _user_id: string
+        }
+        Returns: undefined
       }
       answer_simulado_question: {
         Args: { _answer_id: string; _selected_answer: string }

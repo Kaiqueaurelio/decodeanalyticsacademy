@@ -141,8 +141,8 @@ serve(async (req) => {
 
     let poolQuery = admin
       .from("exercises")
-      .select("id, question, options, apostila_id, type, exercise_answers(correct_answer, explanation), apostilas!inner(id, title, category, published)")
-      .eq("type", "multiple_choice")
+      .select("id, question, options, apostila_id, type, correct_answer, explanation, apostilas!inner(id, title, category, published)")
+      .in("type", ["objective", "multiple_choice"])
       .eq("apostilas.published", true);
 
     if (scope === "enem_only") {
@@ -154,17 +154,11 @@ serve(async (req) => {
       );
     }
 
-    const { data: rawPool } = await poolQuery.limit(500);
+    const { data: rawPool, error: poolError } = await poolQuery.limit(500);
+    if (poolError) console.error("[weekly-simulado] pool error", poolError.message);
     const pool = (rawPool ?? [])
       .map((ex: any) => {
-        const answer = Array.isArray(ex.exercise_answers)
-          ? ex.exercise_answers[0]
-          : ex.exercise_answers;
-        return {
-          ...ex,
-          correct_answer: answer?.correct_answer ?? null,
-          explanation: answer?.explanation ?? null,
-        };
+        return { ...ex, correct_answer: ex.correct_answer ?? null, explanation: ex.explanation ?? null };
       })
       .filter((ex: any) => typeof ex.correct_answer === "string" && ex.correct_answer.trim().length > 0);
 
