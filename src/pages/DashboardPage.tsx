@@ -244,7 +244,7 @@ export default function DashboardPage() {
     }
 
     return sortByPreference(list);
-  }, [apostilasRaw, selectedSemester, fixedApostilas, sortOrder]);
+  }, [apostilasRaw, selectedSemester, fixedApostilas, sortOrder, assignedSubjectKeys]);
   
   
 
