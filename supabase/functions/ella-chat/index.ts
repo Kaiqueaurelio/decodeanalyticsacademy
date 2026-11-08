@@ -1232,7 +1232,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
 
     // Provedor principal: Google (se houver chave). Reserva: Lovable AI Gateway.
     let useGateway = !GOOGLE_AI_API_KEY;
-    if (useGateway) currentModel = "google/gemini-2.5-flash";
+    if (useGateway) currentModel = "google/gemini-3.8-flash";
     const callModel = (model: string, stream: boolean) =>
       fetch(useGateway ? "https://ai.gateway.lovable.dev/v1/chat/completions" : GOOGLE_URL, {
         method: "POST",
@@ -1267,7 +1267,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
       if (!res.ok && !useGateway && LOVABLE_API_KEY && res.status !== 429) {
         console.log(`[ella-chat] Google falhou (${res.status}), usando gateway de reserva`);
         useGateway = true;
-        currentModel = "google/gemini-2.5-flash";
+        currentModel = "google/gemini-3.8-flash";
         effort = null;
         res = await callModel(currentModel, stream);
       }
