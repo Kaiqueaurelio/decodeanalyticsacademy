@@ -64,6 +64,27 @@ export default function DashboardPage() {
   });
   const [sortOrder, setSortOrder] = useState<'category' | 'date'>('category');
 
+  // Acesso definido pelo admin (semestres + matérias). Vazio = sem restrição.
+  const { data: studentAccess } = useQuery({
+    queryKey: ['student-access', user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data } = await (supabase.from as any)('student_access').select('semesters, subjects').eq('user_id', user!.id).maybeSingle();
+      return (data as { semesters: number[]; subjects: string[] } | null) ?? null;
+    },
+    staleTime: 60_000,
+  });
+  const assignedSemesters = studentAccess?.semesters ?? [];
+  const assignedSubjectKeys = useMemo(() => new Set((studentAccess?.subjects ?? []).map((s) => canonicalSubjectKey(s))), [studentAccess]);
+
+  useEffect(() => {
+    if (!assignedSemesters.length) return;
+    if (selectedSemester === null || !assignedSemesters.includes(selectedSemester)) {
+      setSelectedSemester(assignedSemesters[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studentAccess]);
+
   // Sincroniza o semestre inicial com o perfil do aluno
   useEffect(() => {
     if (profile?.semester && selectedSemester === null && !localStorage.getItem('selectedSemestre')) {
@@ -138,6 +159,11 @@ export default function DashboardPage() {
           ) && a.published;
         })
       : apostilasRaw.filter(a => a.published);
+    const isCross = (c?: string | null) => !!c && (c === 'Bônus' || /bonus|b\u00f4nus|canivete/i.test(c));
+    if (assignedSubjectKeys.size) {
+      const kept = list.filter(a => isCross(a.category) || assignedSubjectKeys.has(canonicalSubjectKey(a.category)));
+      list.length = 0; list.push(...kept);
+    }
 
     const sortByPreference = (items: ApostilaSummary[]) => {
       if (sortOrder !== 'date') return items;
@@ -196,6 +222,7 @@ export default function DashboardPage() {
       // Gerar placeholders apenas para as disciplinas da grade que NÃO possuem nenhum conteúdo vinculado
       const placeholders: ApostilaSummary[] = canonicalSubjects
         .filter(subject => !existingCategoriesKeys.has(canonicalSubjectKey(subject)))
+        .filter(subject => !assignedSubjectKeys.size || assignedSubjectKeys.has(canonicalSubjectKey(subject)))
         .map((subject, idx) => ({
           id: `placeholder-${selectedSemester}-${idx}`,
           title: `Caderno de ${subject}`,
