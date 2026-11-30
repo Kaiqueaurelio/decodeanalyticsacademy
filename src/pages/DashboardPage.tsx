@@ -323,6 +323,20 @@ export default function DashboardPage() {
             </div>
           )}
 
+          {profile && !profile.full_name.trim() && (
+            <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold">Complete seu perfil</p>
+                <p className="text-sm text-muted-foreground">
+                  Adicione seu nome para personalizar sua experiência. Essa etapa é opcional.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => navigate('/profile')}>
+                Abrir perfil
+              </Button>
+            </div>
+          )}
+
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
             <ContinueWhereLeftCard />
             <div className="flex justify-end">
