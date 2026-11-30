@@ -1,28 +1,59 @@
 # Decode Analytics Academy
 
-Plataforma acadêmica para Ciência da Computação, Sistemas de Informação e Engenharia de Computação.
+[![CI](https://github.com/Kaiqueaurelio/decodeanalyticsacademy/actions/workflows/ci.yml/badge.svg)](https://github.com/Kaiqueaurelio/decodeanalyticsacademy/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
 
-## Ambiente de Desenvolvimento
+Plataforma acadêmica voltada a estudantes de Ciência da Computação, Sistemas de Informação e Engenharia de Computação. Este repositório contém a aplicação web e sua configuração de backend e dados.
 
-### Requisitos
-- Node.js 22.x
-- Bun 1.x
+## Tecnologias
 
-### Instalação
+- React, TypeScript e Vite
+- Supabase para os serviços de backend usados pela aplicação
+- Vitest para testes automatizados
+- ESLint para análise estática
+- Capacitor para os alvos móveis configurados no projeto
+
+## Executar localmente
+
+Requisitos: Node.js 22.x e npm.
+
 ```bash
-bun install
+npm ci
+npm run dev
 ```
 
-### Execução
+Para abrir uma versão de produção local:
+
 ```bash
-bun dev
+npm run build
+npm run preview
 ```
 
-## Segurança e Auditoria
+## Qualidade
 
-O projeto passa por auditorias regulares de segurança.
-Não utilize credenciais hardcoded no código ou em scripts de teste.
-Utilize variáveis de ambiente (`.env`) para chaves e segredos.
+Os comandos disponíveis incluem:
 
-## Licença
-Decode Analytics & Kaique Aurelio
+```bash
+npm run lint
+npm test
+npm run test:security
+```
+
+O GitHub Actions valida tipos, executa os testes e gera o bundle de produção em pushes e pull requests direcionados às branches configuradas no workflow.
+
+## Organização
+
+```text
+src/                    Aplicação React e componentes
+src/test/               Testes automatizados
+supabase/               Configuração e recursos do backend
+docs/                   Documentação e notas do projeto
+.github/workflows/      Validação contínua
+```
+
+## Configuração
+
+Use o arquivo .env.example como referência para variáveis locais. Nunca inclua tokens, senhas ou chaves privadas em commits. Configure segredos de produção no ambiente de deploy.
+
