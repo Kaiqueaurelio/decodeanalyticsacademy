@@ -57,3 +57,6 @@ docs/                   Documentação e notas do projeto
 
 Use o arquivo .env.example como referência para variáveis locais. Nunca inclua tokens, senhas ou chaves privadas em commits. Configure segredos de produção no ambiente de deploy.
 
+## Integração MCP
+
+O servidor MCP usa `@lovable.dev/mcp-js`, inclusive em uma função Supabase gerada. Essa biblioteca é uma dependência ativa do recurso MCP; removê-la exige migrar a implementação e regenerar/validar a função antes de excluir os pacotes.
