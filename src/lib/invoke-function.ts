@@ -95,7 +95,6 @@ export async function invokeFunction<T = unknown>(
           duration: 9000,
         });
       }
-      // eslint-disable-next-line no-console
       console.error('[invokeFunction] function failed', { name, error: err });
       return { data: null, error: err };
     }
@@ -115,7 +114,6 @@ export async function invokeFunction<T = unknown>(
         duration: 9000,
       });
     }
-    // eslint-disable-next-line no-console
     console.error('[invokeFunction] network error', { name, error: e });
     return { data: null, error: err };
   }

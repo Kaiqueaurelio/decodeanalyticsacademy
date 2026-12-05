@@ -181,7 +181,7 @@ serve(async (req) => {
     }
 
     // Clean any residual markdown from content
-    let cleanContent = (parsed.content || "")
+    const cleanContent = (parsed.content || "")
       .replace(/!\[.*?\]\(.*?\)/g, "")
       .replace(/\[([^\]]+)\]\(.*?\)/g, "$1")
       .replace(/#{1,6}\s*/g, "")

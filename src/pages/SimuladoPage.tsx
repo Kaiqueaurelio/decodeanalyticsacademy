@@ -92,7 +92,7 @@ export default function SimuladoPage() {
     setLoading(false);
   };
 
-  useEffect(() => { loadLatest(); /* eslint-disable-next-line */ }, [user]);
+  useEffect(() => { loadLatest(); }, [user]);
 
   const startNew = async () => {
     if (!user) return;

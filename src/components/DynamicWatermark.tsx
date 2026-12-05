@@ -19,9 +19,9 @@ function getSessionEntry(): Date {
   try {
     const raw = sessionStorage.getItem(SESSION_ENTRY_KEY);
     if (raw) return new Date(raw);
-  } catch {}
+  } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
   const now = new Date();
-  try { sessionStorage.setItem(SESSION_ENTRY_KEY, now.toISOString()); } catch {}
+  try { sessionStorage.setItem(SESSION_ENTRY_KEY, now.toISOString()); } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
   return now;
 }
 

@@ -179,7 +179,7 @@ ${apostilaContent}
 
     // Se admin ativou Google, usa SOMENTE Google (sem fallback silencioso pro Lovable sem créditos)
     let aiResp: Response | null = null;
-    let provider = "lovable";
+    const provider = "lovable";
     if (preferGoogle) {
       try {
         const g = await callGoogle();

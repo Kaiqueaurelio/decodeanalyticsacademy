@@ -45,7 +45,7 @@ export function NotificationBell() {
   };
 
   const dismissPushHint = () => {
-    try { window.localStorage.setItem(PUSH_HINT_DISMISSED_KEY, '1'); } catch {}
+    try { window.localStorage.setItem(PUSH_HINT_DISMISSED_KEY, '1'); } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
     setPushHintDismissed(true);
   };
 

@@ -72,7 +72,7 @@ export default function DashboardPage() {
       // Se não houver preferência salva nem semestre no perfil, não filtramos por padrão para mostrar tudo
       setSelectedSemester(null); 
     }
-  }, [profile?.semester]);
+  }, [profile?.semester, selectedSemester]);
 
   const { data: apostilasRaw = [], isLoading: loadingApostilas, isError: errorApostilas } = useApostilasList({ semester: selectedSemester });
   

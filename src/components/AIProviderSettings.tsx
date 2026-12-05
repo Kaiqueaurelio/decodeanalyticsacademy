@@ -50,7 +50,7 @@ export function AIProviderSettings() {
       toast.error('Falha ao salvar: ' + error.message);
       setPreferGoogle(!next);
     } else {
-      try { localStorage.setItem('ai_prefer_google_hint', next ? '1' : '0'); } catch {}
+      try { localStorage.setItem('ai_prefer_google_hint', next ? '1' : '0'); } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
       toast.success(next ? 'Usando chave própria (Google)' : 'Usando provedor padrão');
     }
   };
