@@ -39,6 +39,11 @@ type EssayAnswer = {
   showModel: boolean;
 };
 
+// Alternativas gravadas como "A) texto" já exibem a letra no selo; remove o prefixo duplicado só na exibição.
+function stripOptionPrefix(option: string, letter: string): string {
+  return option.replace(new RegExp(`^\\s*${letter}\\s*[).\\-:]\\s*`, 'i'), '');
+}
+
 export default function ExercisesPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -538,7 +543,7 @@ export default function ExercisesPage() {
                                 }`}>
                                   {isCorrectAnswer ? <CheckCircle className="h-3 w-3" /> : isSelected && !ans?.correct ? <XCircle className="h-3 w-3" /> : letter}
                                 </span>
-                                <span className="flex-1 leading-relaxed">{opt}</span>
+                                <span className="flex-1 leading-relaxed">{stripOptionPrefix(opt, letter)}</span>
                               </div>
                             );
                           })}
@@ -676,7 +681,7 @@ export default function ExercisesPage() {
                                     : answered && isSelected && !answered.correct ? <XCircle className="h-4 w-4" />
                                     : letter}
                                 </span>
-                                <span className="flex-1 leading-relaxed">{opt}</span>
+                                <span className="flex-1 leading-relaxed">{stripOptionPrefix(opt, letter)}</span>
                               </button>
                             );
                           })}
