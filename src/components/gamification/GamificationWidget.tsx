@@ -60,12 +60,12 @@ export function GamificationWidget() {
           </div>
           <div>
             <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Estudo Diário</h4>
-            <p className="text-xl font-black text-foreground">{streak.current_streak} Dias</p>
+            <p className="text-xl font-black text-foreground">{streak.current_streak} {streak.current_streak === 1 ? 'Dia' : 'Dias'}</p>
           </div>
         </div>
         <p className="text-[11px] text-muted-foreground font-medium">
           {streak.current_streak > 0 
-            ? "Mantenha o ritmo! Sua maior sequência foi de " + streak.longest_streak + " dias."
+            ? `Mantenha o ritmo! Sua maior sequência foi de ${streak.longest_streak} ${streak.longest_streak === 1 ? 'dia' : 'dias'}.`
             : "Comece sua sequência hoje lendo uma apostila!"}
         </p>
       </div>

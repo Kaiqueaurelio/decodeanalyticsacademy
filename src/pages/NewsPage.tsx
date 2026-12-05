@@ -77,6 +77,7 @@ export default function NewsPage() {
   const [loading, setLoading] = useState(!cached);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<string>('Todos');
+  const [visibleCount, setVisibleCount] = useState(18);
   const [viewer, setViewer] = useState<NewsItem | null>(null);
   const [pullY, setPullY] = useState(0);
   const startY = useRef<number | null>(null);
@@ -208,7 +209,7 @@ export default function NewsPage() {
               return (
                 <button
                   key={f}
-                  onClick={() => setFilter(f)}
+                  onClick={() => { setFilter(f); setVisibleCount(18); }}
                   className={cn(
                     'shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all border',
                     active
@@ -254,9 +255,17 @@ export default function NewsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map((item) => (
+            {filtered.slice(0, visibleCount).map((item) => (
               <NewsCard key={item.id} item={item} onOpen={() => openViewer(item)} />
             ))}
+          </div>
+        )}
+
+        {filtered.length > visibleCount && (
+          <div className="mt-8 text-center">
+            <button type="button" onClick={() => setVisibleCount((count) => count + 18)} className="rounded-full border border-border bg-card px-5 py-2.5 text-sm font-medium hover:border-primary/50">
+              Mostrar mais notícias ({filtered.length - visibleCount} restantes)
+            </button>
           </div>
         )}
 

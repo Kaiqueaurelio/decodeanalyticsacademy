@@ -75,6 +75,6 @@ function formatRelative(dateStr: string): string {
   if (diff < 60) return 'agora';
   if (diff < 3600) return `${Math.floor(diff / 60)} min atrás`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h atrás`;
-  if (diff < 604800) return `${Math.floor(diff / 86400)} dias atrás`;
+  if (diff < 604800) { const days = Math.floor(diff / 86400); return `${days} ${days === 1 ? 'dia' : 'dias'} atrás`; }
   return new Date(dateStr).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 }

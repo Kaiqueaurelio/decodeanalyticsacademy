@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, BookOpen, Briefcase, Award, TrendingUp, Activity } from 'lucide-react';
+import { Users, BookOpen, Briefcase, Award, Activity } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 export const AdminAnalyticsTab: React.FC = () => {
@@ -22,10 +22,10 @@ export const AdminAnalyticsTab: React.FC = () => {
         ]);
 
         setStats({
-          totalUsers: usersRes.count || 29,
-          totalApostilas: apostilasRes.count || 52,
-          totalJobs: jobsRes.count || 22,
-          activeStreaks: 14
+          totalUsers: usersRes.count ?? 0,
+          totalApostilas: apostilasRes.count ?? 0,
+          totalJobs: jobsRes.count ?? 0,
+          activeStreaks: 0
         });
       } catch (err) {
         console.error('Error fetching analytics:', err);
@@ -55,9 +55,7 @@ export const AdminAnalyticsTab: React.FC = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.totalUsers}</div>
-            <p className="text-xs text-emerald-500 flex items-center gap-1 mt-1">
-              <TrendingUp className="h-3 w-3" /> +12% este mês
-            </p>
+            <p className="text-xs text-muted-foreground mt-1">Cadastros na plataforma</p>
           </CardContent>
         </Card>
 
@@ -89,7 +87,7 @@ export const AdminAnalyticsTab: React.FC = () => {
             <Activity className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.activeStreaks} dias</div>
+            <div className="text-2xl font-bold">—</div>
             <p className="text-xs text-emerald-500 mt-1">Média de constância ativa</p>
           </CardContent>
         </Card>

@@ -88,6 +88,8 @@ export default function ProfilePage() {
     return saved ? Number(saved) : 10;
   });
   const [stats, setStats] = useState({ total: 0, hits: 0, errors: 0, byApostila: {} as Record<string, { hits: number; errors: number; title: string }> });
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [loadingStats, setLoadingStats] = useState(true);
 
   useEffect(() => {
     if (!user) return;
@@ -96,11 +98,16 @@ export default function ProfilePage() {
   }, [user]);
 
   const loadProfile = async () => {
-    const { data } = await supabase.from('profiles').select('*').eq('user_id', user!.id).maybeSingle();
-    if (data) { setFullName(data.full_name || ''); setAvatarUrl(data.avatar_url || ''); }
+    try {
+      const { data } = await supabase.from('profiles').select('*').eq('user_id', user!.id).maybeSingle();
+      if (data) { setFullName(data.full_name || ''); setAvatarUrl(data.avatar_url || ''); }
+    } finally {
+      setLoadingProfile(false);
+    }
   };
 
   const loadStats = async () => {
+    try {
     const { count } = await supabase.from('apostilas').select('*', { count: 'exact', head: true }).eq('published', true);
     setTotalApostilas(count || 0);
     const { data: answers } = await supabase.from('answers').select('*, exercises(apostila_id, apostilas:apostila_id(title))');
@@ -117,6 +124,9 @@ export default function ProfilePage() {
       });
       setStats({ total: answers.length, hits, errors, byApostila });
       setTotalExercises(answers.length);
+    }
+    } finally {
+      setLoadingStats(false);
     }
   };
 
@@ -166,7 +176,7 @@ export default function ProfilePage() {
 
   const pct = stats.total > 0 ? Math.round((stats.hits / stats.total) * 100) : 0;
   const initials = (fullName || user?.email || '?').slice(0, 2).toUpperCase();
-  const level = pct >= 90 ? 'Excelente' : pct >= 70 ? 'Bom' : pct >= 50 ? 'Regular' : stats.total > 0 ? 'Iniciante' : 'Sem dados';
+  const level = loadingStats ? 'Carregando…' : pct >= 90 ? 'Excelente' : pct >= 70 ? 'Bom' : pct >= 50 ? 'Regular' : stats.total > 0 ? 'Iniciante' : 'Sem dados';
   const levelColor = pct >= 90 ? 'text-success' : pct >= 70 ? 'text-primary' : pct >= 50 ? 'text-warning' : 'text-muted-foreground';
 
   const earnedBadges = gamification.badges.filter(b => gamification.earnedBadgeIds.includes(b.id));
@@ -181,7 +191,7 @@ export default function ProfilePage() {
 
         {(() => {
           const trimmed = (fullName || '').trim();
-          const isDefaultName = !trimmed || /^aluno\s+(unip|decode)\b/i.test(trimmed);
+          const isDefaultName = !loadingProfile && (!trimmed || /^aluno\s+(unip|decode)\b/i.test(trimmed));
           if (!isDefaultName) return null;
           return (
             <div className="mb-4 rounded-xl border border-warning/40 bg-warning/10 p-4 animate-content-show">
@@ -341,16 +351,16 @@ export default function ProfilePage() {
         </Card>
 
         <div className="grid grid-cols-2 gap-3 mb-6 animate-content-show delay-1">
-          <Card className="p-4 bg-card border border-border/50 text-center"><Rocket className="h-5 w-5 mx-auto mb-1 text-primary" /><p className="text-xl font-bold">{gamification.xp.xp_points}</p><p className="text-[10px] text-muted-foreground">XP - Nível {gamification.xp.level}</p></Card>
-          <Card className="p-4 bg-card border border-border/50 text-center"><Flame className={`h-5 w-5 mx-auto mb-1 ${gamification.streak.current_streak > 0 ? 'text-orange-500' : 'text-muted-foreground'}`} /><p className="text-xl font-bold">{gamification.streak.current_streak}</p><p className="text-[10px] text-muted-foreground">Streak - Recorde: {gamification.streak.longest_streak}</p></Card>
+          <Card className="p-4 bg-card border border-border/50 text-center"><Rocket className="h-5 w-5 mx-auto mb-1 text-primary" /><p className="text-xl font-bold">{gamification.loading ? '…' : gamification.xp.xp_points}</p><p className="text-[10px] text-muted-foreground">{gamification.loading ? 'Carregando…' : `XP - Nível ${gamification.xp.level}`}</p></Card>
+          <Card className="p-4 bg-card border border-border/50 text-center"><Flame className={`h-5 w-5 mx-auto mb-1 ${gamification.streak.current_streak > 0 ? 'text-orange-500' : 'text-muted-foreground'}`} /><p className="text-xl font-bold">{gamification.loading ? '…' : gamification.streak.current_streak}</p><p className="text-[10px] text-muted-foreground">{gamification.loading ? 'Carregando…' : `Streak - Recorde: ${gamification.streak.longest_streak}`}</p></Card>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 animate-content-show delay-1">
           {[
-            { icon: BookOpen, label: 'Apostilas', value: totalApostilas, color: 'text-primary' },
-            { icon: PenLine, label: 'Questões', value: totalExercises, color: 'text-primary' },
-            { icon: CheckCircle, label: 'Acertos', value: stats.hits, color: 'text-success' },
-            { icon: Target, label: 'Aproveit.', value: `${pct}%`, color: levelColor },
+            { icon: BookOpen, label: 'Apostilas', value: loadingStats ? '…' : totalApostilas, color: 'text-primary' },
+            { icon: PenLine, label: 'Questões', value: loadingStats ? '…' : totalExercises, color: 'text-primary' },
+            { icon: CheckCircle, label: 'Acertos', value: loadingStats ? '…' : stats.hits, color: 'text-success' },
+            { icon: Target, label: 'Aproveit.', value: loadingStats ? '…' : `${pct}%`, color: levelColor },
           ].map(s => (
             <Card key={s.label} className="p-4 bg-card border border-border/50 text-center">
               <s.icon className={`h-5 w-5 mx-auto mb-1 ${s.color}`} />

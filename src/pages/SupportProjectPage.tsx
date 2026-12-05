@@ -128,12 +128,8 @@ export default function SupportProjectPage() {
           className="bg-card border border-border rounded-3xl p-8 mb-16 text-center"
         >
           <h3 className="text-xl font-bold text-foreground mb-6">Seu Impacto</h3>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col items-center">
-              <span className="text-2xl font-black text-cyan-600 dark:text-cyan-400">1,247</span>
-              <span className="text-[10px] uppercase text-muted-foreground font-bold">Alunos</span>
-            </div>
-            <div className="flex flex-col items-center border-x border-border">
               <span className="text-2xl font-black text-purple-600 dark:text-purple-400">48</span>
               <span className="text-[10px] uppercase text-muted-foreground font-bold">Disciplinas</span>
             </div>

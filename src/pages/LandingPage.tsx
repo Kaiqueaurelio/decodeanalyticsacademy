@@ -128,17 +128,10 @@ const roadmap = [
 ];
 
 
-const faqs = [
-  { q: 'Para quais cursos a plataforma é voltada?', a: 'Ciência da Computação, Sistemas de Informação e Engenharia da Computação — do 1º ao 8º semestre.' },
-  { q: 'Como funcionam os exercícios?', a: 'Questões de múltipla escolha com gabarito comentado e explicação detalhada para cada alternativa.' },
-  { q: 'Posso acessar pelo celular?', a: 'Sim! A plataforma é um PWA — funciona no navegador e pode ser instalada como app no celular.' },
-  { q: 'O conteúdo é gratuito?', a: 'Todo o conteúdo disponível na plataforma é acessível para alunos cadastrados.' },
-];
 
 export default function LandingPage() {
   const navigate = useNavigate();
   const [showInstallGuide, setShowInstallGuide] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [appOrigin, setAppOrigin] = useState<string>('https://decodeanalyticsacademy.com.br');
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   // O vídeo de fundo roda sempre, em qualquer dispositivo; só é montado logo
@@ -783,41 +776,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-
-      {/* ═══ FAQ ═══ */}
-      <section className="relative py-28 md:py-36">
-        <div className="max-w-2xl mx-auto px-5">
-          <ScrollReveal className="text-center mb-14">
-            <h2 className="text-3xl sm:text-4xl font-bold">Perguntas frequentes</h2>
-          </ScrollReveal>
-
-          <div className="space-y-2">
-            {faqs.map((faq, i) => (
-              <ScrollReveal key={i} delay={i * 0.05}>
-                <div className="rounded-xl overflow-hidden" style={{ background: '#0a0a12', border: '1px solid rgba(255,255,255,0.06)' }}>
-                  <button
-                    onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                    className="w-full flex items-center justify-between p-5 text-left transition-colors hover:bg-white/[0.02]"
-                  >
-                    <span className="text-sm font-medium pr-4">{faq.q}</span>
-                    <motion.div animate={{ rotate: openFaq === i ? 180 : 0 }} transition={{ duration: 0.3 }}>
-                      <ChevronRight className="h-4 w-4 rotate-90" style={{ color: '#64748b' }} />
-                    </motion.div>
-                  </button>
-                  <motion.div
-                    initial={false}
-                    animate={{ height: openFaq === i ? 'auto' : 0, opacity: openFaq === i ? 1 : 0 }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className="overflow-hidden"
-                  >
-                    <p className="px-5 pb-5 text-sm leading-relaxed" style={{ color: '#94a3b8' }}>{faq.a}</p>
-                  </motion.div>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* ═══ FINAL CTA ═══ */}
       <section className="relative py-28 md:py-36">

@@ -27,9 +27,10 @@ interface Props {
   groupProgress: Record<CanonicalGroup, number>;
   groupCounts: Record<CanonicalGroup, number>;
   totalApostilas: number;
+  loading?: boolean;
 }
 
-function CircularProgress({ value, label, sublabel }: { value: number; label: string; sublabel: string }) {
+function CircularProgress({ value, label, sublabel, loading = false }: { value: number; label: string; sublabel: string; loading?: boolean }) {
   const radius = 36;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (value / 100) * circumference;
@@ -57,7 +58,7 @@ function CircularProgress({ value, label, sublabel }: { value: number; label: st
         </defs>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-bold tabular-nums">{value}<span className="text-xs">%</span></span>
+        <span className="text-2xl font-bold tabular-nums">{loading ? '…' : <>{value}<span className="text-xs">%</span></>}</span>
         <span className="text-[9px] uppercase tracking-wide text-muted-foreground">{label}</span>
       </div>
       <span className="text-[10px] text-muted-foreground mt-1">{sublabel}</span>
@@ -71,6 +72,7 @@ export function OverallProgressCard({
   groupProgress,
   groupCounts,
   totalApostilas,
+  loading = false,
 }: Props) {
   // Filtra grupos com apostilas
   const visibleGroups = CANONICAL_GROUPS.filter((g) => groupCounts[g] > 0);
@@ -98,7 +100,7 @@ export function OverallProgressCard({
             </div>
             <div>
               <h2 className="text-sm font-semibold leading-tight">Seu progresso</h2>
-              <p className="text-[10px] text-muted-foreground">{totalApostilas} apostilas disponíveis</p>
+              <p className="text-[10px] text-muted-foreground">{loading ? 'Carregando…' : `${totalApostilas} apostilas disponíveis`}</p>
             </div>
           </div>
           <Link
@@ -112,13 +114,15 @@ export function OverallProgressCard({
         <div className="grid sm:grid-cols-[auto_1fr] gap-5 items-center">
           {/* Anel geral */}
           <div className="flex justify-center sm:justify-start gap-4">
-            <CircularProgress value={overallProgress} label="Conteúdo" sublabel="respondido" />
-            <CircularProgress value={overallAccuracy} label="Acerto" sublabel="aproveitamento" />
+            <CircularProgress value={overallProgress} label="Conteúdo" sublabel="respondido" loading={loading} />
+            <CircularProgress value={overallAccuracy} label="Acerto" sublabel="aproveitamento" loading={loading} />
           </div>
 
           {/* Barras por grupo */}
           <div className="space-y-2 min-w-0">
-            {visibleGroups.length === 0 ? (
+            {loading ? (
+              <p className="text-xs text-muted-foreground text-center py-3">Carregando…</p>
+            ) : visibleGroups.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-3">
                 Comece estudando uma apostila para ver seu progresso por área.
               </p>
