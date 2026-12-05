@@ -808,6 +808,39 @@ export type Database = {
           },
         ]
       }
+      apostila_page_progress: {
+        Row: {
+          apostila_id: string
+          completed_at: string | null
+          created_at: string
+          id: string
+          page_key: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          apostila_id: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          page_key: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          apostila_id?: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          page_key?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       apostila_pages: {
         Row: {
           apostila_id: string

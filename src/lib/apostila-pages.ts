@@ -87,10 +87,10 @@ export function upsertApostilaPage(pages: ApostilaPage[], savedPage: ApostilaPag
 export async function createApostilaPage(apostilaId: string, userId?: string) {
   if (!apostilaId) throw new Error('ID da apostila não informado.');
   const params = userId ? { _apostila_id: apostilaId, _user_id: userId } : { _apostila_id: apostilaId };
-  const { data, error } = await (supabase.rpc as any)('create_apostila_page', params);
+  const { data, error } = await supabase.rpc('create_apostila_page', params);
   if (error) throw error;
   if (!data) throw new Error('O banco não retornou a nova página.');
-  return data as ApostilaPage;
+  return data as unknown as ApostilaPage;
 }
 
 /** Read-after-write: confirma que o conteúdo recém salvo está visível pela sessão atual. */
@@ -110,7 +110,7 @@ export async function verifyApostilaPersistence(apostilaId: string) {
 }
 
 export interface ApostilaSeparationResult { status: 'succeeded' | 'blocked' | 'error'; code?: string; message?: string; apostila_id?: string; section_count?: number; detected_dates?: string[]; created_page_ids?: string[]; reused_page_ids?: string[]; remaining_content_length?: number | null; }
-export async function separateApostilaByDate(apostilaId: string, userId?: string | null) { const { data, error } = await (supabase.rpc as any)('separate_apostila_pages_by_date', { _apostila_id: apostilaId, _user_id: userId ?? null }); if (error) throw error; return (data || { status: 'error', code: 'empty_response' }) as ApostilaSeparationResult; }
+export async function separateApostilaByDate(apostilaId: string, userId?: string | null) { const { data, error } = await supabase.rpc('separate_apostila_pages_by_date', { _apostila_id: apostilaId, _user_id: userId ?? undefined }); if (error) throw error; return (data || { status: 'error', code: 'empty_response' }) as unknown as ApostilaSeparationResult; }
 export interface ApostilaSplitPreviewPage { title: string; content: string; date?: string; }
 function buildDateSplitPreview(content: string): ApostilaSplitPreviewPage[] { const pages: ApostilaSplitPreviewPage[] = []; let current: ApostilaSplitPreviewPage | null = null; for (const line of content.replace(/\r\n?/g, '\n').split('\n')) { const date = extractChronologyDates(line)[0]; const isAnchor = /^\s*(?:#{1,6}\s+|aula\b|encontro\b|data\b)/i.test(line); if (date && isAnchor) { if (current) current.content = current.content.trim(); const title = line.replace(/^\s*#{1,6}\s*/, '').replace(/^\*+|\*+$/g, '').trim() || `Aula - ${date}`; current = { title, content: line, date }; pages.push(current); } else if (current) current.content += `\n${line}`; } return pages.filter((p) => p.content.trim().length > 0); }
 export async function splitApostilaByDate(apostilaId: string, options: { dryRun?: boolean; contentOverride?: string } = {}) { if (options.dryRun) { const pages = buildDateSplitPreview(options.contentOverride || ''); return { success: pages.length > 0, pages_created: 0, dates: pages.map((p) => p.date).filter(Boolean) as string[], preview: pages }; } const result = await separateApostilaByDate(apostilaId); return { success: result.status === 'succeeded', pages_created: result.created_page_ids?.length || 0, dates: result.detected_dates || [], preview: [] }; }
@@ -118,7 +118,7 @@ export function extractApostilaDatesFromContent(content: string): string[] { ret
 export function getChronologyValidationSummary(input: Parameters<typeof validateApostilaChronology>[0]) { return validateApostilaChronology(input); }
 export async function runApostilaChronologyValidation(apostilaId: string, mode: string = 'save') {
   if (!apostilaId) throw new Error('ID da apostila não informado.');
-  const { data, error } = await (supabase.rpc as any)('run_apostila_chronology_validation', {
+  const { data, error } = await supabase.rpc('run_apostila_chronology_validation', {
     _apostila_id: apostilaId,
     _trigger_source: mode,
   });

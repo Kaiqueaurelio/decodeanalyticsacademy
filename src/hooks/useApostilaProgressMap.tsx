@@ -43,10 +43,10 @@ export function useApostilaProgressMap() {
             .select('lesson_id, status')
             .eq('user_id', user.id)
             .limit(5000),
-          (supabase.from('apostila_pages' as any) as any)
+          supabase.from('apostila_pages')
             .select('id, apostila_id')
             .limit(5000),
-          (supabase.from('apostila_page_progress' as any) as any)
+          supabase.from('apostila_page_progress')
             .select('apostila_id, page_key, status')
             .eq('user_id', user.id)
             .limit(5000),
@@ -57,7 +57,7 @@ export function useApostilaProgressMap() {
         const lessonToApostila = new Map<string, string>();
         const totals: Record<string, number> = {};
 
-        for (const row of (lessonsRes.data as any[]) || []) {
+        for (const row of lessonsRes.data || []) {
           const apostilaId =
             row?.apostila_chapters?.apostila_modules?.apostila_id ?? null;
           if (!apostilaId) continue;
@@ -66,14 +66,14 @@ export function useApostilaProgressMap() {
         }
 
         const completedPageKeys = new Set(
-          ((pageProgressRes.data as any[]) || [])
+          (pageProgressRes.data || [])
             .filter((row) => row?.status === 'completed' || row?.status === 'concluida')
             .map((row) => `${row.apostila_id}:${row.page_key}`),
         );
         const localPageProgress = new Map<string, Record<string, string>>();
         const completed: Record<string, number> = {};
 
-        for (const row of (pagesRes.data as any[]) || []) {
+        for (const row of pagesRes.data || []) {
           if (!row?.apostila_id || !row?.id) continue;
           totals[row.apostila_id] = (totals[row.apostila_id] || 0) + 1;
           if (!localPageProgress.has(row.apostila_id)) {
@@ -93,7 +93,7 @@ export function useApostilaProgressMap() {
           }
         }
 
-        for (const row of (progressRes.data as any[]) || []) {
+        for (const row of progressRes.data || []) {
           if (row?.status !== 'completed' && row?.status !== 'concluida') continue;
           const apostilaId = lessonToApostila.get(row.lesson_id);
           if (!apostilaId) continue;
