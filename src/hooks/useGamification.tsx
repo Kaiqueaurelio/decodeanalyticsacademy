@@ -38,25 +38,30 @@ export function useGamification() {
       supabase.from('study_streaks').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('badges').select('*'),
       supabase.from('user_badges').select('*').eq('user_id', user.id),
-      (supabase.from('study_goals' as any).select('*') as any).eq('user_id', user.id).eq('status', 'active'),
-      (supabase.from('study_milestones' as any).select('*') as any).eq('user_id', user.id),
-      supabase.from('study_history' as any).select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(30),
+      supabase.from('study_goals').select('*').eq('user_id', user.id).eq('status', 'active'),
+      supabase.from('study_milestones').select('*').eq('user_id', user.id),
+      supabase.from('study_history').select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(30),
     ]);
 
     if (xpRes.data) setXp({ xp_points: xpRes.data.xp_points, level: xpRes.data.level });
     if (streakRes.data) setStreak({ current_streak: streakRes.data.current_streak, longest_streak: streakRes.data.longest_streak, last_study_date: streakRes.data.last_study_date });
     
     if (goalsRes.data && goalsRes.data.length > 0) {
-      setGoals(goalsRes.data.map(g => ({
-        id: g.id,
-        title: g.metadata?.title || (g.type === 'daily' ? 'Meta Diária' : 'Meta Personalizada'),
-        description: g.metadata?.description || `Meta de ${g.target_value} ${g.metric}`,
-        progress: g.current_value,
-        total: g.target_value,
-        type: g.metric as any,
-        completed: g.status === 'completed',
-        metric: g.metric
-      })));
+      setGoals(goalsRes.data.map(g => {
+        const metadata = (g.metadata && typeof g.metadata === 'object' && !Array.isArray(g.metadata))
+          ? g.metadata as { title?: string; description?: string }
+          : null;
+        return {
+          id: g.id,
+          title: metadata?.title || (g.type === 'daily' ? 'Meta Diária' : 'Meta Personalizada'),
+          description: metadata?.description || `Meta de ${g.target_value} ${g.metric}`,
+          progress: g.current_value ?? 0,
+          total: g.target_value,
+          type: g.metric as StudyGoal['type'],
+          completed: g.status === 'completed',
+          metric: g.metric
+        };
+      }));
     } else {
       setGoals([]);
     }
@@ -66,7 +71,13 @@ export function useGamification() {
     }
 
     if (historyRes.data) {
-      setHistory(historyRes.data as unknown as StudyHistory[]);
+      setHistory(historyRes.data.map(h => ({
+        date: h.date,
+        xp_gained: h.xp_gained ?? 0,
+        chapters_completed: h.chapters_completed ?? 0,
+        exercises_completed: h.exercises_completed ?? 0,
+        time_spent_minutes: h.time_spent_minutes ?? 0,
+      })));
     }
 
     if (badgesRes.data) setBadges(badgesRes.data as Badge[]);
@@ -101,7 +112,7 @@ export function useGamification() {
 
   const updateStreak = useCallback(async () => {
     if (!user) return;
-    const { data: updatedStreak, error } = await (supabase.rpc as any)('record_study_streak', {
+    const { data: updatedStreak, error } = await supabase.rpc('record_study_streak', {
       _user_id: user.id,
     });
 
@@ -110,7 +121,7 @@ export function useGamification() {
       return;
     }
 
-    const row = (Array.isArray(updatedStreak) ? updatedStreak[0] : updatedStreak) as StreakRpcResult;
+    const row = updatedStreak as StreakRpcResult;
     const newCurrent = Number(row?.current_streak ?? 0);
     const newLongest = Number(row?.longest_streak ?? 0);
     const newLastDate = typeof row?.last_study_date === 'string' ? row.last_study_date : null;
@@ -146,24 +157,24 @@ export function useGamification() {
       await loadAll();
       toast.success(`🏆 Conquista: ${badge.icon} ${badge.name}!`);
     }
-  }, [user, badges, userBadges, addXP]);
+  }, [user, badges, userBadges, addXP, loadAll]);
 
   const updateGoal = useCallback(async (goalId: string, increment: number) => {
     if (!user) return;
     const goal = goals.find(g => g.id === goalId);
     if (!goal) return;
 
-    const { data, error } = await (supabase
-      .from('study_goals' as any)
-      .update({ current_value: goal.progress + increment } as any)
+    const { data, error } = await supabase
+      .from('study_goals')
+      .update({ current_value: goal.progress + increment })
       .eq('id', goalId)
       .select()
-      .single() as any);
+      .single();
 
     if (!error && data) {
-      setGoals(prev => prev.map(g => g.id === goalId ? { ...g, progress: data.current_value } : g));
-      if (data.current_value >= data.target_value && data.status !== 'completed') {
-        await (supabase.from('study_goals' as any).update({ status: 'completed' } as any).eq('id', goalId) as any);
+      setGoals(prev => prev.map(g => g.id === goalId ? { ...g, progress: data.current_value ?? 0 } : g));
+      if ((data.current_value ?? 0) >= data.target_value && data.status !== 'completed') {
+        await supabase.from('study_goals').update({ status: 'completed' }).eq('id', goalId);
         toast.success(`🎯 Meta Concluída: ${goal.title}!`);
       }
       
@@ -178,13 +189,13 @@ export function useGamification() {
 
   const addGoal = useCallback(async (newGoal: Partial<StudyGoal>) => {
     if (!user) return;
-    const { data, error } = await (supabase
-      .from('study_goals' as any)
+    const { data, error } = await supabase
+      .from('study_goals')
       .insert([{
         user_id: user.id,
         type: newGoal.type || 'custom',
-        metric: newGoal.metric,
-        target_value: newGoal.total,
+        metric: newGoal.metric || 'custom',
+        target_value: newGoal.total || 0,
         current_value: 0,
         status: 'active',
         metadata: { 
@@ -193,9 +204,9 @@ export function useGamification() {
           frequency: newGoal.frequency,
           category: newGoal.category
         }
-      }] as any)
+      }])
       .select()
-      .single() as any);
+      .single();
 
     if (!error && data) {
       loadAll();

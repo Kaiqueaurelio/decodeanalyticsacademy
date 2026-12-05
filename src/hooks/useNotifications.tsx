@@ -28,12 +28,12 @@ export function useNotifications() {
     }
     setLoading(true);
     const { data } = await supabase
-      .from("notifications" as any)
+      .from("notifications")
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(50);
-    setItems((data as any) || []);
+    setItems(data || []);
     setLoading(false);
   }, [user]);
 
@@ -68,8 +68,8 @@ export function useNotifications() {
   const markAsRead = useCallback(
     async (id: string) => {
       await supabase
-        .from("notifications" as any)
-        .update({ read: true } as any)
+        .from("notifications")
+        .update({ read: true })
         .eq("id", id);
       setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
     },
@@ -79,15 +79,15 @@ export function useNotifications() {
   const markAllAsRead = useCallback(async () => {
     if (!user) return;
     await supabase
-      .from("notifications" as any)
-      .update({ read: true } as any)
+      .from("notifications")
+      .update({ read: true })
       .eq("user_id", user.id)
       .eq("read", false);
     setItems((prev) => prev.map((n) => ({ ...n, read: true })));
   }, [user]);
 
   const remove = useCallback(async (id: string) => {
-    await supabase.from("notifications" as any).delete().eq("id", id);
+    await supabase.from("notifications").delete().eq("id", id);
     setItems((prev) => prev.filter((n) => n.id !== id));
   }, []);
 

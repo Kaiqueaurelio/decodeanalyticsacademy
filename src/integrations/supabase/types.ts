@@ -3894,6 +3894,10 @@ export type Database = {
         Args: { _amount: number; _user_id: string }
         Returns: undefined
       }
+      record_study_streak: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Tables"]["study_streaks"]["Row"]
+      }
       log_study_activity:
         | {
             Args: {
