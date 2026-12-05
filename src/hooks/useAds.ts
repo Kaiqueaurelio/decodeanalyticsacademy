@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase as supabaseTyped } from '@/integrations/supabase/client';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '@/integrations/supabase/client';
 import { getCurrentSession } from '@/lib/auth-session';
-const supabase = supabaseTyped as any;
 import { useAuth } from './useAuth';
 import { toPromoMediaUrl } from '@/lib/promo-media';
 import { recordSponsorLead } from '@/lib/sponsor-leads';
@@ -32,7 +31,8 @@ function getSessionId() {
 }
 
 function isAbortLikeError(error: unknown) {
-  const text = `${(error as any)?.name || ''} ${(error as any)?.message || ''}`.toLowerCase();
+  const err = error as { name?: string; message?: string } | null;
+  const text = `${err?.name || ''} ${err?.message || ''}`.toLowerCase();
   return (
     text.includes('abort') ||
     text.includes('cancelled') ||
@@ -69,9 +69,9 @@ function cleanAdCopy(value: string | null | undefined, fallback = '') {
   return text || fallback;
 }
 
-function professionalizeAd(ad: any): Ad {
+function professionalizeAd(ad: Ad): Ad {
   const title = cleanAdCopy(ad.title, 'Oferta educacional');
-  const description = cleanAdCopy(ad.description, null as any);
+  const description = ad.description ? cleanAdCopy(ad.description) : null;
 
   return {
     ...ad,
@@ -121,11 +121,11 @@ export function useAds(adType?: 'banner' | 'popup' | 'inline' | 'sidebar' | 'foo
         },
       });
 
-      const payload = await res.json().catch(() => ({}));
+      const payload = await res.json().catch(() => ({})) as { error?: string; ads?: Ad[] };
       
       // REGISTRO DE TELEMETRIA EM CASO DE ERRO
       if (!res.ok) {
-        await (supabase as any).from('system_telemetry').insert({
+        await supabase.from('system_telemetry').insert({
           event_type: 'ads_fetch_error',
           payload: {
             status: res.status,
@@ -142,7 +142,7 @@ export function useAds(adType?: 'banner' | 'popup' | 'inline' | 'sidebar' | 'foo
       const error = !res.ok ? new Error(payload?.error || `HTTP ${res.status}`) : null;
       const data = res.ok ? payload : null;
 
-      let list: any[] = [];
+      let list: Ad[] = [];
 
       if (error) {
         // Nunca faça fallback direto para anúncios sem sessão ou quando o servidor
@@ -163,7 +163,7 @@ export function useAds(adType?: 'banner' | 'popup' | 'inline' | 'sidebar' | 'foo
         if (fbErr) throw fbErr;
 
         const now = new Date();
-        const baseValid = (rows || []).filter((ad: any) => {
+        const baseValid = (rows || []).filter((ad) => {
           if (ad.start_date && new Date(ad.start_date) > now) return false;
           if (ad.end_date && new Date(ad.end_date) < now) return false;
           if (targetPage && Array.isArray(ad.target_pages) && ad.target_pages.length > 0) {
@@ -171,10 +171,10 @@ export function useAds(adType?: 'banner' | 'popup' | 'inline' | 'sidebar' | 'foo
           }
           return true;
         });
-        list = baseValid;
+        list = baseValid as Ad[];
         if (adType) {
-          const matching = baseValid.filter((ad: any) => ad.ad_type === adType);
-          list = matching.length > 0 ? matching : baseValid;
+          const matching = baseValid.filter((ad) => ad.ad_type === adType);
+          list = (matching.length > 0 ? matching : baseValid) as Ad[];
         }
       } else {
         list = Array.isArray(data?.ads) ? data.ads : [];
