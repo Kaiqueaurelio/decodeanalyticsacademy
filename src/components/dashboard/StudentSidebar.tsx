@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -99,6 +100,11 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
   const location = useLocation();
   const navigate = useNavigate();
   const { isAdmin, signOut, user } = useAuth();
+  const [isReviewer, setIsReviewer] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    (supabase.rpc as any)('is_reviewer', { _user_id: user.id }).then(({ data }: any) => setIsReviewer(data === true));
+  }, [user]);
   const { data: profile } = useUserProfile(user?.id);
   const [search, setSearch] = useState('');
 
@@ -219,12 +225,20 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
           <p className="px-2 py-8 text-center text-xs text-slate-500">Nenhum item encontrado.</p>
         )}
 
-        {isAdmin && (
+        {(isAdmin || isReviewer) && (
           <section className="mt-6 border-t border-white/[0.08] pt-4">
             {!collapsed && <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-300/60">Administração</p>}
-            <SidebarIconButton label="Painel administrativo" collapsed={collapsed} onClick={() => handleNav('/admin')}>
+            {isAdmin && <SidebarIconButton label="Painel administrativo" collapsed={collapsed} onClick={() => handleNav('/admin')}>
               <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-300" />
               <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Painel administrativo</span>
+            </SidebarIconButton>}
+            {isAdmin && <SidebarIconButton label="Alunos e acessos" collapsed={collapsed} onClick={() => handleNav('/admin/alunos')}>
+              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-300" />
+              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Alunos e acessos</span>
+            </SidebarIconButton>}
+            <SidebarIconButton label="Revisão de apostilas" collapsed={collapsed} onClick={() => handleNav('/revisao')}>
+              <CheckSquare className="h-[18px] w-[18px] shrink-0 text-violet-300" />
+              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Revisão de apostilas</span>
             </SidebarIconButton>
           </section>
         )}

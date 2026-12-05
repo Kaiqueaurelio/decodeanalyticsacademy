@@ -42,6 +42,54 @@ export function getBuildInfo() {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "8.8.0",
+    date: "2026-11-08",
+    title: "Revisão por disciplina, Ella via NVIDIA e pentest",
+    description: "Colegas revisam apostilas antes da liberação; Ella responde pela chave NVIDIA.",
+    changes: [
+      { kind: 'feature', text: 'Tela "Revisão de apostilas" por disciplina: revisores aprovam, pedem correção ou corrigem; admin libera.' },
+      { kind: 'improvement', text: 'Ella usa modelos NVIDIA ativos, com troca automática se um falhar ou demorar.' },
+      { kind: 'security', text: 'Gabarito do simulado semanal não pode mais ser lido nem alterado pelo aluno.' },
+      { kind: 'fix', text: 'Botão "Criar conta" sem corte, endereço do Google corrigido e contagem fixa de alunos removida.' },
+    ],
+  },
+  {
+    version: "8.7.0",
+    date: "2026-11-08",
+    title: "Auditoria completa: 13 rotinas restauradas",
+    description: "Funções que falhavam silenciosamente agora funcionam, e brechas de segurança foram fechadas.",
+    changes: [
+      { kind: 'fix', text: 'Botão "Nova Página", separar por data e validação cronológica voltaram a funcionar.' },
+      { kind: 'fix', text: 'Simulado semanal finaliza e mostra gabarito das questões respondidas.' },
+      { kind: 'fix', text: 'Streak diário, criação/exclusão de exercícios e relatório PDF do aluno restaurados.' },
+      { kind: 'fix', text: 'Lista de vagas carregava com erro; busca semântica estava quebrada.' },
+      { kind: 'security', text: 'Bloqueadas funções que permitiam a qualquer pessoa dar XP máximo ou concluir semestres.' },
+      { kind: 'security', text: 'Limite de tentativas de login por RA ativado.' },
+    ],
+  },
+  {
+    version: "8.6.2",
+    date: "2026-11-08",
+    title: "Anotações salvas e Ella resiliente",
+    description: "Anotações do leitor agora ficam guardadas e a Ella tem provedor de reserva.",
+    changes: [
+      { kind: 'fix', text: 'Anotações: permissões do banco corrigidas e vínculo inválido com capítulos removido.' },
+      { kind: 'security', text: 'Regras de acesso das anotações restritas ao próprio aluno logado.' },
+      { kind: 'fix', text: 'Ella usa o provedor reserva automaticamente quando a chave Google falha.' },
+    ],
+  },
+  {
+    version: "8.6.1",
+    date: "2026-10-14",
+    title: "Salvamento real de apostilas",
+    description: "O botão salvar agora grava de verdade e a apostila aparece na hora para aluno e admin.",
+    changes: [
+      { kind: 'fix', text: 'Salvamento direto no banco com confirmação (removidas chamadas a funções inexistentes).' },
+      { kind: 'fix', text: 'Telas do aluno e do admin atualizam imediatamente após salvar.' },
+      { kind: 'fix', text: 'Novas apostilas nascem publicadas e com semestre deduzido pela matéria.' },
+    ],
+  },
+  {
     version: "8.6.0",
     date: "2026-09-05",
     title: "Central de Conteúdo",

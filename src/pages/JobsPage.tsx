@@ -87,7 +87,7 @@ export default function JobsPage() {
     let cancelled = false;
     setLoading(true);
     (async () => {
-      const publicFields = 'id,title,company_name,company_logo_url,description,requirements,location,type,salary_range,is_active,published_at,application_email,application_method,application_instructions,openings_count,candidates_count';
+      const publicFields = 'id,title,company_name,company_logo_url,description,requirements,location,type,salary_range,is_active,published_at';
       const authenticatedFields = `${publicFields},application_link`;
       const result = user
         ? await (supabase as any)

@@ -804,7 +804,7 @@ export default function ApostilaReaderPage() {
   }
 
   return (
-    <div className="flex h-screen w-full bg-background text-foreground overflow-hidden flex-col md:flex-row relative">
+    <div className="flex h-[100dvh] min-h-0 w-full max-w-full bg-background text-foreground overflow-hidden flex-col md:flex-row relative">
       {(apostilaStatus === 'em_manutencao' || hasInconsistency) && (
         <div className="absolute top-0 left-0 right-0 z-[60] bg-amber-500/90 backdrop-blur-md text-black py-2 px-4 flex items-center justify-between animate-in fade-in slide-in-from-top duration-500">
           <div className="flex items-center gap-2 overflow-hidden">
@@ -1079,7 +1079,7 @@ export default function ApostilaReaderPage() {
         )}
 
         {/* Content */}
-        <div className="flex-1 overflow-hidden relative">
+        <div className="flex-1 min-h-0 min-w-0 overflow-hidden relative">
           <div className="fixed bottom-6 left-6 z-50 flex gap-2">
             <button
               onClick={() => {
@@ -1114,7 +1114,7 @@ export default function ApostilaReaderPage() {
             )}
           >
             <div className={cn(
-              "mx-auto w-full px-5 py-8 md:px-10 md:py-12 transition-all duration-500",
+              "mx-auto w-full min-w-0 break-words px-4 pt-6 pb-32 sm:px-5 md:px-10 md:py-12 transition-all duration-500 [&_img]:max-w-full [&_img]:h-auto [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_iframe]:max-w-full [&_video]:max-w-full",
               focusMode ? "max-w-3xl py-16 md:py-24" : "max-w-[68ch]"
             )}>
               {lessonLoading ? (
