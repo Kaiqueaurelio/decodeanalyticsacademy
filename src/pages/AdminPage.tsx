@@ -55,6 +55,7 @@ import { ensureApostilaExists } from '@/lib/create-placeholder-apostila';
 
 import { AppendLinkDialog } from '@/components/AppendLinkDialog';
 import { autoLinkAll, autoLinkApostila } from '@/lib/auto-link-materials';
+import { isYouTubeUrl } from '@/lib/video-lessons';
 import { MergeApostilasDialog } from '@/components/MergeApostilasDialog';
 import { TestimonialsAdmin } from '@/components/TestimonialsAdmin';
 import { AIProviderSettings } from '@/components/AIProviderSettings';
@@ -3672,20 +3673,25 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
 
                     {matType === 'link' && !matFile && (
                       <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
-                        <Input value={matUrl} onChange={e => setMatUrl(e.target.value)} placeholder="https://..." />
+                        <Input value={matUrl} onChange={e => setMatUrl(e.target.value)} placeholder="https://... (link do YouTube vira aula em vídeo)" />
                         <Input value={matTitle} onChange={e => setMatTitle(e.target.value)} placeholder="Título do material" />
+                        <Input value={matDesc} onChange={e => setMatDesc(e.target.value)} placeholder="Descrição (opcional)" />
+                        <CategorySelect value={matCategoryId} onValueChange={setMatCategoryId} placeholder="Categoria (opcional)" />
                         <Button className="w-full gradient-primary text-primary-foreground" disabled={matUploading || !matTitle.trim() || !matUrl.trim()}
                           onClick={async () => {
                             if (!user) return;
                             setMatUploading(true);
                             try {
+                              const catMatch = dbCategories.find(c => c.name === matCategoryId);
                               const { error } = await supabase.from('materials').insert({
-                                title: matTitle.trim(), description: matDesc || null, type: 'link' as any,
+                                title: matTitle.trim(), description: matDesc || null,
+                                type: (isYouTubeUrl(matUrl.trim()) ? 'video' : 'link') as any,
                                 file_url: matUrl.trim(), created_by: user.id,
+                                category_id: catMatch?.id || null,
                               });
                               if (error) throw error;
-                              toast.success('Link adicionado!');
-                              setMatTitle(''); setMatDesc(''); setMatUrl(''); loadAll();
+                              toast.success(isYouTubeUrl(matUrl.trim()) ? 'Aula em vídeo adicionada!' : 'Link adicionado!');
+                              setMatTitle(''); setMatDesc(''); setMatUrl(''); setMatCategoryId(''); loadAll();
                             } catch (err: any) { toast.error('Erro: ' + (err.message || 'Tente novamente')); }
                             setMatUploading(false);
                           }}>

@@ -18,6 +18,7 @@ import {
   Search,
   LogOut,
   Target,
+  MonitorPlay,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserProfile } from '@/hooks/queries/useUserProfile';
@@ -40,6 +41,7 @@ const menuGroups = [
       { to: '/exercicios', icon: PenLine, label: 'Exercícios' },
       { to: '/gabaritos', icon: CheckSquare, label: 'Gabaritos' },
       { to: '/simulado', icon: Trophy, label: 'Simulado' },
+      { to: '/aulas-em-video', icon: MonitorPlay, label: 'Aulas em vídeo' },
       { to: '/plano-de-estudos', icon: NotebookPen, label: 'Plano de estudos' },
     ],
   },

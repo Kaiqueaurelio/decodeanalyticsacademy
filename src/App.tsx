@@ -38,6 +38,7 @@ const CareerHubPage = lazy(() => import('@/pages/CareerHubPage'));
 const EmployabilityPage = lazy(() => import('@/pages/EmployabilityPage'));
 const MaterialsPage = lazy(() => import('@/pages/MaterialsPage'));
 const VideoPlayerPage = lazy(() => import('@/pages/VideoPlayerPage'));
+const VideoLessonsPage = lazy(() => import('@/pages/VideoLessonsPage'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
 const AdminApostilaWorkbench = lazy(() => import('@/pages/AdminApostilaWorkbench'));
 const AnunciePage = lazy(() => import('@/pages/AnunciePage'));
@@ -141,6 +142,7 @@ const AppContent = () => {
                 <Route path="/empregabilidade" element={<ProtectedRoute><StudentAppShell><EmployabilityPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/carreira" element={<ProtectedRoute><StudentAppShell><CareerHubPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/materiais" element={<ProtectedRoute><StudentAppShell><MaterialsPage /></StudentAppShell></ProtectedRoute>} />
+                <Route path="/aulas-em-video" element={<ProtectedRoute><StudentAppShell><VideoLessonsPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/video/:id" element={<ProtectedRoute><StudentAppShell><VideoPlayerPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/calculadora" element={<ProtectedRoute><StudentAppShell><CalculadoraPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/comunidade" element={<ProtectedRoute><StudentAppShell><CommunityPage /></StudentAppShell></ProtectedRoute>} />

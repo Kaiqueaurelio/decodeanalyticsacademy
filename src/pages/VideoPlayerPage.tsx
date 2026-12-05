@@ -15,6 +15,7 @@ import {
 import { getSubjectColor } from '@/lib/subject-colors';
 import { sameSubject } from '@/lib/subject-semester-map';
 import type { Tables } from '@/integrations/supabase/types';
+import { youtubeEmbedUrl } from '@/lib/video-lessons';
 
 type Material = Tables<'materials'>;
 
@@ -213,8 +214,8 @@ export default function VideoPlayerPage() {
         <div className="container max-w-5xl px-4 py-16 text-center text-muted-foreground">
           <AlertCircle className="h-10 w-10 mx-auto mb-3 opacity-30" />
           <p className="font-medium">Vídeo não encontrado</p>
-          <Button variant="outline" size="sm" className="mt-4" onClick={() => navigate('/materials')}>
-            <ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Voltar aos Materiais
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => navigate('/aulas-em-video')}>
+            <ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Voltar às Aulas em vídeo
           </Button>
         </div>
       </div>
@@ -227,8 +228,8 @@ export default function VideoPlayerPage() {
 
       <main className="container max-w-5xl px-4 py-4 sm:py-6">
         {/* Back nav */}
-        <button onClick={() => navigate('/materials')} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-4 animate-fade-in">
-          <ArrowLeft className="h-3.5 w-3.5" /> Voltar aos Materiais
+        <button onClick={() => navigate('/aulas-em-video')} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-4 animate-fade-in">
+          <ArrowLeft className="h-3.5 w-3.5" /> Voltar às Aulas em vídeo
         </button>
 
         {/* Title bar */}
@@ -246,7 +247,16 @@ export default function VideoPlayerPage() {
         {/* Video Player */}
         <div id="video-container" className="rounded-xl overflow-hidden bg-black mb-4 animate-content-show delay-1">
           <div className="relative">
-            {error ? (
+            {youtubeEmbedUrl(material.file_url) ? (
+              <iframe
+                src={youtubeEmbedUrl(material.file_url) || undefined}
+                title={material.title}
+                className="aspect-video w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            ) : error ? (
               <div className="w-full aspect-video flex flex-col items-center justify-center bg-muted/10 text-muted-foreground gap-3">
                 <AlertCircle className="h-8 w-8 opacity-50" />
                 <p className="text-sm font-medium">Não foi possível carregar o vídeo</p>
@@ -293,7 +303,7 @@ export default function VideoPlayerPage() {
           </div>
 
           {/* Custom Controls Bar */}
-          {!error && (
+          {!error && !youtubeEmbedUrl(material.file_url) && (
             <div className="bg-card/95 backdrop-blur-sm px-3 py-2 space-y-2">
               {/* Progress bar */}
               <div
@@ -346,7 +356,7 @@ export default function VideoPlayerPage() {
         </div>
 
         {/* Transcript Panel */}
-        {showTranscript && transcript.length > 0 && (
+        {!youtubeEmbedUrl(material.file_url) && showTranscript && transcript.length > 0 && (
           <Card className="mb-4 overflow-hidden animate-content-show delay-2">
             {/* Search bar */}
             <div className="flex items-center gap-2 p-3 border-b border-border/50">
@@ -398,7 +408,7 @@ export default function VideoPlayerPage() {
         )}
 
         {/* Transcript placeholder when no transcript */}
-        {showTranscript && transcript.length === 0 && (
+        {!youtubeEmbedUrl(material.file_url) && showTranscript && transcript.length === 0 && (
           <Card className="mb-4 p-6 text-center animate-content-show delay-2">
             <Subtitles className="h-8 w-8 mx-auto mb-2 text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">Legenda não disponível para este vídeo</p>
