@@ -72,6 +72,7 @@ export default function BibliotecaPage() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [visibleCount, setVisibleCount] = useState(24);
 
   useEffect(() => {
     let active = true;
@@ -154,7 +155,7 @@ export default function BibliotecaPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setVisibleCount(24); }}
             placeholder="Buscar por título ou descrição…"
             className="pl-9"
           />
@@ -168,14 +169,14 @@ export default function BibliotecaPage() {
             return (
               <button
                 key={g.key}
-                onClick={() => setTypeFilter(g.key)}
+                onClick={() => { setTypeFilter(g.key); setVisibleCount(24); }}
                 className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
                   active
                     ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                     : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:border-border'
                 }`}
               >
-                {g.label} <span className="opacity-70 ml-1">({n})</span>
+                {g.label}{!loading && <span className="opacity-70 ml-1">({n})</span>}
               </button>
             );
           })}
@@ -185,7 +186,7 @@ export default function BibliotecaPage() {
         {categories.length > 0 && (
           <div className="flex gap-2 overflow-x-auto pb-3 mb-5 scrollbar-hide">
             <button
-              onClick={() => setCategoryFilter('all')}
+              onClick={() => { setCategoryFilter('all'); setVisibleCount(24); }}
               className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border transition-all ${
                 categoryFilter === 'all'
                   ? 'bg-foreground text-background border-foreground'
@@ -197,7 +198,7 @@ export default function BibliotecaPage() {
             {categories.map(c => (
               <button
                 key={c.id}
-                onClick={() => setCategoryFilter(c.id)}
+                onClick={() => { setCategoryFilter(c.id); setVisibleCount(24); }}
                 className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border transition-all ${
                   categoryFilter === c.id
                     ? 'bg-foreground text-background border-foreground'
@@ -227,7 +228,7 @@ export default function BibliotecaPage() {
           </Card>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 stagger-children">
-            {filtered.map((m, idx) => (
+            {filtered.slice(0, visibleCount).map((m, idx) => (
               <MaterialCard
                 key={m.id}
                 material={m}
@@ -241,6 +242,13 @@ export default function BibliotecaPage() {
                 }}
               />
             ))}
+          </div>
+        )}
+        {!loading && filtered.length > visibleCount && (
+          <div className="mt-8 text-center">
+            <Button variant="outline" onClick={() => setVisibleCount((count) => count + 24)}>
+              Mostrar mais materiais ({filtered.length - visibleCount} restantes)
+            </Button>
           </div>
         )}
       </main>
