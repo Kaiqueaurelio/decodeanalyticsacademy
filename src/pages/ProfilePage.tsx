@@ -243,7 +243,7 @@ export default function ProfilePage() {
                 <Input id="profile-fullname-input" value={fullName} onChange={e => setFullName(e.target.value)} className="mt-1" placeholder="Seu nome" />
               </div>
               <div>
-                <Label htmlFor="profile-email-input" className="text-xs text-muted-foreground">Email</Label>
+                <Label htmlFor="profile-email-input" className="text-xs text-muted-foreground">E-mail</Label>
                 <Input id="profile-email-input" value={user?.email || ''} disabled className="mt-1 opacity-60" />
               </div>
               <div className="flex flex-wrap gap-2">

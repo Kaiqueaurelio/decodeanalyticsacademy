@@ -278,7 +278,7 @@ body:has(#identifier) main > header::before {
 }
 
 body:has(#identifier) main > header::after {
-  content: "TETHER - HTML CSS JS";
+  content: none;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -290,7 +290,7 @@ body:has(#identifier) main > header::after {
 }
 
 body:has(#identifier) main > header span:last-child {
-  text-transform: lowercase;
+  text-transform: uppercase;
   letter-spacing: 0.12em;
 }
 
@@ -347,12 +347,12 @@ body:has(#identifier) section.hidden.lg\:block h1::after {
 }
 
 body:has(#identifier) section.hidden.lg\:block h1::before {
-  content: "Runaway";
+  content: "Acesse sua";
   color: #f4fffd;
 }
 
 body:has(#identifier) section.hidden.lg\:block h1::after {
-  content: "Login";
+  content: "conta";
   color: #18f7f0;
   text-shadow: 0 0 26px rgba(24, 247, 240, 0.36);
 }

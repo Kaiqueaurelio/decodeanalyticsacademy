@@ -132,7 +132,7 @@ export function useGamification() {
       last_study_date: newLastDate,
     });
 
-    if (newCurrent > streak.current_streak) toast.success(`🔥 Streak de ${newCurrent} ${newCurrent === 1 ? 'dia' : 'dias'}!`);
+    if (newCurrent > streak.current_streak) toast.success(`🔥 Streak de ${newCurrent} ${newCurrent === 1 ? 'dia' : 'dias'}!`, { position: 'bottom-center' });
     
     // Log history
     await supabase.rpc('log_study_activity', {

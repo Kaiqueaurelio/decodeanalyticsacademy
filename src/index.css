@@ -116,7 +116,7 @@ html[data-admin-mode="true"] ::-moz-selection {
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 192 100% 28%;
+    --primary: 192 100% 23%;
     --primary-foreground: 0 0% 100%;
     --secondary: 220 22% 91%;
     --secondary-foreground: 222 47% 14%;
