@@ -290,7 +290,7 @@ export const CHANGELOG: Release[] = [
     changes: [
       { kind: "feature", text: "Integrado feed de Hackathons reais (Academia LED, HACKTUDO, Fnesp) na aba de Eventos" },
       { kind: "improvement", text: "Atualizado o banco de dados com eventos válidos para o segundo semestre de 2026" },
-      { kind: "content", text: "Cadastrados 5 novos hackatons com foco em IA, Educação e Cidadania" }
+      { kind: "content", text: "Cadastrados 5 novos hackathons com foco em IA, Educação e Cidadania" }
     ]
   },
   {
@@ -298,7 +298,7 @@ export const CHANGELOG: Release[] = [
     date: "23/08/2026",
     title: "Central de Eventos & Acadêmico",
     changes: [
-      { kind: "feature", text: "Lançada a nova aba de 'Eventos' para publicação de palestras e hackatons" },
+      { kind: "feature", text: "Lançada a nova aba de 'Eventos' para publicação de palestras e hackathons" },
       { kind: "improvement", text: "Integrada a gestão de eventos ao calendário oficial da Decode Academy" },
       { kind: "fix", text: "Corrigida a visibilidade de tipos de eventos customizados no painel administrativo" }
     ]

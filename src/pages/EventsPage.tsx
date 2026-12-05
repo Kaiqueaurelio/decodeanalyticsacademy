@@ -69,7 +69,7 @@ export default function EventsPage() {
               Eventos & Acadêmico
             </h1>
             <p className="text-muted-foreground text-lg max-w-2xl">
-              Fique por dentro de palestras, hackatons, provas e atividades da Decode Analytics Academy.
+              Fique por dentro de palestras, hackathons, provas e atividades da Decode Analytics Academy.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs font-mono text-emerald-500/80 bg-emerald-500/5 px-3 py-1.5 rounded-full border border-emerald-500/10">
@@ -88,7 +88,7 @@ export default function EventsPage() {
           <div className="text-center py-24 rounded-[2.5rem] border-2 border-dashed border-border/50 bg-card/10">
             <Calendar className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
             <h3 className="text-xl font-bold text-foreground">Nenhum evento programado</h3>
-            <p className="text-muted-foreground mt-2">Fique atento às notificações para novas palestras e hackatons.</p>
+            <p className="text-muted-foreground mt-2">Fique atento às notificações para novas palestras e hackathons.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

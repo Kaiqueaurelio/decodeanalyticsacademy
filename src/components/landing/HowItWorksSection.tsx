@@ -24,8 +24,8 @@ const STEPS = [
 
 const STATS = [
   { value: 48, suffix: '+', label: 'Disciplinas cobertas' },
-  { value: 300, suffix: '+', label: 'Apostilas & conteúdos' },
-  { value: 1500, suffix: '+', label: 'Exercícios resolvidos' },
+  { value: 8, suffix: '', label: 'Semestres cobertos' },
+  { value: 3, suffix: '', label: 'Cursos atendidos' },
   { value: 24, suffix: '/7', label: 'Ella tutora ativa' },
 ];
 
