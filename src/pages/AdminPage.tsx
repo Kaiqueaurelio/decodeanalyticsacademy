@@ -3043,7 +3043,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                                   });
                                   if (error) {
                                     let msg = error.message;
-                                    try { const ctx = await (error as any).context?.json?.(); if (ctx?.error) msg = ctx.error; } catch {}
+                                    try { const ctx = await (error as any).context?.json?.(); if (ctx?.error) msg = ctx.error; } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
                                     throw new Error(msg);
                                   }
                                   if (data?.error) throw new Error(data.error);
@@ -3286,7 +3286,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                                       });
                                       if (error) {
                                         let msg = error.message;
-                                        try { const ctx = await (error as any).context?.json?.(); if (ctx?.error) msg = ctx.error; } catch {}
+                                        try { const ctx = await (error as any).context?.json?.(); if (ctx?.error) msg = ctx.error; } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
                                         throw new Error(msg);
                                       }
                                       if (data?.error) throw new Error(data.error);
@@ -3466,7 +3466,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                                     });
                                     if (error) {
                                       let msg = error.message;
-                                      try { const ctx = await (error as any).context?.json?.(); if (ctx?.error) msg = ctx.error; } catch {}
+                                      try { const ctx = await (error as any).context?.json?.(); if (ctx?.error) msg = ctx.error; } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
                                       throw new Error(msg);
                                     }
                                     if (data?.error) throw new Error(data.error);

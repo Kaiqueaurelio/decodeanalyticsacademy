@@ -104,7 +104,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
   const initialPromptSentRef = useRef<string | null>(null);
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-40))); } catch {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-40))); } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
     requestAnimationFrame(() => {
       scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
     });
@@ -273,7 +273,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
 
   const clearChat = () => {
     setMessages([]);
-    try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
   };
 
   return (

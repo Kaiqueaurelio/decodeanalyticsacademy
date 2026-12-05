@@ -71,7 +71,7 @@ export function SpeakButton({ getText, label = 'Ouvir em voz', className = '', s
 
   useEffect(() => () => {
     cancelledRef.current = true;
-    try { audioRef.current?.pause(); audioRef.current = null; } catch {}
+    try { audioRef.current?.pause(); audioRef.current = null; } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
   }, []);
 
   const playNext = () => {
@@ -110,7 +110,7 @@ export function SpeakButton({ getText, label = 'Ouvir em voz', className = '', s
       const silent = new Audio('data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQxAADB8AhSmxhIIEVCSiJrDCQBTcu3UrAIwUdkRgQbFAZC1CQEwTJ9mjRvBA4UOLD8nKVOWfh+UlK3z/177OXrfOdKl7pyn3Xf//FJAhN89UrU7T1pTPNVT3X8JP/9vpfwj/r/0/9/3P//');
       silent.volume = 0;
       silent.play().catch(() => {});
-    } catch {}
+    } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
 
     queueRef.current = chunkText(text, 190);
     indexRef.current = 0;
@@ -130,7 +130,7 @@ export function SpeakButton({ getText, label = 'Ouvir em voz', className = '', s
     cancelledRef.current = true;
     queueRef.current = [];
     indexRef.current = 0;
-    try { audioRef.current?.pause(); audioRef.current = null; } catch {}
+    try { audioRef.current?.pause(); audioRef.current = null; } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
     setState('idle');
   };
 

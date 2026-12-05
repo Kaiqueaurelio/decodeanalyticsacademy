@@ -43,7 +43,7 @@ export async function parseAndImportJobsFromMd(content: string, useAi: boolean =
   }
 
   // Fallback inteligente: tenta extrair blocos com ## ou parágrafos importantes
-  let jobBlocks = content.split(/^##\s+/m).filter(block => block.trim().length > 0);
+  const jobBlocks = content.split(/^##\s+/m).filter(block => block.trim().length > 0);
   
   // Se não encontrou blocos com ## (como no texto enviado pelo usuário que continha sumário), 
   // vamos extrair títulos e seções relevantes ou criar uma vaga padrão com o resumo
@@ -52,7 +52,7 @@ export async function parseAndImportJobsFromMd(content: string, useAi: boolean =
     const lines = content.split('\n');
     let currentTitle = "Oportunidade em Tecnologia";
     let currentDesc = "";
-    let extracted = [];
+    const extracted = [];
 
     for (const line of lines) {
       if (line.startsWith('#') || line.match(/^\d+\.\s+/)) {

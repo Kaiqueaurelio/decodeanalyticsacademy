@@ -37,7 +37,7 @@ export function ApostilaChat({ apostilaId, apostilaTitle, variant = 'panel' }: P
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Para a fala ao desmontar
-  useEffect(() => () => { try { window.speechSynthesis?.cancel(); } catch {} }, []);
+  useEffect(() => () => { try { window.speechSynthesis?.cancel(); } catch { /* best-effort: falha aqui não deve interromper o fluxo */ } }, []);
 
   const speak = (idx: number, text: string) => {
     if (!('speechSynthesis' in window)) {

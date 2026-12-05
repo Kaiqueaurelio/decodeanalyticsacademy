@@ -331,10 +331,10 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       }
     });
     return sorted;
-  }, [apostilas, search, statusFilter, categoryFilter, dateFrom, dateUntil, sortKey]);
+  }, [apostilas, search, statusFilter, categoryFilter, filterSemester, dateFrom, dateUntil, sortKey]);
 
   // Reset paginação quando filtros mudam
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, statusFilter, categoryFilter, dateFrom, dateUntil, sortKey]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, statusFilter, categoryFilter, filterSemester, dateFrom, dateUntil, sortKey]);
 
   const visibleItems = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
   const hasMore = visibleCount < filtered.length;

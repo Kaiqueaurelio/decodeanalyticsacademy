@@ -37,7 +37,6 @@ export class SafeModeBoundary extends Component<Props, State> {
     } catch {
       /* noop */
     }
-    // eslint-disable-next-line no-console
     console.error('[SafeModeBoundary]', this.props.routeKey, error);
   }
 
