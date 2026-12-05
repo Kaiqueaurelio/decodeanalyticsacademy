@@ -118,7 +118,16 @@ export default function ExerciciosIndexPage() {
         ) : grouped.length === 0 ? (
           <Card className="p-10 text-center text-muted-foreground">
             <PenLine className="h-10 w-10 mx-auto mb-3 opacity-30" strokeWidth={1.5} />
-            <p className="text-sm">Nenhum exercício disponível ainda.</p>
+            {q.trim() ? (
+              <>
+                <p className="text-sm">Nenhum exercício encontrado para “{q.trim()}”.</p>
+                <Button variant="outline" size="sm" className="mt-4" onClick={() => setQ('')}>
+                  Limpar busca
+                </Button>
+              </>
+            ) : (
+              <p className="text-sm">Nenhum exercício disponível ainda.</p>
+            )}
           </Card>
         ) : (
           <div className="space-y-8">
