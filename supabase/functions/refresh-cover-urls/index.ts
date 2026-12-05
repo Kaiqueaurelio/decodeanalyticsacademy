@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
-const TEN_YEARS = 60 * 60 * 24 * 365 * 10;
+const TEN_YEARS = 60 * 60 * 24 * 30; // 30 dias (antes: 10 anos)
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

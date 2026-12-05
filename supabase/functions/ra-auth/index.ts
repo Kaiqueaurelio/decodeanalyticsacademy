@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "unknown";
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
 
-  if (mode === "signin") {
+  {
     try {
       const { data, error } = await admin.rpc("auth_rate_limit_check", {
         _identifier: identifier,
@@ -44,8 +44,14 @@ Deno.serve(async (req) => {
           "Retry-After": String(retry),
         });
       }
-      if (error) console.error("ra-auth rate limit check:", error.message);
-    } catch (e) { console.error("ra-auth rate limit unavailable", e); }
+      if (error) {
+        console.error("ra-auth rate limit check:", error.message);
+        if (mode !== "signin") return json({ error: "Serviço indisponível no momento." }, 503, corsHeaders);
+      }
+    } catch (e) {
+      console.error("ra-auth rate limit unavailable", e);
+      if (mode !== "signin") return json({ error: "Serviço indisponível no momento." }, 503, corsHeaders);
+    }
   }
 
   try {
@@ -61,7 +67,7 @@ Deno.serve(async (req) => {
       const { data: byEmail, error: profileError } = await admin
         .from("profiles")
         .select("user_id,email,ra")
-        .ilike("email", identifier)
+        .ilike("email", identifier.replace(/[%_\\]/g, "\\$&"))
         .maybeSingle();
       if (profileError) console.error("ra-auth profile email lookup:", profileError.message);
       if (byEmail?.user_id) {
@@ -113,6 +119,7 @@ Deno.serve(async (req) => {
         user_metadata: { ra: identifier, account_type: "ra", full_name: `Aluno Decode ${identifier}` },
       });
       if (error) {
+        await recordLoginAttempt(admin, identifier, ip, false);
         const msg = error.message.toLowerCase();
         if (msg.includes("already") || msg.includes("registered") || msg.includes("exists")) {
           return json({ error: "Este RA já está cadastrado. Faça login.", code: "already_registered" }, 409, corsHeaders);
