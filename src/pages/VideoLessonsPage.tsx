@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Search, Video, Upload, Loader2 } from 'lucide-react';
+import { Play, Search, Video, Upload, Loader2, ListVideo } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,7 @@ export default function VideoLessonsPage() {
     let cancelled = false;
     (async () => {
       const [lessonsRes, categoriesRes] = await Promise.all([
-        supabase.from('materials').select('*').eq('type', 'video').not('file_path', 'is', null).order('created_at', { ascending: false }),
+        supabase.from('materials').select('*').eq('type', 'video').not('file_path', 'is', null).order('created_at', { ascending: true }),
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
       ]);
       if (cancelled) return;
@@ -54,6 +54,19 @@ export default function VideoLessonsPage() {
     });
   }, [lessons, search, categoryId, categoryName]);
 
+  // Playlist = categoria do material; a ordem das aulas é a ordem de envio.
+  const playlists = useMemo(() => {
+    const groups = new Map<string, { id: string; name: string; lessons: Material[] }>();
+    for (const lesson of filtered) {
+      const key = lesson.category_id || 'avulsas';
+      if (!groups.has(key)) {
+        groups.set(key, { id: key, name: categoryName(lesson.category_id) || 'Aulas avulsas', lessons: [] });
+      }
+      groups.get(key)!.lessons.push(lesson);
+    }
+    return [...groups.values()];
+  }, [filtered, categoryName]);
+
   return (
     <div className="mx-auto w-full max-w-7xl">
       <header className="mb-5">
@@ -64,7 +77,7 @@ export default function VideoLessonsPage() {
           Assista às aulas quando quiser
         </h1>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Aulas em vídeo da plataforma, para assistir sem sair daqui. Toque em uma aula para assistir.
+          Aulas em vídeo da plataforma, organizadas em playlists, para assistir sem sair daqui. Toque em uma aula para assistir.
         </p>
       </header>
 
@@ -74,7 +87,7 @@ export default function VideoLessonsPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar aula, matéria ou assunto..."
+            placeholder="Buscar aula, playlist ou assunto..."
             className="pl-9"
             aria-label="Buscar aulas em vídeo"
           />
@@ -112,13 +125,23 @@ export default function VideoLessonsPage() {
             <p className="max-w-md text-sm text-muted-foreground">
               {lessons.length === 0
                 ? 'As aulas aparecem aqui assim que o arquivo de vídeo for enviado no painel administrativo.'
-                : 'Tente outra busca ou limpe o filtro de matéria.'}
+                : 'Tente outra busca ou limpe o filtro de playlist.'}
             </p>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((lesson) => {
+        <div className="space-y-8">
+          {playlists.map((playlist) => (
+            <section key={playlist.id} aria-label={`Playlist ${playlist.name}`}>
+              <div className="mb-3 flex items-center gap-2">
+                <ListVideo className="h-5 w-5 text-primary" />
+                <h2 className="font-display text-lg font-bold text-foreground">{playlist.name}</h2>
+                <Badge variant="secondary" className="text-[10px]">
+                  {playlist.lessons.length} {playlist.lessons.length === 1 ? 'aula' : 'aulas'}
+                </Badge>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {playlist.lessons.map((lesson, index) => {
             const cat = categoryName(lesson.category_id);
             return (
               <button
@@ -138,7 +161,7 @@ export default function VideoLessonsPage() {
                   </div>
                   <Badge variant="secondary" className="absolute left-2 top-2 gap-1 text-[10px]">
                     <Upload className="h-3 w-3" />
-                    Upload
+                    Aula {index + 1}
                   </Badge>
                 </div>
                 <div className="space-y-1 p-4">
@@ -154,6 +177,9 @@ export default function VideoLessonsPage() {
               </button>
             );
           })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </div>

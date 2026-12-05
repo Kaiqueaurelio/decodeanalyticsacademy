@@ -3625,7 +3625,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                             <Input value={matTitle} onChange={e => setMatTitle(e.target.value)} placeholder="Título do material" onClick={e => e.stopPropagation()} />
                             <Input value={matDesc} onChange={e => setMatDesc(e.target.value)} placeholder="Descrição (opcional)" onClick={e => e.stopPropagation()} />
                             <div onClick={e => e.stopPropagation()}>
-                              <CategorySelect value={matCategoryId} onValueChange={setMatCategoryId} placeholder="Categoria (opcional)" />
+                              <CategorySelect value={matCategoryId} onValueChange={setMatCategoryId} placeholder="Playlist / categoria (opcional)" />
                             </div>
                             <Button className="w-full gradient-primary text-primary-foreground" disabled={!matTitle.trim()}
                               onClick={async (e) => {

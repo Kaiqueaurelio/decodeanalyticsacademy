@@ -10,7 +10,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import {
   ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize, Minimize,
   SkipBack, SkipForward, Search, Subtitles, ChevronDown, ChevronUp,
-  Loader2, AlertCircle, BookOpen, PenLine, ExternalLink
+  Loader2, AlertCircle, BookOpen, PenLine, ExternalLink, ListVideo
 } from 'lucide-react';
 import { getSubjectColor } from '@/lib/subject-colors';
 import { sameSubject } from '@/lib/subject-semester-map';
@@ -58,6 +58,8 @@ export default function VideoPlayerPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [relatedApostila, setRelatedApostila] = useState<Tables<'apostilas'> | null>(null);
+  const [playlist, setPlaylist] = useState<Material[]>([]);
+  const [playlistName, setPlaylistName] = useState<string | null>(null);
 
   // Player state
   const [playing, setPlaying] = useState(false);
@@ -108,10 +110,19 @@ export default function VideoPlayerPage() {
       setTranscript(mockTranscript);
     }
 
-    // Try to find related apostila by category
+    // Playlist: aulas enviadas por upload na mesma categoria, na ordem de envio
     if (mat.category_id) {
+      const { data: queue } = await supabase
+        .from('materials')
+        .select('*')
+        .eq('type', 'video')
+        .eq('category_id', mat.category_id)
+        .not('file_path', 'is', null)
+        .order('created_at', { ascending: true });
+      setPlaylist(queue || []);
       const { data: cat } = await supabase.from('categories').select('name').eq('id', mat.category_id).single();
       if (cat) {
+        setPlaylistName(cat.name);
         const { data: ap } = await supabase.from('apostilas').select('*').eq('published', true);
         const related = ap?.find((apostila) => sameSubject(apostila.category, cat.name));
         if (related) setRelatedApostila(related);
@@ -407,6 +418,31 @@ export default function VideoPlayerPage() {
             <Subtitles className="h-8 w-8 mx-auto mb-2 text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">Legenda não disponível para este vídeo</p>
             <p className="text-[10px] text-muted-foreground/70 mt-1">O admin pode adicionar legendas na descrição do material</p>
+          </Card>
+        )}
+
+        {/* Playlist queue */}
+        {playlist.length > 1 && (
+          <Card className="mb-4 overflow-hidden animate-content-show delay-2">
+            <div className="flex items-center gap-2 border-b border-border/50 p-3">
+              <ListVideo className="h-4 w-4 text-primary" />
+              <p className="text-sm font-semibold">{playlistName || 'Playlist'}</p>
+              <Badge variant="secondary" className="text-[10px]">{playlist.length} aulas</Badge>
+            </div>
+            <div className="max-h-72 overflow-y-auto">
+              {playlist.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigate(`/video/${item.id}`)}
+                  className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors ${item.id === material.id ? 'bg-primary/10 font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground'}`}
+                >
+                  <span className="w-6 shrink-0 text-center text-xs font-semibold text-primary">{index + 1}</span>
+                  <span className="line-clamp-1 flex-1">{item.title}</span>
+                  {item.id === material.id && <Play className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                </button>
+              ))}
+            </div>
           </Card>
         )}
 
