@@ -105,7 +105,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
     if (!user) return;
     (supabase.rpc as any)('is_reviewer', { _user_id: user.id }).then(({ data }: any) => setIsReviewer(data === true));
   }, [user]);
-  const { data: profile } = useUserProfile(user?.id);
+  const { data: profile, isLoading: loadingProfile } = useUserProfile(user?.id);
   const [search, setSearch] = useState('');
 
   const isActive = (to: string) => {
@@ -260,7 +260,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-cyan-200/20 bg-cyan-300/[0.10] text-xs font-bold text-primary dark:text-cyan-100">{initials}</div>
             {!collapsed && (
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-foreground dark:text-white">{profile?.full_name || user?.email || 'Aluno'}</p>
+                <p className="truncate text-xs font-semibold text-foreground dark:text-white">{loadingProfile ? 'Carregando…' : profile?.full_name || user?.email || 'Aluno'}</p>
                 <p className={`mt-0.5 text-[10px] uppercase tracking-[0.12em] ${isAdmin ? 'font-semibold text-primary' : 'text-muted-foreground dark:text-slate-500'}`}>
                   {isAdmin ? 'Administrador conectado' : 'Aluno conectado'}
                 </p>

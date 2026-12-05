@@ -55,7 +55,7 @@ export default function DashboardPage() {
   const prefersReducedMotion = useReducedMotion();
   const gamification = useGamification();
   const examFocus = useExamFocus();
-  const { data: profile } = useUserProfile(user?.id);
+  const { data: profile, isLoading: loadingProfile } = useUserProfile(user?.id);
   const { progressMap: readingProgress } = useApostilaProgressMap();
   const [selectedSemester, setSelectedSemester] = useState<number | null>(() => {
     const saved = localStorage.getItem('selectedSemestre');
@@ -379,7 +379,7 @@ export default function DashboardPage() {
               </div>
               <div className="flex flex-col">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground/60 leading-none">Disciplinas</span>
-                <span className="text-xs font-bold">{disciplinesTotal} Ativas</span>
+                <span className="text-xs font-bold">{loading ? 'Carregando…' : `${disciplinesTotal} Ativas`}</span>
               </div>
             </div>
 
@@ -413,7 +413,7 @@ export default function DashboardPage() {
             <div className="ml-auto flex items-center gap-3">
               <div className="hidden sm:flex flex-col items-end">
                 <span className="text-[10px] font-bold text-primary uppercase leading-none">Progresso Geral</span>
-                <span className="text-xs font-black">{overallProgress}%</span>
+                <span className="text-xs font-black">{loading ? '…' : `${overallProgress}%`}</span>
               </div>
               <div className="h-1.5 w-24 bg-muted rounded-full overflow-hidden hidden sm:block">
                 <div 
@@ -430,6 +430,7 @@ export default function DashboardPage() {
               overallProgress={overallProgress}
               totalApostilas={Array.isArray(apostilas) ? apostilas.length : 0}
               totalAnswered={answeredExercises}
+              loading={loading || loadingProfile}
             />
           </Reveal>
 
@@ -440,6 +441,7 @@ export default function DashboardPage() {
               groupProgress={groupProgress}
               groupCounts={groupCounts}
               totalApostilas={Array.isArray(apostilas) ? apostilas.length : 0}
+              loading={loading}
             />
           </Reveal>
 
@@ -540,6 +542,7 @@ export default function DashboardPage() {
               atividades={{ concluidas: apostilasConcluidas, total: apostilas.length }}
               exercicios={{ resolvidos: answeredExercises, total: totalExercises }}
               apostilas={{ lidas: apostilasConcluidas, total: apostilas.length }}
+              loading={loading}
             />
           </Reveal>
 

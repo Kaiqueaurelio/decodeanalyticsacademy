@@ -171,9 +171,10 @@ interface SummaryProps {
   atividades: { concluidas: number; total: number };
   exercicios: { resolvidos: number; total: number };
   apostilas: { lidas: number; total: number };
+  loading?: boolean;
 }
 
-export function ProgressSummaryRow({ disciplinas, atividades, exercicios, apostilas }: SummaryProps) {
+export function ProgressSummaryRow({ disciplinas, atividades, exercicios, apostilas, loading = false }: SummaryProps) {
   const navigate = useNavigate();
   const items = [
     { label: 'Disciplinas', a: disciplinas.ativas, b: disciplinas.total, sub: 'disciplinas ativas', bar: 'bg-primary' },
@@ -201,8 +202,8 @@ export function ProgressSummaryRow({ disciplinas, atividades, exercicios, aposti
             <div key={it.label}>
               <div className="text-[11px] font-semibold text-muted-foreground mb-1">{it.label}</div>
               <div className="flex items-baseline gap-1 mb-1">
-                <span className="text-3xl font-extrabold tracking-tight">{it.a}</span>
-                <span className="text-sm text-muted-foreground">/ {it.b}</span>
+                <span className="text-3xl font-extrabold tracking-tight">{loading ? '…' : it.a}</span>
+                <span className="text-sm text-muted-foreground">/ {loading ? '…' : it.b}</span>
               </div>
               <div className="text-[10px] text-muted-foreground mb-2">{it.sub}</div>
               <div className="h-1.5 rounded-full bg-muted overflow-hidden">

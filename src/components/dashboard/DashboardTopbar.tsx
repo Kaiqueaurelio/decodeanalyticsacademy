@@ -19,7 +19,7 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
   const navigate = useNavigate();
   const { user, signOut, isAdmin: authIsAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { data: profile } = useUserProfile(user?.id);
+  const { data: profile, isLoading: loadingProfile } = useUserProfile(user?.id);
   const isAdmin = authIsAdmin;
 
   const [query, setQuery] = useState('');
@@ -219,7 +219,7 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
             </div>
             <div className="hidden min-[1400px]:block leading-tight text-left">
               <div className="text-xs font-bold truncate max-w-[120px]">
-                {profile?.full_name || 'Aluno'}
+                {loadingProfile ? 'Carregando…' : profile?.full_name || 'Aluno'}
               </div>
               <div className={`text-[10px] ${isAdmin ? 'text-accent font-semibold' : 'text-muted-foreground'}`}>{roleLabel}</div>
             </div>
