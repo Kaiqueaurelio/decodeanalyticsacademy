@@ -726,6 +726,17 @@ function OverviewTab({ apostilas, exercises, allAnswers, materials, users, setTa
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.9 }}
+                onClick={() => navigate('/admin/alunos')}
+                className="group w-full text-left rounded-xl border-2 border-primary/30 bg-primary/5 hover:border-primary/60 transition-all p-4 flex items-center gap-4"
+              >
+                <div className="rounded-xl bg-primary/15 p-3 shrink-0"><FileText className="h-6 w-6 text-primary" /></div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-foreground">Alunos e acessos</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Lista de alunos, e-mail e RA, semestres e matérias liberadas</p>
+                </div>
+              </motion.button>
+
+              <motion.button
                 onClick={() => navigate('/admin/conteudo')}
                 className="group w-full text-left rounded-xl border-2 border-accent/30 bg-accent/5 hover:border-accent/60 transition-all p-4 flex items-center gap-4"
               >

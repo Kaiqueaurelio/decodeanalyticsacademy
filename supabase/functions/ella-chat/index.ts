@@ -1111,7 +1111,8 @@ Deno.serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    if (!GOOGLE_AI_API_KEY) throw new Error("Chave do provedor Google não configurada em Admin → Provedor do Assistente.");
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!GOOGLE_AI_API_KEY && !LOVABLE_API_KEY && !Deno.env.get("NVIDIA_API_KEY")) throw new Error("Nenhum provedor de IA configurado.");
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
@@ -1224,41 +1225,63 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
 
     const wantsStream = body.stream !== false;
 
-    // Provedor EXCLUSIVO: chave própria do Google (Gemini). Sem gateway, sem proxy, sem fallback externo.
-    let currentModel = GOOGLE_MODEL;
-    let effort: string | null = "low";
-    console.log(`[ella-chat] provider=google-direct model=${currentModel} stream=${wantsStream}`);
+    // Provedores em ordem: NVIDIA (chave própria) → Google (chave própria) → Lovable AI Gateway (reserva).
+    type Provider = { name: string; url: string; key: string; models: string[]; effort: boolean };
+    const providers: Provider[] = [];
+    const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");
+    if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["nvidia/nemotron-3.5-lightning-30b-a3b", "mistralai/mistral-large-4-1t-a52b"], effort: false });
+    if (GOOGLE_AI_API_KEY) providers.push({ name: "google", url: GOOGLE_URL, key: GOOGLE_AI_API_KEY, models: [GOOGLE_MODEL, GOOGLE_FALLBACK_MODEL], effort: true });
+    if (LOVABLE_API_KEY) providers.push({ name: "gateway", url: "https://ai.gateway.lovable.dev/v1/chat/completions", key: LOVABLE_API_KEY, models: ["google/gemini-3.8-flash"], effort: false });
+    let pIdx = 0;
+    let currentModel = providers[0].models[0];
+    let effort: string | null = providers[0].effort ? "low" : null;
+    console.log(`[ella-chat] provider=${providers[0].name} model=${currentModel} stream=${wantsStream}`);
 
-    const callModel = (model: string, stream: boolean) =>
-      fetch(GOOGLE_URL, {
+    const callModel = (model: string, stream: boolean) => {
+      const p = providers[pIdx];
+      // NVIDIA às vezes demora: se não começar a responder em 30s, cai para o próximo.
+      const ctrl = new AbortController();
+      const timer = p.name === "nvidia" ? setTimeout(() => ctrl.abort(), 30000) : null;
+      return fetch(p.url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${GOOGLE_AI_API_KEY}`,
-        },
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.key}` },
         body: JSON.stringify({
           model,
           messages,
           tools: availableTools,
           tool_choice: "auto",
           stream,
-          ...(stream ? { stream_options: { include_usage: false } } : {}),
+          ...(stream && p.name !== "nvidia" ? { stream_options: { include_usage: false } } : {}),
           ...(effort ? { reasoning_effort: effort } : {}),
         }),
-      });
+      }).finally(() => { if (timer) clearTimeout(timer); });
+    };
 
-    // Chamada resiliente: tenta o modelo principal, cai para o secundário estável
-    // do Google e remove o parâmetro de raciocínio se o endpoint reclamar (400).
+    // Tenta cada modelo de cada provedor até um responder.
     const requestModel = async (stream: boolean): Promise<Response | { errorStatus: number; errorText: string }> => {
-      let res = await callModel(currentModel, stream);
+      const safeCall = async (m: string) => {
+        try { return await callModel(m, stream); }
+        catch (e) { return new Response(String(e), { status: 504 }); }
+      };
+      let res = await safeCall(currentModel);
       if (res.status === 400 && effort) {
         effort = null;
-        res = await callModel(currentModel, stream);
+        res = await safeCall(currentModel);
       }
-      if (!res.ok && currentModel !== GOOGLE_FALLBACK_MODEL) {
-        console.log(`[ella-chat] falha ${res.status} em ${currentModel}, tentando ${GOOGLE_FALLBACK_MODEL}`);
-        currentModel = GOOGLE_FALLBACK_MODEL;
-        res = await callModel(currentModel, stream);
+      while (!res.ok) {
+        const p = providers[pIdx];
+        const mi = p.models.indexOf(currentModel);
+        if (mi >= 0 && mi < p.models.length - 1) {
+          currentModel = p.models[mi + 1];
+        } else if (pIdx < providers.length - 1) {
+          pIdx++;
+          currentModel = providers[pIdx].models[0];
+          effort = null;
+        } else break;
+        const failText = await res.text().catch(() => "");
+        console.log(`[ella-chat] falha ${res.status}: ${failText.slice(0, 160)} -> tentando ${providers[pIdx].name}/${currentModel}`);
+        res = await safeCall(currentModel);
       }
       if (!res.ok) {
         const errorText = await res.text();
@@ -1308,7 +1331,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
         messages.push({ role: "assistant", content: msg.content ?? null, tool_calls: msg.tool_calls });
         const toolCalls = msg.tool_calls ?? [];
         if (!toolCalls.length) {
-          return new Response(JSON.stringify({ reply: msg.content ?? "", actions: executedTools }), {
+          return new Response(JSON.stringify({ reply: msg.content ?? "", actions: executedTools, provider: providers[pIdx].name, model: currentModel }), {
             headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
           });
         }

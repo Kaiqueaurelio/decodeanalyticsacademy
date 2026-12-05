@@ -1,13 +1,10 @@
 # Roadmap
-
-- [x] Diagnosticar e corrigir timeout no login dos alunos em produção
-- [ ] Validar login real por e-mail e por RA no app publicado
-- [ ] Publicar a Central de Conteúdo e confirmar acesso no app público
-- [x] Criar Central de Conteúdo com alunos, apostilas e páginas
-- [x] Permitir editar, recriar, ocultar e excluir conteúdo sem abrir o banco
-- [x] Destacar páginas vazias e abrir editor antes da publicação
-- [x] Corrigir erro de "padronização" que bloqueava salvar apostilas
-- [x] Corrigir ícones do menu admin quando minimizado (modo recolhido agora só no desktop)
-- [x] Validação de conteúdo no banco (apostila de hoje, páginas, status oculto)
-- [x] Corrigir cartoes [GRADE] exibidos como "Oculta" no admin
-- [x] Selo "Vazia" e painel de apostilas sem conteudo
+- [x] Pentest + stress test + users/files review
+- [x] Ella real question answered via NVIDIA key
+- [x] Pending server routines — done v8.7.0
+- [x] Login button text, Google address -> .lovable.app, removed fixed "128 alunos"
+- [ ] Custom domain (blocked: user must buy/connect in Project Settings → Domains)
+- [x] Apostila review screen by discipline (/revisao)
+- [ ] Android cut-off apostila rendering (pending)
+- [ ] Admin student screen: list students, assign semesters & subjects, access by email/RA
+- [ ] Test as admin: Nova Página, weekly simulado finish, gabarito, streak
