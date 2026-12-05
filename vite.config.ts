@@ -25,6 +25,23 @@ export default defineConfig(({ mode }) => {
         return html.replaceAll('__DECODE_BUILD_VERSION__', buildVersion);
       },
     },
+    {
+      // Publica /version.json em cada build para conferir, em qualquer
+      // hospedagem, qual commit do GitHub está no ar (ver docs/SYNC.md).
+      name: 'decode-version-json',
+      generateBundle(this: { emitFile: (file: { type: 'asset'; fileName: string; source: string }) => void }) {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'version.json',
+          source: JSON.stringify({
+            commit: buildVersion,
+            branch: process.env.VERCEL_GIT_COMMIT_REF || '',
+            environment: process.env.VERCEL_ENV || mode,
+            builtAt: new Date().toISOString(),
+          }, null, 2) + '\n',
+        });
+      },
+    },
     react(),
     // The MCP bundler treats Windows drive paths as npm packages (npm:C:\\...).
     // Preserve the checked-in function locally; Linux deployments generate it.
