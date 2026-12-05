@@ -63,6 +63,14 @@ export function GlobalSearch() {
           </div>
         )}
       </div>
+      {open && query.trim().length >= 2 && results.length === 0 && (
+        <div className="absolute top-full mt-2 w-full bg-card border-2 border-border rounded-lg shadow-[4px_4px_0_hsl(var(--border))] z-50 px-3 py-3 text-xs text-muted-foreground animate-fade-in">
+          <p>Nenhum resultado para “{query.trim()}”. Confira a grafia ou tente outra palavra.</p>
+          <button type="button" onClick={() => { setQuery(''); setResults([]); setOpen(false); }} className="mt-2 font-medium text-primary hover:underline">
+            Limpar busca
+          </button>
+        </div>
+      )}
       {open && results.length > 0 && (
         <div className="absolute top-full mt-2 w-full bg-card border-2 border-border rounded-lg shadow-[4px_4px_0_hsl(var(--border))] z-50 overflow-hidden animate-fade-in">
           {results.map(r => (

@@ -52,19 +52,19 @@ export default function EventsPage() {
 
   const getTypeStyle = (type: string) => {
     switch (type) {
-      case 'palestra': return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
-      case 'hackaton': return 'bg-purple-500/10 text-purple-400 border-purple-500/20';
-      case 'prova': return 'bg-red-500/10 text-red-400 border-red-500/20';
-      default: return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+      case 'palestra': return 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20';
+      case 'hackaton': return 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20';
+      case 'prova': return 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20';
+      default: return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20';
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#050508] p-6 lg:p-8 space-y-8 animate-in fade-in duration-500">
+    <div className="min-h-screen bg-background text-foreground p-6 lg:p-8 space-y-8 animate-in fade-in duration-500">
       <div className="max-w-7xl mx-auto">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div className="space-y-2">
-            <h1 className="text-4xl font-bold tracking-tight text-white flex items-center gap-3">
+            <h1 className="text-4xl font-bold tracking-tight text-foreground flex items-center gap-3">
               <Calendar className="h-10 w-10 text-primary" />
               Eventos & Acadêmico
             </h1>
@@ -87,7 +87,7 @@ export default function EventsPage() {
         ) : events.length === 0 ? (
           <div className="text-center py-24 rounded-[2.5rem] border-2 border-dashed border-border/50 bg-card/10">
             <Calendar className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-white">Nenhum evento programado</h3>
+            <h3 className="text-xl font-bold text-foreground">Nenhum evento programado</h3>
             <p className="text-muted-foreground mt-2">Fique atento às notificações para novas palestras e hackatons.</p>
           </div>
         ) : (
@@ -107,7 +107,7 @@ export default function EventsPage() {
                       {format(new Date(event.event_date + 'T12:00:00'), "dd 'de' MMMM", { locale: ptBR })}
                       {event.event_time && ` às ${event.event_time.slice(0, 5)}`}
                     </div>
-                    <CardTitle className="text-xl font-bold text-white group-hover:text-primary transition-colors line-clamp-2">
+                    <CardTitle className="text-xl font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2">
                       {event.title}
                     </CardTitle>
                   </div>

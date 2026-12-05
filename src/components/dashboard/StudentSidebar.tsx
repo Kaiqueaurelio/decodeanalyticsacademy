@@ -87,8 +87,8 @@ function SidebarIconButton({
         collapsed ? 'mx-auto w-11 justify-center px-0' : 'w-full'
       } ${
         active
-          ? 'border-cyan-300/20 bg-cyan-300/[0.11] text-cyan-100 shadow-[inset_3px_0_0_#67e8f9]'
-          : 'border-transparent text-slate-400 hover:border-white/[0.07] hover:bg-white/[0.06] hover:text-slate-100'
+          ? 'border-primary/30 bg-primary/10 text-foreground shadow-[inset_3px_0_0_hsl(var(--primary))] dark:border-cyan-300/20 dark:bg-cyan-300/[0.11] dark:text-cyan-100 dark:shadow-[inset_3px_0_0_#67e8f9]'
+          : 'border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground dark:text-slate-400 dark:hover:border-white/[0.07] dark:hover:bg-white/[0.06] dark:hover:text-slate-100'
       }`}
     >
       {children}
@@ -111,12 +111,20 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
   const isActive = (to: string) => {
     const [path, hash] = to.split('#');
     if (hash) return location.pathname === path && location.hash === `#${hash}`;
-    return location.pathname === path;
+    // Sem hash (ex.: Início): não destacar junto com Disciplinas/Atividades/Apostilas.
+    return location.pathname === path && !location.hash;
   };
 
   const handleNav = (to: string) => {
+    const [path, hash] = to.split('#');
     navigate(to);
     onNavigate?.();
+    if (hash && location.pathname === path) {
+      // Já estamos na página: o roteador não rola até a âncora sozinho.
+      window.setTimeout(() => {
+        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
+    }
   };
 
   const visibleGroups = useMemo(() => {
@@ -136,11 +144,11 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
     : 'DA';
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden border-r border-white/[0.08] bg-[#08111f] text-slate-100">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(34,211,238,0.10),transparent_30%),linear-gradient(180deg,rgba(15,23,42,0.96),rgba(3,7,18,1))]" />
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden border-r border-border bg-card text-card-foreground dark:border-white/[0.08] dark:bg-[#08111f] dark:text-slate-100">
+      <div className="pointer-events-none absolute inset-0 hidden dark:block bg-[radial-gradient(circle_at_20%_0%,rgba(34,211,238,0.10),transparent_30%),linear-gradient(180deg,rgba(15,23,42,0.96),rgba(3,7,18,1))]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent" />
 
-      <header className={`relative z-10 border-b border-white/[0.08] ${collapsed ? 'px-3 py-4' : 'px-4 py-4'}`}>
+      <header className={`relative z-10 border-b border-border dark:border-white/[0.08] ${collapsed ? 'px-3 py-4' : 'px-4 py-4'}`}>
         <div className={collapsed ? 'flex flex-col items-center gap-3' : 'flex items-center gap-3'}>
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-200/20 bg-cyan-300/[0.08] shadow-[0_8px_24px_rgba(34,211,238,0.08)]">
             <img src={logoOwl} alt="Decode Analytics Academy" className="h-7 w-7 object-contain brightness-110" />
@@ -148,8 +156,8 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
 
           {!collapsed && (
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold tracking-[0.04em] text-white">Decode Academy</p>
-              <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-cyan-300/60">Área do aluno</p>
+              <p className="truncate text-[13px] font-semibold tracking-[0.04em] text-foreground dark:text-white">Decode Academy</p>
+              <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-primary dark:text-cyan-300/60">Área do aluno</p>
             </div>
           )}
 
@@ -159,7 +167,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
               onClick={onToggle}
               aria-label={collapsed ? 'Expandir menu de navegação' : 'Recolher menu de navegação'}
               aria-pressed={collapsed}
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.09] bg-white/[0.04] text-slate-400 transition-colors hover:border-cyan-300/30 hover:bg-cyan-300/[0.10] hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 ${collapsed ? '' : 'ml-auto'}`}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-foreground dark:border-white/[0.09] dark:bg-white/[0.04] dark:text-slate-400 dark:hover:border-cyan-300/30 dark:hover:bg-cyan-300/[0.10] dark:hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 ${collapsed ? '' : 'ml-auto'}`}
             >
               {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
             </button>
@@ -171,14 +179,14 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
         <div className="relative z-10 px-3 pb-2 pt-3">
           <label className="sr-only" htmlFor="student-sidebar-search">Buscar no menu</label>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground dark:text-slate-500" />
             <input
               id="student-sidebar-search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               type="search"
               placeholder="Buscar no menu"
-              className="h-10 w-full rounded-xl border border-white/[0.08] bg-white/[0.045] pl-9 pr-3 text-sm text-slate-100 outline-none transition-colors placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-white/[0.07] focus:ring-2 focus:ring-cyan-300/10"
+              className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/20 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-300/40 dark:focus:bg-white/[0.07] dark:focus:ring-cyan-300/10"
             />
           </div>
         </div>
@@ -190,8 +198,8 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
             <section key={group.label} className="mb-6 last:mb-0">
               {!collapsed && (
                 <div className="mb-2 flex items-center gap-2 px-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{group.label}</span>
-                  <span className="h-px flex-1 bg-gradient-to-r from-white/[0.10] to-transparent" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500">{group.label}</span>
+                  <span className="h-px flex-1 bg-gradient-to-r from-border dark:from-white/[0.10] to-transparent" />
                 </div>
               )}
 
@@ -207,7 +215,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
                       active={active}
                       onClick={() => handleNav(item.to)}
                     >
-                      <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-cyan-200' : 'text-slate-500 group-hover:text-slate-200'}`} />
+                      <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-primary dark:text-cyan-200' : 'text-muted-foreground group-hover:text-foreground dark:text-slate-500 dark:group-hover:text-slate-200'}`} />
                       <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium'}>{item.label}</span>
                       {active && (
                         <span
@@ -222,38 +230,38 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
             </section>
           ))
         ) : (
-          <p className="px-2 py-8 text-center text-xs text-slate-500">Nenhum item encontrado.</p>
+          <p className="px-2 py-8 text-center text-xs text-muted-foreground dark:text-slate-500">Nenhum item encontrado.</p>
         )}
 
         {(isAdmin || isReviewer) && (
-          <section className="mt-6 border-t border-white/[0.08] pt-4">
-            {!collapsed && <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-300/60">Administração</p>}
-            {isAdmin && <SidebarIconButton label="Painel administrativo" collapsed={collapsed} onClick={() => handleNav('/admin')}>
-              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-300" />
-              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Painel administrativo</span>
+          <section className="mt-6 border-t border-border dark:border-white/[0.08] pt-4">
+            {!collapsed && <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-700 dark:text-violet-300/60">Administração</p>}
+            {isAdmin && <SidebarIconButton label="Painel administrativo" collapsed={collapsed} active={location.pathname === '/admin'} onClick={() => handleNav('/admin')}>
+              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-600 dark:text-violet-300" />
+              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-800 dark:text-violet-100'}>Painel administrativo</span>
             </SidebarIconButton>}
-            {isAdmin && <SidebarIconButton label="Alunos e acessos" collapsed={collapsed} onClick={() => handleNav('/admin/alunos')}>
-              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-300" />
-              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Alunos e acessos</span>
+            {isAdmin && <SidebarIconButton label="Alunos e acessos" collapsed={collapsed} active={location.pathname === '/admin/alunos'} onClick={() => handleNav('/admin/alunos')}>
+              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-600 dark:text-violet-300" />
+              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-800 dark:text-violet-100'}>Alunos e acessos</span>
             </SidebarIconButton>}
-            <SidebarIconButton label="Revisão de apostilas" collapsed={collapsed} onClick={() => handleNav('/revisao')}>
-              <CheckSquare className="h-[18px] w-[18px] shrink-0 text-violet-300" />
-              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-100'}>Revisão de apostilas</span>
+            <SidebarIconButton label="Revisão de apostilas" collapsed={collapsed} active={location.pathname === '/revisao'} onClick={() => handleNav('/revisao')}>
+              <CheckSquare className="h-[18px] w-[18px] shrink-0 text-violet-600 dark:text-violet-300" />
+              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-800 dark:text-violet-100'}>Revisão de apostilas</span>
             </SidebarIconButton>
           </section>
         )}
       </nav>
 
-      <div className="relative z-10 border-t border-white/[0.08] bg-slate-950/30">
+      <div className="relative z-10 border-t border-border bg-muted/40 dark:border-white/[0.08] dark:bg-slate-950/30">
         <PomodoroWidget collapsed={collapsed} />
 
-        <div className={`border-t border-white/[0.06] p-3 ${collapsed ? 'flex justify-center' : ''}`}>
-          <div className={`flex min-w-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.045] p-2 ${collapsed ? 'flex-col justify-center' : ''}`}>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-cyan-200/20 bg-cyan-300/[0.10] text-xs font-bold text-cyan-100">{initials}</div>
+        <div className={`border-t border-border dark:border-white/[0.06] p-3 ${collapsed ? 'flex justify-center' : ''}`}>
+          <div className={`flex min-w-0 items-center gap-3 rounded-xl border border-border bg-background dark:border-white/[0.08] dark:bg-white/[0.045] p-2 ${collapsed ? 'flex-col justify-center' : ''}`}>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-cyan-200/20 bg-cyan-300/[0.10] text-xs font-bold text-primary dark:text-cyan-100">{initials}</div>
             {!collapsed && (
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-white">{profile?.full_name || user?.email || 'Aluno'}</p>
-                <p className={`mt-0.5 text-[10px] uppercase tracking-[0.12em] ${isAdmin ? 'font-semibold text-primary' : 'text-slate-500'}`}>
+                <p className="truncate text-xs font-semibold text-foreground dark:text-white">{profile?.full_name || user?.email || 'Aluno'}</p>
+                <p className={`mt-0.5 text-[10px] uppercase tracking-[0.12em] ${isAdmin ? 'font-semibold text-primary' : 'text-muted-foreground dark:text-slate-500'}`}>
                   {isAdmin ? 'Administrador conectado' : 'Aluno conectado'}
                 </p>
               </div>
@@ -262,7 +270,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
               type="button"
               onClick={() => signOut()}
               aria-label="Sair da conta"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-red-400/10 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300/60"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground dark:text-slate-500 transition-colors hover:bg-red-400/10 hover:text-destructive dark:hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300/60"
             >
               <LogOut className="h-4 w-4" />
             </button>

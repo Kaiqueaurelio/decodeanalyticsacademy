@@ -42,9 +42,9 @@ export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalA
       : 'Revisar seus erros';
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-white/5 bg-[#050508] p-6 sm:p-8 cyber-grid">
+    <div className="relative overflow-hidden rounded-xl border border-border bg-card text-card-foreground p-6 sm:p-8 cyber-grid">
       {/* Background patterns and glows */}
-      <div className="absolute inset-0 bg-[#0A0A0F] pointer-events-none opacity-50" />
+      <div className="absolute inset-0 dark:bg-[#0A0A0F] pointer-events-none opacity-50" />
       <div className="absolute top-0 left-0 w-full h-px bg-primary/20" />
       
       <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-8">
@@ -110,14 +110,14 @@ export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalA
             <div className="grid grid-cols-2 gap-2">
               <button 
                 onClick={() => navigate('/admin', { state: { tab: 'apostilas' } })}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-background/50 hover:bg-accent hover:text-white border border-border/50 transition-all group/btn shadow-sm"
+                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-background/50 hover:bg-accent hover:text-accent-foreground border border-border/50 transition-all group/btn shadow-sm"
               >
                 <Layout className="h-3.5 w-3.5 group-hover/btn:scale-110" />
                 <span className="text-xs font-bold">Conteúdo</span>
               </button>
               <button 
                 onClick={() => navigate('/admin', { state: { tab: 'users' } })}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-background/50 hover:bg-accent hover:text-white border border-border/50 transition-all group/btn shadow-sm"
+                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-background/50 hover:bg-accent hover:text-accent-foreground border border-border/50 transition-all group/btn shadow-sm"
               >
                 <Users className="h-3.5 w-3.5 group-hover/btn:scale-110" />
                 <span className="text-xs font-bold">Alunos</span>

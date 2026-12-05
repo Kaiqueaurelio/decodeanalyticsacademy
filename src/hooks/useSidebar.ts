@@ -1,19 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 
 const SIDEBAR_STATE_KEY = 'decode-academy-sidebar-open';
 
 export function useSidebar() {
-  const [isOpen, setIsOpen] = useState(() => {
-    try {
-      return typeof window !== 'undefined'
-        && window.localStorage?.getItem(SIDEBAR_STATE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  // Começa sempre fechado: restaurar "aberto" do storage fazia o menu móvel
+  // reaparecer (parcialmente) aberto ao trocar de página/remontar a topbar.
+  const [isOpen, setIsOpen] = useState(false);
 
-  const toggle = () => setIsOpen((prev) => !prev);
-  const setOpen = (open: boolean) => setIsOpen(open);
+  const toggle = useCallback(() => setIsOpen((prev) => !prev), []);
+  const setOpen = useCallback((open: boolean) => setIsOpen(open), []);
 
   useEffect(() => {
     try {

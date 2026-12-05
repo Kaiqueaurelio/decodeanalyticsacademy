@@ -854,7 +854,7 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ PROVA SOCIAL ═══ */}
-      <LazySection><div id="depoimentos"><TestimonialsSection /></div></LazySection>
+      <div id="depoimentos" className="scroll-mt-24"><LazySection><TestimonialsSection /></LazySection></div>
 
       {/* ═══ OBJEÇÕES: FAQ ═══ */}
       <LazySection><FaqSection /></LazySection>
