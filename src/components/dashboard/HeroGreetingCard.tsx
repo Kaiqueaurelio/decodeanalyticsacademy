@@ -9,12 +9,13 @@ interface HeroGreetingCardProps {
   overallProgress: number;
   totalApostilas: number;
   totalAnswered: number;
+  loading?: boolean;
 }
 
-export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalAnswered }: HeroGreetingCardProps) {
+export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalAnswered, loading = false }: HeroGreetingCardProps) {
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
-  const firstName = name.trim().split(' ')[0] || 'estudante';
+  const firstName = loading ? 'Carregando…' : name.trim().split(' ')[0] || 'estudante';
   const hour = new Date().getHours();
   
   const greeting = useMemo(() => {
@@ -129,12 +130,12 @@ export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalA
         <div className="flex flex-row md:flex-col gap-4">
           <Card className="flex flex-col items-center justify-center p-4 bg-muted/20 border-primary/20 min-w-[120px] rounded-lg shadow-none">
             <Trophy className="h-6 w-6 text-primary mb-2" />
-            <span className="text-2xl font-black text-foreground">{overallProgress}%</span>
+            <span className="text-2xl font-black text-foreground">{loading ? '…' : `${overallProgress}%`}</span>
             <span className="text-[10px] font-bold text-muted-foreground uppercase">Concluído</span>
           </Card>
           <Card className="flex flex-col items-center justify-center p-4 bg-muted/20 border-accent/20 min-w-[120px] rounded-lg shadow-none">
             <PenLine className="h-6 w-6 text-accent mb-2" />
-            <span className="text-2xl font-black text-foreground">{totalAnswered}</span>
+            <span className="text-2xl font-black text-foreground">{loading ? '…' : totalAnswered}</span>
             <span className="text-[10px] font-bold text-muted-foreground uppercase">Exercícios</span>
           </Card>
         </div>
