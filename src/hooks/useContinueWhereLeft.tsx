@@ -100,9 +100,9 @@ export function useContinueWhereLeft(limit = 3) {
             apostilaMap.set(id, { lastAt: when, reason });
           }
         };
-        chats.data?.forEach((r: any) => push(r.apostila_id, r.created_at, 'chat'));
-        annots.data?.forEach((r: any) => push(r.apostila_id, r.updated_at, 'annotation'));
-        pomos.data?.forEach((r: any) => push(r.apostila_id, r.created_at, 'pomodoro'));
+        chats.data?.forEach((r) => push(r.apostila_id, r.created_at, 'chat'));
+        annots.data?.forEach((r) => push(r.apostila_id, r.updated_at, 'annotation'));
+        pomos.data?.forEach((r) => push(r.apostila_id, r.created_at, 'pomodoro'));
 
         const structuredProgress = new Map<string, {
           title: string;
@@ -115,7 +115,7 @@ export function useContinueWhereLeft(limit = 3) {
         }>();
 
         for (const row of lessonProgress.data || []) {
-          const lesson = (row as any).apostila_lessons;
+          const lesson = row.apostila_lessons;
           const chapter = lesson?.apostila_chapters;
           const module = chapter?.apostila_modules;
           const apostila = module?.apostilas;
@@ -126,27 +126,27 @@ export function useContinueWhereLeft(limit = 3) {
           structuredProgress.set(apostilaId, {
             title: apostila.title,
             category: apostila.category || null,
-            lessonId: existing?.lessonId || (row as any).lesson_id,
+            lessonId: existing?.lessonId || row.lesson_id,
             lessonTitle: existing?.lessonTitle || lesson.title,
-            lastAt: existing?.lastAt || (row as any).updated_at,
-            completed: (existing?.completed || 0) + ((row as any).status === 'completed' ? 1 : 0),
+            lastAt: existing?.lastAt || row.updated_at,
+            completed: (existing?.completed || 0) + (row.status === 'completed' ? 1 : 0),
             total: (existing?.total || 0) + 1,
           });
         }
 
         const apostilaIds = Array.from(apostilaMap.keys()).slice(0, 6);
-        const bookIds = (reads.data || []).map((r: any) => r.book_id).slice(0, 6);
+        const bookIds = (reads.data || []).map((r) => r.book_id).slice(0, 6);
 
         const [apResp, bkResp] = await Promise.all([
           apostilaIds.length
             ? supabase.from('apostilas').select('id, title, category').in('id', apostilaIds)
-            : Promise.resolve({ data: [] as any[] }),
+            : Promise.resolve({ data: [] as { id: string; title: string; category: string | null }[] }),
           bookIds.length
             ? supabase.from('books').select('id, title, author').in('id', bookIds)
-            : Promise.resolve({ data: [] as any[] }),
+            : Promise.resolve({ data: [] as { id: string; title: string; author: string | null }[] }),
         ]);
-        const apMap = new Map((apResp.data || []).map((a: any) => [a.id, a]));
-        const bkMap = new Map((bkResp.data || []).map((b: any) => [b.id, b]));
+        const apMap = new Map((apResp.data || []).map((a) => [a.id, a]));
+        const bkMap = new Map((bkResp.data || []).map((b) => [b.id, b]));
 
         const merged: ContinueItem[] = [];
 
@@ -168,7 +168,7 @@ export function useContinueWhereLeft(limit = 3) {
 
         for (const [aid, info] of apostilaMap.entries()) {
           if (structuredProgress.has(aid)) continue;
-          const ap: any = apMap.get(aid);
+          const ap = apMap.get(aid);
           if (!ap) continue;
           merged.push({
             kind: 'apostila',
@@ -181,18 +181,18 @@ export function useContinueWhereLeft(limit = 3) {
           });
         }
         for (const r of reads.data || []) {
-          const bk: any = bkMap.get((r as any).book_id);
+          const bk = bkMap.get(r.book_id);
           if (!bk) continue;
           merged.push({
             kind: 'book',
-            id: (r as any).book_id,
+            id: r.book_id,
             title: bk.title,
             category: bk.author || null,
-            lastAt: (r as any).updated_at,
+            lastAt: r.updated_at,
             reason: 'reading',
-            progress: Number((r as any).progress_percentage || 0),
-            page: (r as any).current_page,
-            href: `/livros?open=${(r as any).book_id}`,
+            progress: Number(r.progress_percentage || 0),
+            page: r.current_page,
+            href: `/livros?open=${r.book_id}`,
           });
         }
 
