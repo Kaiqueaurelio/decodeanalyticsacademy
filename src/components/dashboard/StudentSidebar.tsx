@@ -119,11 +119,18 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
     const [path, hash] = to.split('#');
     navigate(to);
     onNavigate?.();
-    if (hash && location.pathname === path) {
-      // Já estamos na página: o roteador não rola até a âncora sozinho.
-      window.setTimeout(() => {
-        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 50);
+    if (location.pathname === path) {
+      // Já estamos na página: o roteador não rola sozinho.
+      if (hash) {
+        [50, 250, 600].forEach((delay) =>
+          window.setTimeout(() => {
+            document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, delay),
+        );
+      } else {
+        // Início: volta ao topo mesmo vindo de uma âncora (#atividades etc.).
+        window.setTimeout(() => window.scrollTo({ top: 0, left: 0, behavior: 'smooth' }), 50);
+      }
     }
   };
 
