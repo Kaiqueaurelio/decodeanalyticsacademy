@@ -31,7 +31,7 @@ export const EllaProactiveAdvisor: React.FC = () => {
   if (!isOpen || !tip) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 max-w-sm bg-card/95 backdrop-blur-md border border-primary/30 rounded-2xl p-4 shadow-2xl animate-in fade-in slide-in-from-bottom-5 duration-500">
+    <div className="fixed bottom-24 right-4 z-30 max-w-[calc(100vw-2rem)] sm:bottom-6 sm:right-6 sm:max-w-sm bg-card/95 backdrop-blur-md border border-primary/30 rounded-2xl p-4 shadow-2xl animate-in fade-in slide-in-from-bottom-5 duration-500">
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center flex-shrink-0 text-primary">
           <Sparkles className="h-5 w-5 animate-pulse" />
