@@ -96,9 +96,9 @@ function ScrollToTop() {
       previousPathname.current = pathname;
       return () => timers.forEach((timer) => window.clearTimeout(timer));
     }
-    if (previousPathname.current !== pathname) {
-      window.scrollTo({ top: 0, left: 0 });
-    }
+    // Troca de página ou remoção do hash na mesma página (ex.: Início
+    // a partir de #atividades): volta ao topo.
+    window.scrollTo({ top: 0, left: 0 });
     previousPathname.current = pathname;
   }, [pathname, hash]);
 
