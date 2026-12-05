@@ -99,7 +99,7 @@ export function installPerfMonitor() {
 
       let lcp: number | undefined;
       try {
-        const lcpEntries = performance.getEntriesByType('largest-contentful-paint') as any[];
+        const lcpEntries = performance.getEntriesByType('largest-contentful-paint');
         if (lcpEntries.length) lcp = Math.round(lcpEntries[lcpEntries.length - 1].startTime);
       } catch {
         /* nem todos os browsers suportam */
@@ -159,7 +159,7 @@ export function installPerfMonitor() {
         }
       }
       return response;
-    } catch (err: any) {
+    } catch (err) {
       if (isBenignAbort(err) || shouldSkipFetchTelemetry(url)) {
         throw err;
       }
@@ -169,7 +169,7 @@ export function installPerfMonitor() {
         url: shortenUrl(url),
         status: 0,
         method,
-        message: err?.message || 'Falha de rede',
+        message: err instanceof Error ? err.message : 'Falha de rede',
         ts: Date.now(),
       });
       throw err;
@@ -177,8 +177,9 @@ export function installPerfMonitor() {
   };
 }
 
-function isBenignAbort(err: any): boolean {
-  const text = `${err?.name || ''} ${err?.message || ''}`.toLowerCase();
+function isBenignAbort(err: unknown): boolean {
+  const e = err as { name?: string; message?: string } | null;
+  const text = `${e?.name || ''} ${e?.message || ''}`.toLowerCase();
   return text.includes('abort') || text.includes('cancelled') || text.includes('canceled');
 }
 

@@ -59,8 +59,8 @@ export async function enablePushNotifications(userId: string): Promise<boolean> 
 
   // Upsert via endpoint (UNIQUE)
   await supabase
-    .from("push_subscriptions" as any)
-    .upsert(payload, { onConflict: "endpoint" } as any);
+    .from("push_subscriptions")
+    .upsert(payload, { onConflict: "endpoint" });
 
   return true;
 }
@@ -71,7 +71,7 @@ export async function disablePushNotifications(): Promise<void> {
   const sub = await reg.pushManager.getSubscription();
   if (!sub) return;
   await supabase
-    .from("push_subscriptions" as any)
+    .from("push_subscriptions")
     .delete()
     .eq("endpoint", sub.endpoint);
   await sub.unsubscribe();

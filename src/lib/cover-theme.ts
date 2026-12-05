@@ -81,7 +81,7 @@ export const DEFAULT_COVER_THEME: CoverTheme = {
   preferUploaded: true,
 };
 
-function merge(base: CoverTheme, patch: any): CoverTheme {
+function merge(base: CoverTheme, patch: Partial<CoverTheme> | null | undefined): CoverTheme {
   if (!patch || typeof patch !== 'object') return base;
   return {
     grid: { ...base.grid, ...(patch.grid || {}) },
@@ -106,7 +106,7 @@ export async function loadCoverTheme(force = false): Promise<CoverTheme> {
         .select('value')
         .eq('key', COVER_THEME_KEY)
         .maybeSingle();
-      cache = merge(DEFAULT_COVER_THEME, data?.value);
+      cache = merge(DEFAULT_COVER_THEME, data?.value as Partial<CoverTheme> | null);
     } catch {
       cache = DEFAULT_COVER_THEME;
     }
@@ -121,7 +121,7 @@ export async function loadCoverTheme(force = false): Promise<CoverTheme> {
 export async function saveCoverTheme(theme: CoverTheme): Promise<void> {
   const { error } = await supabase
     .from('app_settings')
-    .upsert({ key: COVER_THEME_KEY, value: theme as any }, { onConflict: 'key' });
+    .upsert({ key: COVER_THEME_KEY, value: theme as never }, { onConflict: 'key' });
   if (error) throw error;
   cache = theme;
   listeners.forEach((l) => l(theme));

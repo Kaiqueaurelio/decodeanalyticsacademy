@@ -4160,6 +4160,21 @@ export type Database = {
         Args: { _user_id: string }
         Returns: undefined
       }
+      record_apostila_operation: {
+        Args: {
+          _affected_record_ids?: string[]
+          _apostila_id?: string
+          _error_code?: string
+          _error_message?: string
+          _metadata?: Json
+          _operation_id?: string
+          _operation_type?: string
+          _page_id?: string
+          _phase?: string
+          _status?: string
+        }
+        Returns: string
+      }
       run_apostila_chronology_validation: {
         Args: { _apostila_id: string; _trigger_source?: string }
         Returns: Json

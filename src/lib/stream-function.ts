@@ -3,13 +3,18 @@ import { getCurrentAccessToken } from "@/lib/auth-session";
 
 const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`;
 
+export interface StreamAction {
+  name?: string;
+  result?: { navigate?: string; ok?: boolean };
+}
+
 export interface StreamHandlers {
   /** Chamado a cada pedaço de texto gerado. */
   onDelta?: (text: string) => void;
   /** Chamado quando uma ferramenta interna é acionada. */
   onTool?: (name: string) => void;
   /** Chamado no fim, com as ações executadas. */
-  onDone?: (actions: any[]) => void;
+  onDone?: (actions: StreamAction[]) => void;
   /** Chamado quando uma ação administrativa exige confirmação explícita. */
   onConfirmationRequired?: (payload: { tool: string; args: Record<string, unknown>; confirmation_token: string }) => void;
 }
@@ -51,7 +56,7 @@ export async function streamFunction(
 
     if (!res.ok || !contentType.includes("text/event-stream")) {
       const text = await res.text();
-      let parsed: any = null;
+      let parsed: { error?: string; reply?: unknown; actions?: StreamAction[]; confirmation_required?: { tool: string; args: Record<string, unknown>; confirmation_token: string } } | null = null;
       try { parsed = text ? JSON.parse(text) : null; } catch { /* texto puro */ }
 
       if (!res.ok) {
@@ -85,7 +90,7 @@ export async function streamFunction(
         const payload = line.slice(5).trim();
         if (!payload || payload === "[DONE]") continue;
 
-        let evt: any;
+        let evt: { type?: string; text?: string; name?: string; actions?: StreamAction[]; error?: unknown; confirmation_required?: { tool: string; args: Record<string, unknown>; confirmation_token: string }; payload?: { tool: string; args: Record<string, unknown>; confirmation_token: string } };
         try { evt = JSON.parse(payload); } catch { continue; }
 
         if (evt.type === "delta" && typeof evt.text === "string") handlers.onDelta?.(evt.text);
@@ -98,8 +103,8 @@ export async function streamFunction(
 
     if (!doneCalled && !errorMsg) handlers.onDone?.([]);
     return { error: errorMsg };
-  } catch (e: any) {
-    if (e?.name === "AbortError") return { error: null };
-    return { error: e?.message || "Erro de rede" };
+  } catch (e) {
+    if (e instanceof Error && e.name === "AbortError") return { error: null };
+    return { error: e instanceof Error ? e.message : "Erro de rede" };
   }
 }

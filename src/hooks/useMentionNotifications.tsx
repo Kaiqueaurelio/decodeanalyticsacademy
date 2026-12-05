@@ -27,7 +27,7 @@ export function useMentionNotifications() {
   const refresh = useCallback(async () => {
     if (!user) { setUnreadCount(0); return; }
     const { count } = await supabase
-      .from('mention_notifications' as any)
+      .from('mention_notifications')
       .select('*', { count: 'exact', head: true })
       .eq('recipient_id', user.id)
       .eq('read', false);
@@ -38,8 +38,8 @@ export function useMentionNotifications() {
   useEffect(() => {
     if (!user) return;
     if (location.pathname === '/comunidade' && unreadCount > 0) {
-      supabase.from('mention_notifications' as any)
-        .update({ read: true } as any)
+      supabase.from('mention_notifications')
+        .update({ read: true })
         .eq('recipient_id', user.id)
         .eq('read', false)
         .then(() => setUnreadCount(0));

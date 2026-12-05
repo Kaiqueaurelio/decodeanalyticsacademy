@@ -161,8 +161,8 @@ export async function fetchAndGenerateApostilaReport(apostilaId: string, userId:
       const isMc = (ex.type !== 'essay' && ex.question_type !== 'essay');
       return {
         question: ex.question,
-        type: (isMc ? 'multiple_choice' : 'essay') as any,
-        status: (ans ? (isMc ? (ans.is_correct ? 'correct' : 'incorrect') : 'submitted') : 'unanswered') as any,
+        type: (isMc ? 'multiple_choice' : 'essay') as 'multiple_choice' | 'essay',
+        status: (ans ? (isMc ? (ans.is_correct ? 'correct' : 'incorrect') : 'submitted') : 'unanswered') as 'correct' | 'incorrect' | 'submitted' | 'unanswered',
         userAnswer: ans?.selected_answer || "—"
       };
     });

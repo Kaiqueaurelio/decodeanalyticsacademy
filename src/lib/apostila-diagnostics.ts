@@ -36,17 +36,17 @@ function newOperationId() {
  * migração ainda não chegou ao ambiente conectado.
  */
 export async function recordApostilaOperation(input: ApostilaOperationInput): Promise<void> {
-  const { error } = await (supabase.rpc as any)('record_apostila_operation', {
+  const { error } = await supabase.rpc('record_apostila_operation', {
     _operation_id: input.operationId || newOperationId(),
-    _apostila_id: input.apostilaId ?? null,
-    _page_id: input.pageId ?? null,
+    _apostila_id: input.apostilaId ?? undefined,
+    _page_id: input.pageId ?? undefined,
     _operation_type: input.operationType,
     _phase: input.phase,
     _status: input.status,
     _affected_record_ids: input.affectedRecordIds || [],
-    _error_code: input.errorCode ?? null,
-    _error_message: input.errorMessage ?? null,
-    _metadata: input.metadata || {},
+    _error_code: input.errorCode ?? undefined,
+    _error_message: input.errorMessage ?? undefined,
+    _metadata: (input.metadata || {}) as never,
   });
 
   if (error) {
@@ -59,7 +59,7 @@ export async function runApostilaChronologyValidation(
   apostilaId: string,
   triggerSource: string,
 ): Promise<ChronologyValidationResult | null> {
-  const { data, error } = await (supabase.rpc as any)('run_apostila_chronology_validation', {
+  const { data, error } = await supabase.rpc('run_apostila_chronology_validation', {
     _apostila_id: apostilaId,
     _trigger_source: triggerSource,
   });
@@ -69,5 +69,5 @@ export async function runApostilaChronologyValidation(
     return null;
   }
 
-  return (data || null) as ChronologyValidationResult | null;
+  return (data || null) as unknown as ChronologyValidationResult | null;
 }

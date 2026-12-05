@@ -176,9 +176,9 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
             }
             return next;
           });
-          const nav = actions?.find((a: any) => a.name === "navigate_to" && a.result?.navigate);
+          const nav = actions?.find((a) => a.name === "navigate_to" && a.result?.navigate);
           if (nav) setTimeout(() => navigate(nav.result.navigate), 400);
-          if (actions?.some((a: any) => a.result?.ok && a.name !== "search_app" && a.name !== "get_apostila")) {
+          if (actions?.some((a) => a.result?.ok && a.name !== "search_app" && a.name !== "get_apostila")) {
             onAfterAction?.();
           }
         },
@@ -255,7 +255,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
         onDone: (actions) => {
           setMessages((m) => [...m, {
             role: "assistant",
-            content: actions?.some((a: any) => a.result?.ok)
+            content: actions?.some((a) => a.result?.ok)
               ? "Ação confirmada e executada com sucesso."
               : "A ação não foi executada.",
             actions,
