@@ -9,6 +9,7 @@
  */
 import { marked } from 'marked';
 import TurndownService from 'turndown';
+import DOMPurify from 'dompurify';
 
 marked.setOptions({ gfm: true, breaks: false });
 
@@ -63,7 +64,12 @@ export function markdownToHtml(md: string): string {
   if (!md) return '';
   // marked já preserva HTML inline (rehype-raw equivalent)
   const html = marked.parse(md, { async: false }) as string;
-  return html;
+  // Conteúdo importado/gerado pode trazer HTML com handlers (onerror etc.):
+  // sanitiza antes de entrar no editor, preservando tags de formatação.
+  return DOMPurify.sanitize(html, {
+    ADD_TAGS: ['u', 'mark', 'sub', 'sup', 'small'],
+    ADD_ATTR: ['align', 'data-align', 'data-float', 'data-mx', 'data-my', 'width', 'style'],
+  });
 }
 
 export function htmlToMarkdown(html: string): string {
