@@ -226,7 +226,7 @@ describe('security hardening regression guards', () => {
     const sql = source('supabase/migrations/20260825050000_profile_admin_fields_hardening.sql');
 
     expect(auth).toContain(".from('user_roles').select('role')");
-    expect(auth).toContain("supabase.rpc('has_role', { _user_id: userId, _role: 'admin' } as any)");
+    expect(auth).toContain("supabase.rpc('has_role', { _user_id: userId, _role: 'admin' })");
     expect(auth).toContain('const adminValue = adminRoleRes.data === true || Boolean(adminRes.data);');
     expect(auth).not.toContain("account_type === 'admin'");
     expect(sql).toContain('prevent_profile_admin_field_escalation');
