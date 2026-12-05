@@ -37,8 +37,8 @@ export function BiometricToggle() {
         toast.success('Biometria desativada.');
       }
       refresh();
-    } catch (err: any) {
-      toast.error(err?.message || 'Não foi possível configurar a biometria');
+    } catch (err) {
+      toast.error((err instanceof Error ? err.message : '') || 'Não foi possível configurar a biometria');
     } finally {
       setBusy(false);
     }

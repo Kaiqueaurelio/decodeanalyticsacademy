@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Presentation, Play, ClipboardCheck, type LucideIcon } from 'lucide-react';
 
@@ -52,7 +53,7 @@ export function UnitTilesGrid({ unitNumber, unitTitle, resources }: UnitTilesGri
               onClick={r.onClick}
               disabled={r.disabled}
               className="group relative overflow-hidden rounded-xl bg-card border border-border/60 p-4 text-center transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-              style={{ ['--tile-color' as any]: color }}
+              style={{ ['--tile-color' as string]: color } as CSSProperties}
             >
               <div
                 className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"

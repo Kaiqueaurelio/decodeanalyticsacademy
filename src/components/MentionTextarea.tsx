@@ -41,7 +41,7 @@ async function loadProfiles(): Promise<Profile[]> {
   if (inflight) return inflight;
   inflight = (async () => {
     const { data } = await supabase.from('profiles').select('user_id, full_name, email').limit(500);
-    profilesCache = ((data as any[]) || []) as Profile[];
+    profilesCache = (data || []) as Profile[];
     inflight = null;
     return profilesCache;
   })();

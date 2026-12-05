@@ -76,8 +76,8 @@ export function BiometricOnboarding() {
       refresh();
       markSeen();
       setOpen(false);
-    } catch (err: any) {
-      toast.error(err?.message || 'Não foi possível ativar a biometria');
+    } catch (err) {
+      toast.error((err instanceof Error ? err.message : '') || 'Não foi possível ativar a biometria');
     } finally {
       setBusy(false);
     }

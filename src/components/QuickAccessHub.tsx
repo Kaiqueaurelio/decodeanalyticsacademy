@@ -58,7 +58,7 @@ export function QuickAccessHub({ onJumpToSection }: QuickAccessHubProps) {
               className="group relative overflow-hidden rounded-xl bg-card border border-border/60 p-4 sm:p-5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-transparent animate-card-enter"
               style={{
                 animationDelay: `${i * 60}ms`,
-                ['--tile-color' as any]: color,
+                ['--tile-color' as string]: color,
               }}
             >
               {/* Gradient overlay on hover */}

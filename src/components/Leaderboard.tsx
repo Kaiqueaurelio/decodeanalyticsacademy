@@ -21,7 +21,7 @@ export function Leaderboard() {
   }, []);
 
   const loadRanking = async () => {
-    const { data } = await (supabase as any).rpc('get_public_leaderboard', { _limit: 10 });
+    const { data } = await supabase.rpc('get_public_leaderboard', { _limit: 10 });
     if (!data || data.length === 0) return;
 
     setRanking((data as LeaderboardRpcEntry[]).map(entry => ({

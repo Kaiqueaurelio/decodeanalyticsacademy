@@ -79,8 +79,8 @@ export function MergeApostilasDialog({ open, onOpenChange, onMerged }: Props) {
       );
       onMerged?.();
       onOpenChange(false);
-    } catch (e: any) {
-      toast.error(e?.message || 'Erro ao mesclar apostilas.');
+    } catch (e) {
+      toast.error((e instanceof Error ? e.message : '') || 'Erro ao mesclar apostilas.');
     } finally {
       setMerging(false);
       setConfirming(false);

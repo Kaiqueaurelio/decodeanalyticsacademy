@@ -120,8 +120,8 @@ export function AdImageUploadButton({
       setPreviewUrl(publicUrl);
       onImageUploaded(publicUrl);
       toast.success(`${kind === 'image' ? 'Imagem' : kind === 'video' ? 'Video' : 'Audio'} enviado com sucesso!`);
-    } catch (e: any) {
-      toast.error('Erro ao fazer upload: ' + (e?.message || 'desconhecido'));
+    } catch (e) {
+      toast.error('Erro ao fazer upload: ' + (e instanceof Error ? e.message : 'desconhecido'));
     } finally {
       setUploading(false);
     }

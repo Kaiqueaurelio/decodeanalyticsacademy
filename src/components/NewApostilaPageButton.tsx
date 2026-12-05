@@ -31,9 +31,9 @@ export function NewApostilaPageButton({ apostilaId, compact = false, className =
       const page = await createApostilaPage(targetApostilaId, user.id);
       toast.success('Nova página criada.');
       navigate(`/admin/apostilas/${targetApostilaId}?page=${page.id}&expanded=1`);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Erro ao criar página da apostila:', error);
-      const message = String(error?.message || '');
+      const message = error instanceof Error ? error.message : '';
       if (/schema cache|does not exist|PGRST205/i.test(message)) toast.error('O recurso de páginas não está disponível no banco de produção.');
       else if (/row-level security|permission denied|42501|not authorized/i.test(message)) toast.error('Seu usuário não tem permissão para criar páginas.');
       else toast.error(error?.message || 'Não foi possível criar a página.');

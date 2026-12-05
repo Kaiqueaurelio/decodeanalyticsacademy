@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type ElementType, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type ElementType, type CSSProperties, type Ref } from 'react';
 
 interface RevealProps {
   children: ReactNode;
@@ -75,7 +75,7 @@ export function Reveal({
   };
 
   return (
-    <Tag ref={ref as any} className={className} style={baseStyle}>
+    <Tag ref={ref as Ref<HTMLElement>} className={className} style={baseStyle}>
       {children}
     </Tag>
   );

@@ -51,7 +51,7 @@ export function ShareLinkSettings() {
     const trimmed = url.trim();
     const { error } = await supabase
       .from('app_settings')
-      .upsert({ key: SETTING_KEY, value: trimmed as any }, { onConflict: 'key' });
+      .upsert({ key: SETTING_KEY, value: trimmed as never }, { onConflict: 'key' });
     setSaving(false);
     if (error) {
       toast.error('Falha ao salvar: ' + error.message);

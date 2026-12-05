@@ -40,7 +40,7 @@ export function ApostilaAudios({ apostilaId }: { apostilaId: string }) {
         .order('sort_order');
       if (!links || !links.length) { setLoading(false); return; }
 
-      const ids = links.map((l) => (l as any).material_id);
+      const ids = links.map((l) => l.material_id);
       const { data: mats } = await supabase
         .from('materials')
         .select('id, title, type, file_url, file_path, description')

@@ -46,7 +46,7 @@ export function ApostilaMaterials({ apostilaId, excludeAudio }: Props) {
       .order('sort_order')
       .then(async ({ data: links }) => {
         if (!links || links.length === 0) { setLoading(false); return; }
-        const ids = links.map(l => (l as any).material_id);
+        const ids = links.map(l => l.material_id);
         const { data: mats } = await supabase.from('materials').select('id, title, type, file_url, file_path, description').in('id', ids);
         const matMap = new Map((mats || []).map(m => [m.id, m]));
         const sorted: LinkedMaterial[] = [];

@@ -54,9 +54,9 @@ export function FavoriteMaterialsWidget() {
         .order('created_at', { ascending: false })
         .limit(5);
       if (!active) return;
-      const list = ((data ?? []) as any[])
+      const list = (data ?? [])
         .filter((r) => r.materials)
-        .map((r) => ({ ...(r.materials as Material), fav_at: r.created_at as string }));
+        .map((r) => ({ ...(r.materials as unknown as Material), fav_at: r.created_at }));
       setItems(list);
       setLoading(false);
     })();

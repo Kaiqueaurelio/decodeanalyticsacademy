@@ -21,7 +21,7 @@ export function GradeCalculatorWidget() {
         .from("calculator_grades")
         .select("np1, np2, exam");
       if (data) {
-        const results = data.map((d: any) => computeGrade(d));
+        const results = data.map((d) => computeGrade(d));
         setStats({
           total: results.length,
           ok: results.filter(r => r.status === "approved").length,

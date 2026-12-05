@@ -44,7 +44,7 @@ export function AIProviderSettings() {
     setPreferGoogle(next);
     const { error } = await supabase
       .from('app_settings')
-      .upsert({ key: SETTING_KEY, value: { preferGoogle: next } as any }, { onConflict: 'key' });
+      .upsert({ key: SETTING_KEY, value: { preferGoogle: next } as never }, { onConflict: 'key' });
     setSaving(false);
     if (error) {
       toast.error('Falha ao salvar: ' + error.message);

@@ -32,8 +32,8 @@ export function AppLock({ onUnlock }: AppLockProps) {
       }
       toast.error('Sua sessão expirou ou biometria falhou. Faça login novamente.');
       // window.location.href = '/login'; // Removido para evitar loop de redirecionamento
-    } catch (err: any) {
-      const msg = (err?.message || '').toLowerCase();
+    } catch (err) {
+      const msg = (err instanceof Error ? err.message : '').toLowerCase();
       if (msg.includes('refresh token') || msg.includes('not found') || msg.includes('expired') || msg.includes('invalid')) {
         disableBiometric();
         // await signOut().catch(() => {}); // Não força signOut automático

@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { AppImage } from '@/components/ui/app-image';
-import { ChevronRight, Megaphone, GraduationCap, Calendar, Briefcase, Wand2 } from 'lucide-react';
+import { ChevronRight, Megaphone, GraduationCap, Calendar, Briefcase, Wand2, type LucideIcon } from 'lucide-react';
 import { UpcomingExamsBoard } from './UpcomingExamsBoard';
 
 interface Announcement {
@@ -18,7 +18,7 @@ interface Announcement {
   created_at: string;
 }
 
-const CATEGORY_CONFIG: Record<string, { label: string; icon: any; color: string }> = {
+const CATEGORY_CONFIG: Record<string, { label: string; icon: LucideIcon; color: string }> = {
   geral: { label: 'Geral', icon: Megaphone, color: 'bg-primary/10 text-primary' },
   cursos: { label: 'Cursos', icon: GraduationCap, color: 'bg-[hsl(var(--success))]/10 text-[hsl(var(--success))]' },
   provas: { label: 'Provas', icon: Calendar, color: 'bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]' },

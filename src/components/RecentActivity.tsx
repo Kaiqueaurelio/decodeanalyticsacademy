@@ -25,7 +25,7 @@ export function RecentActivity() {
       .limit(6)
       .then(({ data }) => {
         if (!data) return;
-        setItems(data.map((a: any) => ({
+        setItems(data.map((a) => ({
           id: a.id,
           type: a.is_correct ? 'correct' : 'incorrect',
           question: a.exercises?.question?.slice(0, 60) || 'Exercício',
