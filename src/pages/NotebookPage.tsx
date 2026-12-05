@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, FileText, Save } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
+
+type NotebookPageRow = Database['public']['Tables']['notebook_pages']['Row'];
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { AppHeader } from '@/components/AppHeader';
@@ -15,7 +18,7 @@ export default function NotebookPage() {
   const navigate = useNavigate();
   
   const [loading, setLoading] = useState(true);
-  const [pages, setPages] = useState<any[]>([]);
+  const [pages, setPages] = useState<NotebookPageRow[]>([]);
   const [currentPageId, setCurrentPageId] = useState<string | null>(null);
   const [pageBlocks, setPageBlocks] = useState<BlockData[]>([]);
   const [saving, setSaving] = useState(false);
@@ -28,26 +31,24 @@ export default function NotebookPage() {
 
   const fetchNotebookData = async () => {
     setLoading(true);
-    // @ts-ignore
     const { data: notebook } = await supabase
-      .from('notebooks' as any)
+      .from('notebooks')
       .select('title')
       .eq('id', notebookId)
       .single();
     
-    if (notebook) setNotebookTitle((notebook as any).title);
+    if (notebook) setNotebookTitle(notebook.title);
 
-    // @ts-ignore
     const { data: pagesData } = await supabase
-      .from('notebook_pages' as any)
+      .from('notebook_pages')
       .select('*')
       .eq('notebook_id', notebookId)
       .order('position', { ascending: true });
 
     if (pagesData) {
-      setPages(pagesData as any[]);
-      if ((pagesData as any[]).length > 0 && !currentPageId) {
-        setCurrentPageId((pagesData as any[])[0].id);
+      setPages(pagesData);
+      if (pagesData.length > 0 && !currentPageId) {
+        setCurrentPageId(pagesData[0].id);
       }
     }
     setLoading(false);
@@ -60,18 +61,17 @@ export default function NotebookPage() {
   }, [currentPageId]);
 
   const fetchPageContent = async (pageId: string) => {
-    // @ts-ignore
     const { data: contents } = await supabase
-      .from('notebook_page_contents' as any)
+      .from('notebook_page_contents')
       .select('*')
       .eq('page_id', pageId)
       .order('position', { ascending: true });
 
     if (contents) {
-      setPageBlocks((contents as any[]).map(c => ({
+      setPageBlocks(contents.map(c => ({
         id: c.id,
-        type: c.type as any,
-        content: c.content
+        type: c.type as BlockData['type'],
+        content: c.content as BlockData['content']
       })));
     } else {
       setPageBlocks([]);
@@ -80,9 +80,8 @@ export default function NotebookPage() {
 
   const createPage = async () => {
     if (!notebookId) return;
-    // @ts-ignore
-    const { data: newPage } = await supabase
-      .from('notebook_pages' as any)
+    const { data: newPage, error } = await supabase
+      .from('notebook_pages')
       .insert({
         notebook_id: notebookId,
         title: 'Nova Página',
@@ -91,9 +90,13 @@ export default function NotebookPage() {
       .select()
       .single();
 
+    if (error) {
+      toast.error('Erro ao criar página');
+      return;
+    }
     if (newPage) {
       setPages([...pages, newPage]);
-      setCurrentPageId((newPage as any).id);
+      setCurrentPageId(newPage.id);
       toast.success('Página criada');
     }
   };
@@ -102,8 +105,8 @@ export default function NotebookPage() {
     if (!currentPageId) return;
     setSaving(true);
     try {
-      // @ts-ignore
-      await supabase.from('notebook_page_contents' as any).delete().eq('page_id', currentPageId);
+      const { error: deleteError } = await supabase.from('notebook_page_contents').delete().eq('page_id', currentPageId);
+      if (deleteError) throw deleteError;
       
       const toInsert = pageBlocks.map((b, idx) => ({
         page_id: currentPageId,
@@ -113,8 +116,8 @@ export default function NotebookPage() {
       }));
 
       if (toInsert.length > 0) {
-        // @ts-ignore
-        await supabase.from('notebook_page_contents' as any).insert(toInsert);
+        const { error: insertError } = await supabase.from('notebook_page_contents').insert(toInsert);
+        if (insertError) throw insertError;
       }
       toast.success('Alterações salvas');
     } catch (e) {

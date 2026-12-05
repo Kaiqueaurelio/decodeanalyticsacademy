@@ -2164,6 +2164,121 @@ export type Database = {
         }
         Relationships: []
       }
+      notebook_page_contents: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          page_id: string
+          position: number | null
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          content: Json
+          created_at?: string
+          id?: string
+          page_id: string
+          position?: number | null
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          page_id?: string
+          position?: number | null
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notebook_page_contents_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "notebook_pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notebook_pages: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          notebook_id: string
+          position: number | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          notebook_id: string
+          position?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          notebook_id?: string
+          position?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notebook_pages_notebook_id_fkey"
+            columns: ["notebook_id"]
+            isOneToOne: false
+            referencedRelation: "notebooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notebooks: {
+        Row: {
+          cover_url: string | null
+          created_at: string
+          id: string
+          progress: number | null
+          semester: string | null
+          status: string | null
+          subject_id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          progress?: number | null
+          semester?: string | null
+          status?: string | null
+          subject_id: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          progress?: number | null
+          semester?: string | null
+          status?: string | null
+          subject_id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       planos_estudo: {
         Row: {
           area: string | null

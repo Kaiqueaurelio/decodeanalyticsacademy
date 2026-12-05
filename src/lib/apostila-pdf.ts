@@ -175,7 +175,7 @@ function escapeHtml(s: string): string {
 function escapeAttr(s: string): string { return escapeHtml(s); }
 
 function safePdfUrl(raw: string): string {
-  const url = (raw || '').trim().replace(/\u0000/g, '');
+  const url = (raw || '').trim().split(String.fromCharCode(0)).join('');
   if (/^(javascript|data|vbscript|file):/i.test(url)) return '#';
   if (/^(https?:|mailto:|tel:|\/|#|\.)/i.test(url)) return url;
   if (/^[\\w.-]+\.[a-z]{2,}(\/|$)/i.test(url)) return 'https://' + url;
