@@ -23,10 +23,9 @@ const STEPS = [
 ];
 
 const STATS = [
-  { value: 48, suffix: '+', label: 'Disciplinas cobertas' },
+  { value: 48, suffix: '', label: 'Disciplinas' },
   { value: 8, suffix: '', label: 'Semestres cobertos' },
   { value: 3, suffix: '', label: 'Cursos atendidos' },
-  { value: 24, suffix: '/7', label: 'Ella tutora ativa' },
 ];
 
 function Counter({ to, suffix }: { to: number; suffix: string }) {
@@ -79,7 +78,7 @@ export function HowItWorksSection() {
             // como funciona
           </p>
           <h2 className="font-display text-3xl sm:text-4xl md:text-5xl leading-tight">
-            Do <span className="text-primary">cadastro</span> ao <span className="text-accent">domínio</span> da matéria
+            Do cadastro ao estudo da matéria
           </h2>
           <p className="mt-4 text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto">
             Três passos, sem burocracia, sem plano pago escondido.
@@ -92,7 +91,7 @@ export function HowItWorksSection() {
               key={n}
               className="relative rounded-2xl p-6"
               style={{
-                background: 'linear-gradient(135deg, rgba(0,240,255,0.05), rgba(168,85,247,0.05))',
+                background: 'rgba(10,10,20,0.85)',
                 border: '1px solid rgba(0,240,255,0.15)',
               }}
             >
@@ -100,7 +99,7 @@ export function HowItWorksSection() {
                 <div
                   className="h-11 w-11 rounded-xl flex items-center justify-center"
                   style={{
-                    background: 'linear-gradient(135deg, rgba(0,240,255,0.15), rgba(168,85,247,0.15))',
+                    background: 'rgba(0,240,255,0.10)',
                     border: '1px solid rgba(0,240,255,0.3)',
                   }}
                 >
@@ -108,11 +107,7 @@ export function HowItWorksSection() {
                 </div>
                 <span
                   className="font-display text-3xl leading-none"
-                  style={{
-                    background: 'linear-gradient(135deg, #00f0ff, #a855f7)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                  }}
+                  style={{ color: '#00f0ff' }}
                 >
                   {n}
                 </span>
@@ -125,7 +120,7 @@ export function HowItWorksSection() {
 
         {/* Stats */}
         <div
-          className="rounded-2xl p-5 sm:p-8 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6"
+          className="rounded-2xl p-5 sm:p-8 grid grid-cols-3 gap-4 sm:gap-6"
           style={{
             background: 'rgba(5,5,8,0.6)',
             border: '1px solid rgba(0,240,255,0.15)',
@@ -135,11 +130,7 @@ export function HowItWorksSection() {
             <div key={s.label} className="text-center">
               <p
                 className="font-display text-3xl sm:text-4xl md:text-5xl leading-none mb-1.5"
-                style={{
-                  background: 'linear-gradient(135deg, #00f0ff, #a855f7)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}
+                style={{ color: '#00f0ff' }}
               >
                 <Counter to={s.value} suffix={s.suffix} />
               </p>

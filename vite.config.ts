@@ -63,6 +63,9 @@ export default defineConfig(({ mode }) => {
       process.env.VERCEL_ENV || (mode === "production" ? "production" : "development"),
     ),
   },
+  build: {
+    sourcemap: false,
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

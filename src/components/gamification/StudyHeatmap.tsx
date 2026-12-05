@@ -1,5 +1,3 @@
-const secureRandom = () => { const values = new Uint32Array(1); crypto.getRandomValues(values); return values[0] / 0x100000000; };
-
 import { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -9,7 +7,7 @@ interface HeatmapProps {
 }
 
 export function StudyHeatmap({ data = [] }: HeatmapProps) {
-  // Gerar dados fictícios se não houver (para demonstração) ou processar reais
+  // Apenas atividade real registrada; dias sem registro ficam zerados.
   const heatmapData = useMemo(() => {
     const days = 14 * 7; // 14 semanas
     const result = [];
@@ -23,7 +21,7 @@ export function StudyHeatmap({ data = [] }: HeatmapProps) {
       
       result.push({
         date: dateStr,
-        count: existing ? existing.count : (secureRandom() > 0.7 ? Math.floor(secureRandom() * 5) + 1 : 0),
+        count: existing ? existing.count : 0,
         dayName: d.toLocaleDateString('pt-BR', { weekday: 'short' }),
         formattedDate: d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
       });

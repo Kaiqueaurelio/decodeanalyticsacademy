@@ -101,7 +101,7 @@ function TypewriterWords() {
   }, [displayText, isDeleting, index]);
 
   return (
-    <span className="mt-2 block min-h-[1.2em] bg-gradient-to-r from-[#00f0ff] via-[#a855f7] to-[#c084fc] bg-clip-text text-transparent">
+    <span className="mt-2 block min-h-[1.2em] text-[#00f0ff]">
       {displayText}
       <span className="ml-1 animate-pulse border-r-4 border-[#00f0ff]" />
     </span>
@@ -424,13 +424,13 @@ export default function LandingPage() {
             <div className="hero-entrance mx-auto max-w-5xl">
 
               <div className="mb-7 flex flex-wrap items-center justify-center gap-3">
-                <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-primary backdrop-blur-sm animate-pulse">
+                <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-primary ">
                   <Target className="h-3.5 w-3.5" />
-                  Modo ENEM 2026 Ativado
+                  Preparação para o ENEM 2026
                 </div>
                 <div className="inline-flex items-center gap-2 rounded-full border border-purple-400/20 bg-purple-500/5 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-200 backdrop-blur-sm">
                   <Brain className="h-3.5 w-3.5 text-[#a855f7]" />
-                  Ella Ribeiro Assistant
+                  Assistente Ella Ribeiro
                 </div>
               </div>
               <h1 className="max-w-4xl text-5xl font-bold leading-[0.94] tracking-[-0.05em] text-white sm:text-7xl md:text-8xl">
@@ -438,12 +438,12 @@ export default function LandingPage() {
                 <TypewriterWords />
               </h1>
               <p className="mx-auto mt-7 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
-                Apostilas, exercícios, flashcards e acompanhamento de progresso para você dominar cada disciplina com inteligência e foco.
+                Apostilas por semestre, exercícios comentados, flashcards e registro do seu progresso em cada disciplina.
               </p>
               <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
                 <Button
                   onClick={() => navigate('/login')}
-                  className="group relative h-12 overflow-hidden rounded-full bg-[#00f0ff] px-8 text-sm font-bold text-[#050508] transition-all hover:scale-105 hover:bg-[#75f6ff] hover:shadow-[0_0_40px_rgba(0,240,255,0.4)]"
+                  className="group relative h-12 overflow-hidden rounded-full bg-[#00f0ff] px-8 text-sm font-bold text-[#050508] transition-all hover:bg-[#75f6ff] "
                 >
                   <span className="flex items-center gap-2">
                     Começar a estudar 
@@ -452,22 +452,22 @@ export default function LandingPage() {
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => navigate('/login')}
-                  className="h-12 rounded-full border-white/20 bg-white/5 px-8 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:border-white/40 hover:bg-white/10"
+                  asChild
+                  className="h-12 rounded-full border-white/20 bg-white/5 px-8 text-sm font-semibold text-white transition-all hover:border-white/40 hover:bg-white/10"
                 >
-                  Entrar
+                  <a href="#recursos">Ver recursos</a>
                 </Button>
               </div>
               <div className="mx-auto mt-12 grid max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
-                <div className="hero-stat-card rounded-2xl border border-white/10 bg-black/20 p-4 backdrop-blur-sm">
+                <div className="hero-stat-card rounded-2xl border border-white/10 bg-[#0a0a14] p-4">
                   <p className="text-2xl font-bold text-[#00f0ff]">48</p>
                   <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">Disciplinas</p>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-black/20 p-4 backdrop-blur-sm">
+                <div className="rounded-2xl border border-white/10 bg-[#0a0a14] p-4">
                   <p className="text-sm font-bold text-white">Exercícios</p>
                   <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">Práticos e comentados</p>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-black/20 p-4 backdrop-blur-sm">
+                <div className="rounded-2xl border border-white/10 bg-[#0a0a14] p-4">
                   <p className="text-sm font-bold text-white">Acesse onde estiver</p>
                   <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">Computador e celular</p>
                 </div>
@@ -790,7 +790,7 @@ export default function LandingPage() {
             <span style={{ color: '#00f0ff' }}>estudar de verdade.</span>
           </h2>
           <p className="text-sm mt-6 max-w-md mx-auto" style={{ color: '#94a3b8' }}>
-            Apostilas, exercícios, flashcards e gamificação. Tudo em um só lugar.
+            Apostilas, exercícios e flashcards organizados por disciplina e semestre.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10">
             <button
