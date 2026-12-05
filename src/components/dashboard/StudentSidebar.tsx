@@ -20,6 +20,9 @@ import {
   LogOut,
   Target,
   MonitorPlay,
+  Library,
+  Users,
+  Hash,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserProfile } from '@/hooks/queries/useUserProfile';
@@ -44,6 +47,7 @@ const menuGroups = [
       { to: '/simulado', icon: Trophy, label: 'Simulado' },
       { to: '/aulas-em-video', icon: MonitorPlay, label: 'Aulas em vídeo' },
       { to: '/plano-de-estudos', icon: NotebookPen, label: 'Plano de estudos' },
+      { to: '/biblioteca', icon: Library, label: 'Biblioteca' },
     ],
   },
   {
@@ -54,6 +58,7 @@ const menuGroups = [
       { to: '/empregabilidade', icon: BriefcaseBusiness, label: 'Inteligência da Empregabilidade' },
       { to: '/noticias', icon: Newspaper, label: 'News Tech' },
       { to: '/eventos', icon: CalendarRange, label: 'Eventos' },
+      { to: '/comunidade', icon: Users, label: 'Comunidade' },
     ],
   },
 ];
@@ -236,6 +241,11 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
                     >
                       <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-primary dark:text-cyan-200' : 'text-muted-foreground group-hover:text-foreground dark:text-slate-500 dark:group-hover:text-slate-200'}`} />
                       <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium'}>{item.label}</span>
+                      {!collapsed && item.to.includes('#') && (
+                        <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground" title="Seção nesta página">
+                          <Hash className="h-2.5 w-2.5" /> nesta página
+                        </span>
+                      )}
                       {active && (
                         <span
                           aria-hidden="true"

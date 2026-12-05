@@ -8,6 +8,7 @@ import { AuthStatusIndicator } from '@/components/AuthStatusIndicator';
 import { Button } from '@/components/ui/button';
 import { Sun, Moon } from 'lucide-react';
 import { useUserProfile } from '@/hooks/queries/useUserProfile';
+import { supabase } from '@/integrations/supabase/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSidebar } from '@/hooks/useSidebar';
 import { useApostilasList } from '@/hooks/queries/useDashboardData';
@@ -39,6 +40,22 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
+
+  const [sectionResults, setSectionResults] = useState<{ id: string; apostila_id: string; title: string }[]>([]);
+  useEffect(() => {
+    const term = query.trim();
+    if (term.length < 3) { setSectionResults([]); return; }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const { data } = await supabase
+        .from('apostila_pages')
+        .select('id, apostila_id, title')
+        .or(`title.ilike.%${term.replace(/[%_]/g, '')}%,content.ilike.%${term.replace(/[%_]/g, '')}%`)
+        .limit(5);
+      if (!cancelled) setSectionResults(data || []);
+    }, 350);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [query]);
 
   const results = useMemo(() => {
     const normalize = (value: string | null | undefined) =>
@@ -164,14 +181,14 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
             onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }}
             onFocus={() => { if (query.trim()) setSearchOpen(true); }}
             onKeyDown={(e) => { if (e.key === 'Escape') setSearchOpen(false); }}
-            placeholder="Buscar apostila ou disciplina"
-            aria-label="Buscar apostila ou disciplina"
+            placeholder="Buscar por título de apostila ou disciplina"
+            aria-label="Buscar por título de apostila ou disciplina"
             aria-expanded={searchOpen && query.trim().length > 0}
             className="w-full h-10 md:h-11 pl-10 pr-3 md:pr-4 rounded-xl md:rounded-2xl bg-card/60 border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:bg-card transition-all"
           />
           {searchOpen && query.trim().length > 0 && (
             <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-lg">
-              {results.length > 0 ? (
+              {(results.length > 0 || sectionResults.length > 0) ? (
                 <ul className="max-h-80 overflow-y-auto py-1">
                   {results.map((a: any) => (
                     <li key={a.id}>
@@ -185,10 +202,22 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
                       </button>
                     </li>
                   ))}
+                  {sectionResults.map((sec) => (
+                    <li key={sec.id}>
+                      <button
+                        type="button"
+                        onClick={() => { setSearchOpen(false); setQuery(''); navigate(`/reader/${sec.apostila_id}?lesson=page:${sec.id}`); }}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span className="min-w-0 flex-1 truncate">{sec.title}</span>
+                        <span className="shrink-0 text-[11px] text-muted-foreground">seção da apostila</span>
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               ) : (
                 <div className="px-3 py-3 text-sm text-muted-foreground">
-                  <p>Nenhum resultado para “{query.trim()}”. Confira a grafia ou tente outra palavra.</p>
+                  <p>Nenhum resultado para “{query.trim()}”. A busca cobre títulos e seções das apostilas; confira a grafia ou tente outra palavra.</p>
                   <button
                     type="button"
                     onClick={() => { setQuery(''); setSearchOpen(false); }}

@@ -81,6 +81,20 @@ const queryClient = new QueryClient({
  * Ao trocar de página, volta ao topo. Com hash (#apostilas etc.), rola até a
  * seção — com algumas tentativas porque a página/seção pode montar via lazy.
  */
+const ROUTE_TITLES: Record<string, string> = {
+  '/dashboard': 'Início', '/exercicios': 'Exercícios', '/gabaritos': 'Gabaritos',
+  '/simulado': 'Simulado', '/aulas-em-video': 'Aulas em vídeo', '/biblioteca': 'Biblioteca',
+  '/comunidade': 'Comunidade', '/profile': 'Perfil', '/vagas': 'Vagas e estágios',
+  '/plano-de-estudos': 'Plano de estudos', '/noticias': 'News Tech', '/eventos': 'Eventos',
+  '/carreira': 'Central de Carreira', '/empregabilidade': 'Empregabilidade',
+};
+function routeTitle(pathname: string): string | undefined {
+  if (pathname.startsWith('/reader/')) return 'apostila';
+  if (pathname.startsWith('/video/')) return 'aula em vídeo';
+  if (pathname.startsWith('/exercises/')) return 'exercício';
+  return ROUTE_TITLES[pathname];
+}
+
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
   const previousPathname = React.useRef(pathname);
@@ -142,7 +156,7 @@ const AppContent = () => {
             <AdDraftPreviewOverlay />
             <EllaSidebar />
             <PersistentAdSpot />
-            <Suspense fallback={<PageSkeleton />}>
+            <Suspense fallback={<PageSkeleton title={routeTitle(location.pathname)} />}>
               {/* key por rota: ao navegar, mostra o skeleton em vez de manter a tela anterior durante o lazy load */}
               <Routes location={location} key={location.pathname}>
                 {/* Public Routes */}

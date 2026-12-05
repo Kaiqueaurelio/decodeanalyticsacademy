@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import type { Tables } from '@/integrations/supabase/types';
+import { isAudioFile } from '@/lib/video-lessons';
 
 type Material = Tables<'materials'>;
 type Category = Tables<'categories'>;
@@ -27,7 +28,7 @@ export default function VideoLessonsPage() {
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
       ]);
       if (cancelled) return;
-      setLessons(lessonsRes.data || []);
+      setLessons((lessonsRes.data || []).filter((l) => !isAudioFile(l.file_path)));
       setCategories(categoriesRes.data || []);
       setLoading(false);
     })();
@@ -77,7 +78,7 @@ export default function VideoLessonsPage() {
           Assista às aulas quando quiser
         </h1>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Aulas em vídeo da plataforma, organizadas em playlists, para assistir sem sair daqui. Toque em uma aula para assistir.
+          Aulas em vídeo da plataforma, organizadas em playlists, para assistir sem sair daqui. Selecione uma aula para assistir.
         </p>
       </header>
 
@@ -124,7 +125,7 @@ export default function VideoLessonsPage() {
             </p>
             <p className="max-w-md text-sm text-muted-foreground">
               {lessons.length === 0
-                ? 'As aulas aparecem aqui assim que o arquivo de vídeo for enviado no painel administrativo.'
+                ? 'As aulas aparecem aqui assim que forem publicadas.'
                 : 'Tente outra busca ou limpe o filtro de playlist.'}
             </p>
           </CardContent>

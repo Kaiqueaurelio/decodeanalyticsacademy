@@ -8,7 +8,6 @@ import { EvolutionChart } from '@/components/EvolutionChart';
 import { KawaiiSlider } from '@/components/KawaiiSlider';
 import { BiometricToggle } from '@/components/BiometricToggle';
 import { TestimonialDialog } from '@/components/TestimonialDialog';
-import { NewFeaturesShowcase } from '@/components/NewFeaturesShowcase';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -89,6 +88,8 @@ export default function ProfilePage() {
   const [stats, setStats] = useState({ total: 0, hits: 0, errors: 0, byApostila: {} as Record<string, { hits: number; errors: number; title: string }> });
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [loadingStats, setLoadingStats] = useState(true);
+  const [savedName, setSavedName] = useState('');
+  const [tab, setTab] = useState<'conta' | 'preferencias' | 'privacidade' | 'progresso'>('conta');
 
   useEffect(() => {
     if (!user) return;
@@ -99,7 +100,7 @@ export default function ProfilePage() {
   const loadProfile = async () => {
     try {
       const { data } = await supabase.from('profiles').select('*').eq('user_id', user!.id).maybeSingle();
-      if (data) { setFullName(data.full_name || ''); setAvatarUrl(data.avatar_url || ''); }
+      if (data) { setFullName(data.full_name || ''); setSavedName(data.full_name || ''); setAvatarUrl(data.avatar_url || ''); }
     } finally {
       setLoadingProfile(false);
     }
@@ -169,7 +170,7 @@ export default function ProfilePage() {
     setSaving(true);
     localStorage.setItem('weeklyExerciseGoal', String(weeklyGoal));
     const { error } = await supabase.from('profiles').update({ full_name: fullName }).eq('user_id', user.id);
-    if (error) toast.error('Erro ao salvar'); else toast.success('Perfil atualizado!');
+    if (error) toast.error('Erro ao salvar'); else { setSavedName(fullName); toast.success('Perfil atualizado!'); }
     setSaving(false);
   };
 
@@ -186,6 +187,13 @@ export default function ProfilePage() {
         <button onClick={() => navigate('/dashboard')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground smooth-all mb-4">
           <ArrowLeft className="h-4 w-4" /> Voltar
         </button>
+        <div className="mb-6 flex flex-wrap gap-1.5" role="tablist" aria-label="Seções do perfil">
+          {([['conta', 'Conta'], ['preferencias', 'Preferências'], ['privacidade', 'Privacidade'], ['progresso', 'Progresso']] as const).map(([key, label]) => (
+            <Button key={key} role="tab" aria-selected={tab === key} size="sm" variant={tab === key ? 'default' : 'outline'} onClick={() => setTab(key)}>
+              {label}
+            </Button>
+          ))}
+        </div>
 
         {(() => {
           const trimmed = (fullName || '').trim();
@@ -207,11 +215,9 @@ export default function ProfilePage() {
                     size="sm"
                     className="mt-3 gradient-primary text-primary-foreground gap-1.5"
                     onClick={() => {
+                      setTab('conta');
                       const el = document.getElementById('profile-fullname-input') as HTMLInputElement | null;
-                      if (el) {
-                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        setTimeout(() => { el.focus(); el.select(); }, 350);
-                      }
+                      setTimeout(() => { const input = document.getElementById('profile-fullname-input') as HTMLInputElement | null; if (input) { input.scrollIntoView({ behavior: 'smooth', block: 'center' }); input.focus(); input.select(); } }, 100);
                     }}
                   >
                     <PencilLine className="h-3.5 w-3.5" /> Editar nome agora
@@ -222,6 +228,7 @@ export default function ProfilePage() {
           );
         })()}
 
+        {tab === 'conta' && (<>
         <Card className="p-6 bg-card border border-border/50 mb-6 animate-content-show">
           <div className="flex flex-col sm:flex-row items-center gap-5">
             <div className="relative group">
@@ -242,10 +249,11 @@ export default function ProfilePage() {
               </div>
               <div>
                 <Label htmlFor="profile-email-input" className="text-xs text-muted-foreground">E-mail</Label>
-                <Input id="profile-email-input" value={user?.email || ''} disabled className="mt-1 opacity-60" />
+                <Input id="profile-email-input" value={user?.email || ''} disabled className="mt-1 opacity-60" aria-describedby="profile-email-help" />
+                <p id="profile-email-help" className="mt-1 text-[11px] text-muted-foreground">O e-mail é o login da conta e não pode ser alterado aqui.</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button onClick={handleSave} disabled={saving} size="sm" className="gradient-primary text-primary-foreground">
+                <Button onClick={handleSave} disabled={saving || fullName === savedName} size="sm" className="gradient-primary text-primary-foreground">
                   <Save className="h-3.5 w-3.5 mr-1.5" /> {saving ? 'Salvando...' : 'Salvar'}
                 </Button>
                 <TestimonialDialog />
@@ -283,6 +291,8 @@ export default function ProfilePage() {
           </div>
         </Card>
 
+                </>)}
+        {tab === 'privacidade' && (<>
         <Card className="p-5 bg-card border border-border/50 mb-6 animate-content-show delay-1">
           <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" /> Privacidade e LGPD
@@ -335,6 +345,8 @@ export default function ProfilePage() {
           </div>
         </Card>
 
+                </>)}
+        {tab === 'preferencias' && (<>
         <Card className="p-5 bg-card border border-border/50 mb-6 animate-content-show delay-1">
           <h3 className="text-sm font-semibold mb-5 flex items-center gap-2">
             <Settings className="h-4 w-4 text-primary" /> Configurações de Estudo
@@ -348,6 +360,8 @@ export default function ProfilePage() {
           </div>
         </Card>
 
+                </>)}
+        {tab === 'progresso' && (<>
         <div className="grid grid-cols-2 gap-3 mb-6 animate-content-show delay-1">
           <Card className="p-4 bg-card border border-border/50 text-center"><Rocket className="h-5 w-5 mx-auto mb-1 text-primary" /><p className="text-xl font-bold">{gamification.loading ? '…' : gamification.xp.xp_points}</p><p className="text-[10px] text-muted-foreground">{gamification.loading ? 'Carregando…' : `XP - Nível ${gamification.xp.level}`}</p></Card>
           <Card className="p-4 bg-card border border-border/50 text-center"><Flame className={`h-5 w-5 mx-auto mb-1 ${gamification.streak.current_streak > 0 ? 'text-orange-500' : 'text-muted-foreground'}`} /><p className="text-xl font-bold">{gamification.loading ? '…' : gamification.streak.current_streak}</p><p className="text-[10px] text-muted-foreground">{gamification.loading ? 'Carregando…' : `Streak - Recorde: ${gamification.streak.longest_streak}`}</p></Card>
@@ -391,6 +405,8 @@ export default function ProfilePage() {
 
         <div className="mb-6 animate-content-show delay-3"><EvolutionChart /></div>
 
+                </>)}
+        {tab === 'privacidade' && (
         <Card className="p-5 border-destructive/20 bg-destructive/5 mb-6 animate-content-show delay-3">
           <h3 className="text-sm font-semibold text-destructive mb-2 flex items-center gap-2">
             <AlertCircle className="h-4 w-4" /> Zona de Perigo
@@ -431,6 +447,8 @@ export default function ProfilePage() {
           </Button>
         </Card>
 
+                )}
+        {tab === 'progresso' && (<>
         {Object.keys(stats.byApostila).length > 0 && (
           <Card className="p-5 bg-card border border-border/50 animate-content-show delay-3">
             <h3 className="text-sm font-semibold mb-4 flex items-center gap-2"><Flame className="h-4 w-4 text-primary" /> Desempenho por Apostila</h3>
@@ -450,7 +468,7 @@ export default function ProfilePage() {
           </Card>
         )}
 
-        <div className="mt-12 pt-8 border-t border-border/50"><NewFeaturesShowcase /></div>
+        </>)}
       </main>
     </div>
   );

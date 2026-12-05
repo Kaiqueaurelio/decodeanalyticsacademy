@@ -110,8 +110,8 @@ export default function ExerciciosIndexPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-20 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
+          <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground" role="status" aria-busy="true">
+            <Loader2 className="h-5 w-5 animate-spin" /> Carregando exercícios…
           </div>
         ) : grouped.length === 0 ? (
           <Card className="p-10 text-center text-muted-foreground">

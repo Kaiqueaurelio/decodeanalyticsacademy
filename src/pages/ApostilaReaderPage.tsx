@@ -414,12 +414,11 @@ export default function ApostilaReaderPage() {
       
       // Retomar de onde parou: primeira in_progress ou primeira sem progresso
       const requestedLesson = searchParams.get("lesson");
-      const firstCompletePage = flat.find((lesson) => lesson.id.startsWith('page:'));
+      // Sem pedido explícito nem progresso: abrir no início (primeira lição
+      // estruturada; páginas de "Conteúdo adicional" ficam no fim da árvore).
       const resume =
         flat.find((l) => l.id === requestedLesson) ||
         flat.find((l) => l.progress_status === "in_progress") ||
-        firstCompletePage ||
-        flat.find((l) => !l.progress_status) ||
         flat[0];
       if (resume) {
         setSelectedLessonId(resume.id);
@@ -770,8 +769,9 @@ export default function ApostilaReaderPage() {
 
   if (loadingTree) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background" role="status" aria-busy="true">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Carregando apostila…</p>
       </div>
     );
   }
@@ -1101,8 +1101,9 @@ export default function ApostilaReaderPage() {
               focusMode ? "max-w-3xl py-16 md:py-24" : "max-w-[68ch]"
             )}>
               {lessonLoading ? (
-                <div className="flex items-center justify-center py-16">
+                <div className="flex flex-col items-center justify-center gap-3 py-16" role="status" aria-busy="true">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground">Carregando capítulo{currentLesson?.title ? `: ${currentLesson.title}` : '…'}</p>
                 </div>
               ) : (
                 <>
@@ -1389,7 +1390,7 @@ function ModuleBlock({
         <ChevronRight
           className={cn("h-3 w-3 transition-transform", open && "rotate-90")}
         />
-        <span className="line-clamp-1">{mod.title}</span>
+        <span className="line-clamp-1" title={mod.title}>{mod.title}</span>
       </button>
       {open && (
         <div className="ml-2 border-l border-border/50 pl-2">
@@ -1428,7 +1429,7 @@ function ChapterBlock({
         className="flex w-full items-center gap-1 px-1.5 py-1 text-left text-[13px] font-medium text-foreground/85 hover:text-foreground"
       >
         <ChevronRight className={cn("h-3 w-3 transition-transform", open && "rotate-90")} />
-        <span className="line-clamp-1">{chapter.title}</span>
+        <span className="line-clamp-1" title={chapter.title}>{chapter.title}</span>
       </button>
       {open && (
         <div className="ml-4 border-l border-border/40 pl-2">
@@ -1448,7 +1449,7 @@ function ChapterBlock({
               ) : (
                 <Circle className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />
               )}
-              <span className="line-clamp-2 flex-1">{l.title}</span>
+              <span className="line-clamp-2 flex-1" title={l.title}>{l.title}</span>
               {l.bookmarked && (
                 <BookmarkCheck className="h-3 w-3 shrink-0 text-primary" />
               )}

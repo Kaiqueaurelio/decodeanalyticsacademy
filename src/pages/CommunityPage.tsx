@@ -334,7 +334,7 @@ export default function CommunityPage() {
             )}
             {/* New post */}
             {user && activeChannel && (
-              <Card className="p-3 mb-4 border-primary/30 bg-primary/5">
+              <Card id="community-composer" className="p-3 mb-4 border-primary/30 bg-primary/5">
                 <p className="text-[10px] font-mono-label uppercase text-primary mb-2 tracking-wider flex items-center gap-1.5">
                   <PenLine className="h-3 w-3" strokeWidth={1.75} />
                   Escreva sua mensagem
@@ -372,8 +372,20 @@ export default function CommunityPage() {
               <Card className="p-10 text-center">
                 <MessageCircle className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
                 <p className="text-sm text-muted-foreground">
-                  Nenhuma publicação ainda. Seja o primeiro a postar!
+                  Nenhuma publicação ainda neste canal.
                 </p>
+                {user && activeChannel && (
+                  <Button
+                    size="sm"
+                    className="mt-4 gap-1.5"
+                    onClick={() => {
+                      document.getElementById('community-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      document.querySelector<HTMLTextAreaElement>('#community-composer textarea')?.focus();
+                    }}
+                  >
+                    <PenLine className="h-3.5 w-3.5" /> Novo post
+                  </Button>
+                )}
               </Card>
             ) : (
               <div className="space-y-3">

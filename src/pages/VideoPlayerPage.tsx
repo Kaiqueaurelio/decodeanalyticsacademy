@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { sameSubject } from '@/lib/subject-semester-map';
 import type { Tables } from '@/integrations/supabase/types';
-import { isYouTubeUrl } from '@/lib/video-lessons';
+import { isAudioFile, isYouTubeUrl } from '@/lib/video-lessons';
 
 type Material = Tables<'materials'>;
 
@@ -99,8 +99,10 @@ export default function VideoPlayerPage() {
       if (signed?.signedUrl) setVideoUrl(signed.signedUrl);
       else if (mat.file_url) setVideoUrl(mat.file_url);
       else setError(signedError ? 'Não foi possível gerar o link do vídeo. Tente novamente em instantes.' : 'Este vídeo ainda não tem arquivo disponível.');
+    } else if (mat.file_url && !isAudioFile(mat.file_path)) {
+      setVideoUrl(mat.file_url);
     } else {
-      setVideoUrl(mat.file_url || '');
+      setError('Esta aula ainda não tem um vídeo disponível para assistir.');
     }
 
     // Generate mock transcript from description if available
@@ -123,7 +125,7 @@ export default function VideoPlayerPage() {
         .eq('category_id', mat.category_id)
         .not('file_path', 'is', null)
         .order('created_at', { ascending: true });
-      setPlaylist(queue || []);
+      setPlaylist((queue || []).filter((item) => !isAudioFile(item.file_path)));
       const { data: cat } = await supabase.from('categories').select('name').eq('id', mat.category_id).single();
       if (cat) {
         setPlaylistName(cat.name);
@@ -274,10 +276,10 @@ export default function VideoPlayerPage() {
         <div id="video-container" className="rounded-xl overflow-hidden bg-black mb-4 animate-content-show delay-1">
           <div className="relative">
             {error ? (
-              <div className="w-full aspect-video flex flex-col items-center justify-center bg-muted/10 text-muted-foreground gap-3">
+              <div role="alert" className="w-full aspect-video flex flex-col items-center justify-center bg-black text-white gap-3 px-4">
                 <AlertCircle className="h-8 w-8 opacity-50" />
                 <p className="text-sm font-medium">Não foi possível carregar o vídeo</p>
-                <p className="max-w-md px-4 text-center text-xs">{error}</p>
+                <p className="max-w-md px-4 text-center text-sm text-white/80">{error}</p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <Button size="sm" onClick={retryLoad}>
                     Tentar novamente
@@ -438,8 +440,8 @@ export default function VideoPlayerPage() {
         {showTranscript && transcript.length === 0 && (
           <Card className="mb-4 p-6 text-center animate-content-show delay-2">
             <Subtitles className="h-8 w-8 mx-auto mb-2 text-muted-foreground/30" />
-            <p className="text-sm text-muted-foreground">Legenda não disponível para este vídeo</p>
-            <p className="text-[10px] text-muted-foreground/70 mt-1">O admin pode adicionar legendas na descrição do material</p>
+            <p className="text-sm text-muted-foreground">Legenda não disponível para esta aula</p>
+            <p className="text-[10px] text-muted-foreground/70 mt-1">A legenda desta aula ainda não foi publicada</p>
           </Card>
         )}
 

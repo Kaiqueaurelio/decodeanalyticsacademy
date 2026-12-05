@@ -28,6 +28,11 @@ export function youtubeVideoId(url: string | null | undefined): string | null {
   return null;
 }
 
+/** Arquivos de áudio não são aulas em vídeo. */
+export function isAudioFile(path: string | null | undefined): boolean {
+  return !!path && /\.(mp3|m4a|aac|ogg|wav)(\?|$)/i.test(path);
+}
+
 export function isYouTubeUrl(url: string | null | undefined): boolean {
   return youtubeVideoId(url) !== null;
 }
