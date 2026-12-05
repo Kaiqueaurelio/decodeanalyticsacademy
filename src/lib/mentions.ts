@@ -45,5 +45,5 @@ export async function notifyMentions(opts: {
     context_id: opts.contextId,
     snippet,
   }));
-  await supabase.from('mention_notifications' as any).insert(rows as any);
+  await supabase.from('mention_notifications').insert(rows);
 }

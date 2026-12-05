@@ -47,7 +47,7 @@ export async function extractTextFromFile(
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
       const pageText = content.items
-        .map((it: any) => ('str' in it ? it.str : ''))
+        .map((it) => ('str' in it ? it.str : ''))
         .join(' ');
       full += pageText + '\n\n';
     }

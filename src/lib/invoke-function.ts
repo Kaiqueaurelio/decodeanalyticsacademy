@@ -68,7 +68,7 @@ export async function invokeFunction<T = unknown>(
       res.headers.get("cf-ray");
 
     const text = await res.text();
-    let parsed: any = null;
+    let parsed: { error?: string; message?: string } | null = null;
     try {
       parsed = text ? JSON.parse(text) : null;
     } catch {
@@ -100,12 +100,12 @@ export async function invokeFunction<T = unknown>(
     }
 
     return { data: (parsed ?? (text as unknown)) as T, error: null };
-  } catch (e: any) {
+  } catch (e) {
     const err: InvokeError = {
       endpoint: `/functions/v1/${name}`,
       status: null,
       requestId: null,
-      message: e?.message || "Erro de rede",
+      message: e instanceof Error ? e.message : "Erro de rede",
       bodyText: null,
     };
     if (showToast) {

@@ -131,7 +131,7 @@ export function installRuntimeLogger() {
 
   // Wrap console.error para capturar erros logados pelo React/libs
   const originalError = console.error.bind(console);
-  console.error = (...args: any[]) => {
+  console.error = (...args: unknown[]) => {
     try {
       const msg = args
         .map((a) => (a instanceof Error ? a.message : typeof a === 'string' ? a : ''))

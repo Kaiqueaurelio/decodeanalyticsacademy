@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // has_role é a fonte de verdade no banco e não depende da política de
         // leitura da tabela user_roles. Mantemos a consulta direta como
         // compatibilidade, mas não deixamos uma falha dela rebaixar um admin.
-        supabase.rpc('has_role', { _user_id: userId, _role: 'admin' } as any),
+        supabase.rpc('has_role', { _user_id: userId, _role: 'admin' }),
         supabase.from('profiles').select('is_blocked, email').eq('user_id', userId).maybeSingle(),
         ]),
         new Promise<never>((_, reject) => {

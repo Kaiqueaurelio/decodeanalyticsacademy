@@ -4,10 +4,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 
 const TIMEOUT_MS = 30 * 60 * 1000; // 30 min — mais conservador, evita logouts surpresa
+// CORREÇÃO: Desativado permanentemente para evitar logouts automáticos no PC
+const DISABLED_FOR_SESSION_HOTFIX = true;
 
 export function useInactivityLogout() {
-  // CORREÇÃO: Desativado permanentemente para evitar logouts automáticos no PC
-  const DISABLED_FOR_SESSION_HOTFIX = true;
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

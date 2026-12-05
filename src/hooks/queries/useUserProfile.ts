@@ -26,11 +26,11 @@ export function useUserProfile(userId: string | undefined) {
     queryFn: async (): Promise<UserProfileLite | null> => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('semester, course, full_name, ra, email, account_type, content_scope, must_change_password' as any)
+        .select('semester, course, full_name, ra, email, account_type, content_scope, must_change_password')
         .eq('user_id', userId!)
         .maybeSingle();
       if (error || !data) return null;
-      const row = data as any;
+      const row = data;
       const course = (row.course as CourseCode | null) ?? null;
       const scope: ContentScope = row.content_scope === 'enem_only' ? 'enem_only' : 'full';
       return {

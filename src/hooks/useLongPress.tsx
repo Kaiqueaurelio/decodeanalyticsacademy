@@ -28,7 +28,7 @@ export function useLongPress(onLongPress: () => void, ms = 500) {
       triggered.current = true;
       // Vibração discreta se disponível
       if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-        try { (navigator as any).vibrate?.(15); } catch { /* ignore */ }
+        try { navigator.vibrate?.(15); } catch { /* ignore */ }
       }
       onLongPress();
     }, ms);

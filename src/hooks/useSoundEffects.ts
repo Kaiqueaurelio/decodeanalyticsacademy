@@ -9,7 +9,9 @@ export function useSoundEffects() {
     // Implementação básica de áudio via Audio API
     // Em um ambiente real, carregaríamos arquivos .mp3/wav otimizados
     try {
-      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioCtx = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const audioCtx = new AudioCtx();
       const oscillator = audioCtx.createOscillator();
       const gainNode = audioCtx.createGain();
 

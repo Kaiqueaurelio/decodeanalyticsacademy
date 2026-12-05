@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export async function logSecurityEvent(eventType: string, resourceId?: string, metadata: any = {}) {
+export async function logSecurityEvent(eventType: string, resourceId?: string, metadata: Record<string, unknown> = {}) {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;

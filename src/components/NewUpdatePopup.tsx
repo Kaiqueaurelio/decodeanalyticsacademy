@@ -18,7 +18,7 @@ export function NewUpdatePopup() {
       const t = setTimeout(() => setOpen(true), 2500);
       return () => clearTimeout(t);
     }
-  }, [latestVersion.version]);
+  }, [latestVersion.version, latestVersion.major]);
 
   const handleClose = () => {
     localStorage.setItem('decode:last-seen-version', latestVersion.version);
@@ -34,7 +34,7 @@ export function NewUpdatePopup() {
       return min + (values[0] / 0x100000000) * (max - min);
     };
 
-    const interval: any = setInterval(function() {
+    const interval: ReturnType<typeof setInterval> = setInterval(function() {
       const timeLeft = animationEnd - Date.now();
 
       if (timeLeft <= 0) {
