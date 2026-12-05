@@ -110,7 +110,7 @@ export function TaskManager() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              <Tabs value={filter} onValueChange={(v: any) => setFilter(v)} className="ml-4">
+              <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)} className="ml-4">
                 <TabsList className="bg-muted/50 rounded-xl p-1 h-10">
                   <TabsTrigger value="all" className="rounded-lg text-xs font-bold data-[state=active]:bg-card data-[state=active]:shadow-sm">Todas</TabsTrigger>
                   <TabsTrigger value="pending" className="rounded-lg text-xs font-bold data-[state=active]:bg-card data-[state=active]:shadow-sm">Pendentes</TabsTrigger>

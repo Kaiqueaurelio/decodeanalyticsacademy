@@ -139,7 +139,7 @@ export default function PerformancePage() {
 
     setPerApostila(rows);
     setStats({ hits, errors, total: hits + errors, lastWeekHits });
-    if (streak) setStreakData(streak as any);
+    if (streak) setStreakData(streak);
     setLoading(false);
   };
 

@@ -69,7 +69,7 @@ export default function DashboardPage() {
     queryKey: ['student-access', user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data } = await (supabase.from as any)('student_access').select('semesters, subjects').eq('user_id', user!.id).maybeSingle();
+      const { data } = await supabase.from('student_access').select('semesters, subjects').eq('user_id', user!.id).maybeSingle();
       return (data as { semesters: number[]; subjects: string[] } | null) ?? null;
     },
     staleTime: 60_000,

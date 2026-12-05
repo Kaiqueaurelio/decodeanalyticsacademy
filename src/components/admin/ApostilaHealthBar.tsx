@@ -1,3 +1,4 @@
+import type React from 'react';
 /**
  * ApostilaHealthBar — barra fina no topo do Workbench mostrando o estado
  * editorial da apostila em 1 olhada: seções, palavras, exercícios, materiais,
@@ -20,7 +21,7 @@ interface Props {
   onFocusMaterials?: () => void;
 }
 
-function Chip({ ok, icon: Icon, label, onClick }: { ok: boolean; icon: any; label: string; onClick?: () => void }) {
+function Chip({ ok, icon: Icon, label, onClick }: { ok: boolean; icon: React.ComponentType<{ className?: string }>; label: string; onClick?: () => void }) {
   return (
     <button
       type="button"

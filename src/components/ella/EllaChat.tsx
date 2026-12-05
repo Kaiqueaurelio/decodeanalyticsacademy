@@ -208,9 +208,10 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
 
   // Listener para prompt externo (ex.: botão de resolver pendências)
   useEffect(() => {
-    const handleExternalPrompt = (e: any) => {
-      if (e.detail) {
-        send(e.detail);
+    const handleExternalPrompt = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (detail) {
+        send(detail);
       }
     };
     window.addEventListener('ella:prompt', handleExternalPrompt);

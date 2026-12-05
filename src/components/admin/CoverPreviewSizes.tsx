@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -77,7 +77,7 @@ export function CoverPreviewSizes({ samples, theme }: { samples: CoverSubject[];
                   />
                 )}
               </div>
-              <figcaption className="w-[--w] space-y-0.5" style={{ ['--w' as any]: `${size.width}px` }}>
+              <figcaption className="w-[--w] space-y-0.5" style={{ ['--w' as string]: `${size.width}px` } as React.CSSProperties}>
                 <p className="text-xs font-medium">{size.label}</p>
                 <p className="text-[11px] text-muted-foreground">
                   {size.note} · {Math.round(size.width)}×{height}px

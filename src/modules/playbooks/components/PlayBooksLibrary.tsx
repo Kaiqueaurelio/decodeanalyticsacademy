@@ -75,17 +75,17 @@ export function PlayBooksLibrary({ onOpen, onUploadClick }: Props) {
     <div className="space-y-5 sm:space-y-6">
       {/* Tabs — scrolláveis em mobile, com botão Enviar à direita em telas ≥sm */}
       <div className="flex items-center gap-1 border-b border-border/60 -mx-1 px-1 overflow-x-auto scrollbar-hide">
-        {[
+        {([
           { id: 'home', label: 'Início', icon: BookOpen },
           { id: 'library', label: 'Biblioteca', icon: Star },
           { id: 'audiobooks', label: 'Audiolivros', icon: Headphones },
-        ].map((t) => {
+        ] as const).map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
           return (
             <button
               key={t.id}
-              onClick={() => setTab(t.id as any)}
+              onClick={() => setTab(t.id)}
               className={`flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-[13px] sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 active ? 'text-primary border-primary' : 'text-muted-foreground border-transparent hover:text-foreground'
               }`}

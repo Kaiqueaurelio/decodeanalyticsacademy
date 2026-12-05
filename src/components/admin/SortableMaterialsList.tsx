@@ -56,7 +56,7 @@ export function SortableMaterialsList({ items, onReorder, onRemove }: Props) {
       });
 
       if (!res.ok) throw new Error(await res.text());
-    } catch (err: any) {
+    } catch (err) {
       console.error('[SortableMaterialsList] update error:', err);
       toast.error('Não foi possível salvar a nova ordem');
     }

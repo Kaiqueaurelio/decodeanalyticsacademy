@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,7 @@ interface Announcement {
   created_at: string;
 }
 
-const CATEGORY_CONFIG: Record<string, { label: string; icon: any; color: string; accent: string }> = {
+const CATEGORY_CONFIG: Record<string, { label: string; icon: React.ComponentType<{ className?: string }>; color: string; accent: string }> = {
   geral: { label: 'Geral', icon: Megaphone, color: 'bg-primary/10 text-primary', accent: 'from-primary/20 to-primary/5' },
   cursos: { label: 'Cursos', icon: GraduationCap, color: 'bg-[hsl(var(--success))]/10 text-[hsl(var(--success))]', accent: 'from-[hsl(var(--success))]/20 to-[hsl(var(--success))]/5' },
   provas: { label: 'Provas', icon: Calendar, color: 'bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]', accent: 'from-[hsl(var(--warning))]/20 to-[hsl(var(--warning))]/5' },

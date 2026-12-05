@@ -79,7 +79,7 @@ export function QuickAddSectionDialog({
 
           <div className="grid gap-2 pt-2">
             <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Tipo de Conteúdo</Label>
-            <RadioGroup value={type} onValueChange={(v: any) => setType(v)} className="grid grid-cols-1 gap-2">
+            <RadioGroup value={type} onValueChange={(v) => setType(v as typeof type)} className="grid grid-cols-1 gap-2">
               <div 
                 className="flex items-center space-x-3 rounded-lg border border-border p-3 hover:bg-accent/50 transition-colors cursor-pointer group"
                 onClick={() => setType('section')}

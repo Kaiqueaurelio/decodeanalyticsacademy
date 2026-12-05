@@ -49,9 +49,9 @@ export function ApostilaExportDialog({ apostila, open, onOpenChange }: Props) {
       }
       toast.success(`${kind.toUpperCase()} gerado com sucesso`, { id: tId });
       onOpenChange(false);
-    } catch (e: any) {
+    } catch (e) {
       console.error('Export error', { kind, error: e });
-      toast.error(e?.message || `Falha ao gerar ${kind.toUpperCase()}`, { id: tId });
+      toast.error((e instanceof Error ? e.message : undefined) || `Falha ao gerar ${kind.toUpperCase()}`, { id: tId });
     } finally {
       setBusy(null);
     }

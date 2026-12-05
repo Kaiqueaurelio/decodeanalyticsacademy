@@ -188,9 +188,9 @@ export default function AdminBibliotecaPage() {
       setTitle(''); setAuthor(''); setDescription(''); setCoverFile(null); setBookFile(null);
       void load();
       window.setTimeout(() => { setPhase('idle'); setStatusMsg(''); setCoverPct(0); setBookPct(0); }, 2500);
-    } catch (e: any) {
+    } catch (e) {
       setPhase('error');
-      const msg = e?.message || 'Erro ao enviar';
+      const msg = (e instanceof Error ? e.message : undefined) || 'Erro ao enviar';
       setErrorMsg(msg);
       setStatusMsg('');
       toast.error(msg);

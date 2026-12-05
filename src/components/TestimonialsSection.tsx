@@ -321,13 +321,13 @@ export function TestimonialsSection() {
     (async () => {
       try {
         const { data } = await supabase
-          .from('testimonials' as any)
+          .from('testimonials')
           .select('*')
           .eq('approved', true)
           .order('created_at', { ascending: false })
           .limit(9);
 
-        const list = (data as any[]) || [];
+        const list = data || [];
         if (list.length) {
           const userIds = [...new Set(list.map((t) => t.user_id))];
           const { data: profiles } = await supabase

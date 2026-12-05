@@ -33,13 +33,13 @@ export function TestimonialDialog() {
     if (content.length > 500) { toast.error('Máximo de 500 caracteres'); return; }
 
     setSubmitting(true);
-    const { error } = await supabase.from('testimonials' as any).insert({
+    const { error } = await supabase.from('testimonials').insert({
       user_id: user.id,
       content: content.trim(),
       rating,
       course,
       semester: parseInt(semester, 10),
-    } as any);
+    });
     setSubmitting(false);
 
     if (error) { toast.error('Erro ao enviar depoimento'); return; }

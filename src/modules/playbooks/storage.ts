@@ -73,7 +73,7 @@ export const pbCache = {
 export type SyncOp = {
   id: string;
   kind: 'progress' | 'highlight-add' | 'highlight-del' | 'note-add' | 'note-del' | 'bookmark-add' | 'bookmark-del';
-  payload: any;
+  payload: Record<string, unknown> & { userId?: string; bookId?: string; fileType?: string; patch?: Record<string, unknown> };
   ts: number;
 };
 export const syncQueue = {

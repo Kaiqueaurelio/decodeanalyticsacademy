@@ -45,14 +45,14 @@ export function ForcePasswordChangeGate() {
       if (authErr) throw authErr;
       const { error: profErr } = await supabase
         .from('profiles')
-        .update({ must_change_password: false } as any)
+        .update({ must_change_password: false })
         .eq('user_id', user.id);
       if (profErr) throw profErr;
       toast.success('Senha atualizada com sucesso.');
       setPw1(''); setPw2('');
       await qc.invalidateQueries({ queryKey: ['profile', 'lite', user.id] });
-    } catch (e: any) {
-      toast.error(e?.message || 'Não foi possível atualizar a senha.');
+    } catch (e) {
+      toast.error((e instanceof Error ? e.message : undefined) || 'Não foi possível atualizar a senha.');
     } finally {
       setSaving(false);
     }

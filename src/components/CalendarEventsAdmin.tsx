@@ -76,8 +76,8 @@ export function CalendarEventsAdmin() {
         setTextOpen(false);
         setRawText('');
       }
-    } catch (e: any) {
-      toast.error(e.message ?? 'Falha ao extrair eventos');
+    } catch (e) {
+      toast.error((e instanceof Error ? e.message : undefined) ?? 'Falha ao extrair eventos');
     } finally {
       setExtracting(false);
     }
@@ -126,8 +126,8 @@ export function CalendarEventsAdmin() {
         toast.success(`${extracted.length} evento(s) detectado(s) — revise abaixo`);
         setDrafts(extracted);
       }
-    } catch (e: any) {
-      toast.error(e.message ?? 'Falha ao extrair eventos');
+    } catch (e) {
+      toast.error((e instanceof Error ? e.message : undefined) ?? 'Falha ao extrair eventos');
     } finally {
       setExtracting(false);
     }

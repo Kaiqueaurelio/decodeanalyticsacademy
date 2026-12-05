@@ -53,7 +53,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const handleEnded = () => skipNext();
     const handlePlay = () => setIsPlaying(true);
     const handlePause = () => setIsPlaying(false);
-    const handleError = (e: any) => {
+    const handleError = (e: Event) => {
       console.error("Audio error:", e);
       setIsPlaying(false);
     };

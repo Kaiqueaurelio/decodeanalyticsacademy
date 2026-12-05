@@ -108,9 +108,9 @@ export function ApostilaVersionHistory({ apostilaId, onRestore }: ApostilaVersio
         description: `Versão de ${format(new Date(version.created_at), 'dd/MM/yyyy às HH:mm', { locale: ptBR })}.`,
         icon: <RotateCcw className="h-4 w-4" />,
       });
-    } catch (error: any) {
+    } catch (error) {
       console.error('Version restore error', error);
-      toast.error(error?.message || 'Não foi possível restaurar esta versão.');
+      toast.error((error instanceof Error ? error.message : undefined) || 'Não foi possível restaurar esta versão.');
     } finally {
       setRestoringId(null);
     }

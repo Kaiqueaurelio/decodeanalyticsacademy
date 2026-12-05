@@ -103,7 +103,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
   const [isReviewer, setIsReviewer] = useState(false);
   useEffect(() => {
     if (!user) return;
-    (supabase.rpc as any)('is_reviewer', { _user_id: user.id }).then(({ data }: any) => setIsReviewer(data === true));
+    supabase.rpc('is_reviewer', { _user_id: user.id }).then(({ data }) => setIsReviewer(data === true));
   }, [user]);
   const { data: profile, isLoading: loadingProfile } = useUserProfile(user?.id);
   const [search, setSearch] = useState('');

@@ -1,4 +1,4 @@
-import { useState, type ReactElement, cloneElement } from "react";
+import React, { useState, type ReactElement, cloneElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { BookOpen, PenLine, Share2, Copy, Eye, CheckCircle2, CircleDashed } from "lucide-react";
 import { toast } from "sonner";
@@ -18,7 +18,7 @@ interface ApostilaCardActionsProps {
    * Filho deve ser um único elemento clicável (button/div). Recebe handlers de
    * long-press e tem o onClick interceptado para cancelar quando for long-press.
    */
-  children: ReactElement<any>;
+  children: ReactElement<{ onClick?: (e: React.MouseEvent) => void; onTouchStart?: React.TouchEventHandler; onTouchMove?: React.TouchEventHandler; onTouchEnd?: React.TouchEventHandler; onTouchCancel?: React.TouchEventHandler; onContextMenu?: React.MouseEventHandler }>;
 }
 
 /**

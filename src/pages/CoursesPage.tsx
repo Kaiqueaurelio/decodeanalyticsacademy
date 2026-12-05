@@ -34,13 +34,13 @@ export default function CoursesPage() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await (supabase as any)
+      const { data } = await supabase
         .from('free_courses')
         .select('id,title,provider,area,description,workload,validity_note,link_url,status,featured,tags,icon_key')
         .eq('is_active', true)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: false });
-      setRows((data as Course[]) || []);
+      setRows((data as unknown as Course[]) || []);
       setLoading(false);
     })();
   }, []);

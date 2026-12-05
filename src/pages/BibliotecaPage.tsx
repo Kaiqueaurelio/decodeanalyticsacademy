@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { AppHeader } from '@/components/AppHeader';
@@ -11,6 +12,7 @@ import {
   Presentation, FileType, Link2, Library, Search, ExternalLink, Download,
   Eye, Share2, Copy, Star,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { ActionSheet, type ActionItem } from '@/components/ActionSheet';
 import { SwipeableRow, type SwipeAction } from '@/components/SwipeableRow';
 import { useLongPress } from '@/hooks/useLongPress';
@@ -38,7 +40,7 @@ function cleanDisplayTitle(raw: string | null | undefined): string {
 type Material = Tables<'materials'>;
 type Category = Tables<'categories'>;
 
-const TYPE_META: Record<string, { label: string; icon: any; hue: string }> = {
+const TYPE_META: Record<string, { label: string; icon: LucideIcon; hue: string }> = {
   pdf: { label: 'PDF', icon: FileText, hue: '0 84% 60%' },
   video: { label: 'Vídeo', icon: Video, hue: '270 91% 65%' },
   audio: { label: 'Áudio', icon: Music, hue: '142 76% 55%' },

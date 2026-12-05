@@ -59,8 +59,8 @@ export function PlayBooksUpload({ open, onClose, onAdded }: Props) {
       onAdded(book);
       setTitle(''); setAuthor(''); setFile(null);
       onClose();
-    } catch (e: any) {
-      toast.error(e?.message || 'Falha ao salvar');
+    } catch (e) {
+      toast.error((e instanceof Error ? e.message : undefined) || 'Falha ao salvar');
     } finally {
       setBusy(false);
     }
