@@ -19,11 +19,15 @@ primeiro no GitHub, pela `main`, e as hospedagens publicam esse mesmo commit.
 3. Faça o merge do PR (merge commit). **Não faça push direto na `main`.**
 4. A Vercel publica automaticamente o merge commit em produção.
 
-O fluxo via PR é obrigatório porque o projeto na Vercel exige commits
-verificados: commits diretos na `main` geraram deployments `BLOCKED`
-(ex.: `7f5361a`, `dd23a3f`, `092cc71`, `ab0d9c3`, `0f57738`), enquanto os
-merges de PR (`12e2be89`, `d48cc7c`, `8744581`) foram publicados (`READY`).
-Não desative essa proteção; o merge via PR já resolve.
+Histórico: commits diretos na `main` geraram deployments `BLOCKED` na
+Vercel pela exigência de commits verificados (ex.: `7f5361a`, `dd23a3f`,
+`092cc71`, `ab0d9c3`, `0f57738`), enquanto merges de PR foram publicados
+(`READY`). Em 05/12/2026, a opção **Require Verified Commits** foi
+desativada no projeto `decodeanalyticsacademy` na Vercel
+(Settings > Git > Git Commits: de "Inherit from Team (Enabled)" para
+"Disabled" em nível de projeto, confirmado após recarregar), por decisão
+do dono do projeto. Mesmo assim, o fluxo via PR continua sendo o oficial,
+porque garante CI verde e revisão antes de publicar.
 
 ## Como conferir a versão em cada endereço
 
