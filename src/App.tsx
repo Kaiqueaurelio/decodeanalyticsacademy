@@ -65,6 +65,7 @@ const EventsPage = lazy(() => import('@/pages/EventsPage'));
   const TiraDuvidaPage = lazy(() => import('@/pages/TiraDuvidaPage'));
   const AdminBibliotecaPage = lazy(() => import('@/pages/AdminBibliotecaPage'));
   const AdminContentCenterPage = lazy(() => import('@/pages/AdminContentCenterPage'));
+const NotFoundPage = lazy(() => import('@/pages/NotFound'));
 
 
 const queryClient = new QueryClient({
@@ -77,6 +78,37 @@ const queryClient = new QueryClient({
 });
 
 /** Mantém links antigos funcionando sem voltar ao leitor legado, que não reúne
+ * as páginas internas e já apresentou travamentos em produção. */
+/**
+ * Ao trocar de página, volta ao topo. Com hash (#apostilas etc.), rola até a
+ * seção — com algumas tentativas porque a página/seção pode montar via lazy.
+ */
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  const previousPathname = React.useRef(pathname);
+
+  React.useEffect(() => {
+    if (hash) {
+      const id = decodeURIComponent(hash.slice(1));
+      const timers = [0, 120, 350, 700].map((delay) =>
+        window.setTimeout(() => {
+          document.getElementById(id)?.scrollIntoView({ block: 'start' });
+        }, delay),
+      );
+      previousPathname.current = pathname;
+      return () => timers.forEach((timer) => window.clearTimeout(timer));
+    }
+    if (previousPathname.current !== pathname) {
+      window.scrollTo({ top: 0, left: 0 });
+    }
+    previousPathname.current = pathname;
+  }, [pathname, hash]);
+
+  return null;
+}
+
+/**
+ * Mantém links antigos funcionando sem voltar ao leitor legado, que não reúne
  * as páginas internas e já apresentou travamentos em produção. */
 function LegacyApostilaRedirect() {
   const { id } = useParams<{ id: string }>();
@@ -105,6 +137,7 @@ const AppContent = () => {
 
   return (
     <>
+      <ScrollToTop />
       <div className="opacity-100" aria-hidden={false}>
             <AdPopup />
             <AdDraftPreviewOverlay />
@@ -183,7 +216,7 @@ const AppContent = () => {
                 <Route path="/admin/relatorios" element={<Navigate to="/admin?tab=overview" replace />} />
 
                 {/* Fallback */}
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
       </div>

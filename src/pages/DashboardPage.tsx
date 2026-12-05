@@ -471,7 +471,7 @@ export default function DashboardPage() {
                 </div>
               </Reveal>
 
-              <div id="atividades">
+              <div id="atividades" className="scroll-mt-24">
                 <Reveal from="bottom" delay={30}>
                   <ActivitiesToDoSection
                     apostilas={Array.isArray(apostilas) ? apostilas : []}
