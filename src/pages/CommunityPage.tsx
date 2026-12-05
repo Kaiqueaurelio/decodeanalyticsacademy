@@ -94,7 +94,7 @@ export default function CommunityPage() {
           sort_order: 100 + idx
         }));
 
-        const combined = [...list, ...academicChannels];
+        const combined = [...list, ...academicChannels].filter((c, i, arr) => arr.findIndex((x) => x.id === c.id || x.name === c.name) === i);
         setChannels(combined);
         
         const searchParams = new URLSearchParams(window.location.search);
@@ -329,6 +329,11 @@ export default function CommunityPage() {
               </Card>
             )}
 
+            {!activeChannel && (
+              <Card className="p-6 mb-4 text-center text-sm text-muted-foreground">
+                Nenhum canal de comunidade disponível no momento. Volte mais tarde para participar.
+              </Card>
+            )}
             {/* New post */}
             {user && activeChannel && (
               <Card className="p-3 mb-4 border-primary/30 bg-primary/5">
@@ -416,7 +421,7 @@ export default function CommunityPage() {
                                   onSubmitShortcut={() => handleReply(post.id)}
                                 />
                               </div>
-                              <Button size="icon" className="h-9 w-9" onClick={() => handleReply(post.id)}>
+                              <Button size="icon" className="h-9 w-9" aria-label="Enviar resposta" onClick={() => handleReply(post.id)}>
                                 <Send className="h-3 w-3" />
                               </Button>
                             </div>

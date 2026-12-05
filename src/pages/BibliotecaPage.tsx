@@ -19,6 +19,22 @@ import { useMaterialFavorites } from '@/hooks/useMaterialFavorites';
 import { toast } from 'sonner';
 import type { Tables } from '@/integrations/supabase/types';
 
+
+/** Limpa título de arquivo só na exibição (sem alterar o dado salvo). */
+function cleanDisplayTitle(raw: string | null | undefined): string {
+  if (!raw) return 'Sem título';
+  let t = raw;
+  try { t = decodeURIComponent(t); } catch { /* mantém original */ }
+  t = t
+    .replace(/\.[a-z0-9]{2,5}$/i, '')
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ' ')
+    .replace(/%20/gi, ' ')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return t || 'Sem título';
+}
+
 type Material = Tables<'materials'>;
 type Category = Tables<'categories'>;
 
@@ -74,7 +90,11 @@ export default function BibliotecaPage() {
 
   const filtered = useMemo(() => {
     const group = TYPE_GROUPS.find(g => g.key === typeFilter);
+    const seen = new Set<string>();
     return materials.filter(m => {
+      const dedupeKey = `${cleanDisplayTitle(m.title).toLowerCase()}|${m.file_url ?? ''}`;
+      if (seen.has(dedupeKey)) return false;
+      seen.add(dedupeKey);
       if (group && group.types.length > 0 && !group.types.includes(m.type)) return false;
       if (categoryFilter !== 'all' && m.category_id !== categoryFilter) return false;
       if (search.trim()) {
@@ -351,7 +371,7 @@ function MaterialCard({
               />
             )}
           </div>
-          <p className="text-sm font-semibold leading-snug line-clamp-2">{m.title}</p>
+          <p className="text-sm font-semibold leading-snug line-clamp-2">{cleanDisplayTitle(m.title)}</p>
           {m.description && (
             <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2">{m.description}</p>
           )}
@@ -369,7 +389,7 @@ function MaterialCard({
     <ActionSheet
       open={sheetOpen}
       onOpenChange={setSheetOpen}
-      title={m.title}
+      title={cleanDisplayTitle(m.title)}
       description={`${meta.label} • ${categoryName}`}
       actions={actions}
       trigger={

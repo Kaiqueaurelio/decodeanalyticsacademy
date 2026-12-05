@@ -5,6 +5,7 @@ import { X, ExternalLink, Share2, Loader2, AlertCircle, Clock } from 'lucide-rea
 import DOMPurify from 'dompurify';
 import { supabase } from '@/integrations/supabase/client';
 import { showFriendlyError } from '@/lib/error-utils';
+import { decodeHtmlEntities } from '@/lib/content-formatting';
 
 interface NewsItem {
   id: string;
@@ -134,7 +135,7 @@ export function InAppNewsReader({ item, onClose }: Props) {
     }
   };
 
-  const title = data?.title || item.title;
+  const title = decodeHtmlEntities(data?.title || item.title);
   const image = data?.image || item.image;
   const publishedAt = data?.publishedAt || item.publishedAt;
   const readTime = data ? estimateReadTime(data.textLength) : null;
@@ -152,7 +153,7 @@ export function InAppNewsReader({ item, onClose }: Props) {
             <X className="h-5 w-5" />
           </button>
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold text-primary truncate">{item.source}</p>
+            <p className="text-[11px] font-semibold text-primary truncate">{decodeHtmlEntities(item.source)}</p>
             {readTime && (
               <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                 <Clock className="h-3 w-3" /> {readTime} min de leitura
@@ -176,11 +177,11 @@ export function InAppNewsReader({ item, onClose }: Props) {
           {/* Hero */}
           <div className="mb-4 flex flex-wrap gap-2 items-center text-[11px]">
             <span className="rounded-full bg-primary/15 text-primary font-semibold px-2.5 py-1">
-              {item.source}
+              {decodeHtmlEntities(item.source)}
             </span>
             {item.category && item.category !== 'Geral' && (
               <span className="rounded-full bg-muted text-foreground/80 font-semibold px-2.5 py-1">
-                {item.category}
+                {decodeHtmlEntities(item.category)}
               </span>
             )}
             {publishedAt && (
@@ -192,7 +193,7 @@ export function InAppNewsReader({ item, onClose }: Props) {
 
           <h1 className="text-2xl sm:text-3xl font-black leading-tight mb-3">{title}</h1>
           {data?.byline && (
-            <p className="text-xs text-muted-foreground mb-4">Por {data.byline}</p>
+            <p className="text-xs text-muted-foreground mb-4">Por {decodeHtmlEntities(data.byline)}</p>
           )}
 
           {image && (
@@ -218,7 +219,7 @@ export function InAppNewsReader({ item, onClose }: Props) {
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold">Não conseguimos extrair o texto desta matéria.</p>
-                  <p className="text-xs opacity-80 mt-1">{item.summary || 'Você pode abrir no site original para ler a matéria completa.'}</p>
+                  <p className="text-xs opacity-80 mt-1">{decodeHtmlEntities(item.summary) || 'Você pode abrir no site original para ler a matéria completa.'}</p>
                 </div>
               </div>
 
@@ -226,7 +227,7 @@ export function InAppNewsReader({ item, onClose }: Props) {
               {item.summary && (
                 <div className="rounded-xl border border-border bg-card/50 p-4 space-y-2">
                   <p className="text-xs font-semibold text-muted-foreground">RESUMO DA NOTÍCIA</p>
-                  <p className="text-sm leading-relaxed">{item.summary}</p>
+                  <p className="text-sm leading-relaxed">{decodeHtmlEntities(item.summary)}</p>
                 </div>
               )}
 
@@ -256,7 +257,7 @@ export function InAppNewsReader({ item, onClose }: Props) {
 
           {!loading && !error && data && (
             <div className="mt-10 pt-6 border-t border-border flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Fonte: {item.source}</span>
+              <span className="text-muted-foreground">Fonte: {decodeHtmlEntities(item.source)}</span>
               <a
                 href={item.link}
                 target="_blank"
@@ -270,7 +271,7 @@ export function InAppNewsReader({ item, onClose }: Props) {
 
           {!loading && error && (
             <div className="mt-10 pt-6 border-t border-border flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Fonte: {item.source}</span>
+              <span className="text-muted-foreground">Fonte: {decodeHtmlEntities(item.source)}</span>
               <a
                 href={item.link}
                 target="_blank"

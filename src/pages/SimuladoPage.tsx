@@ -184,10 +184,15 @@ export default function SimuladoPage() {
               <Target className="h-8 w-8 text-purple-400" />
             </div>
             <h1 className="text-2xl font-bold mb-2">Simulado da Semana</h1>
-            <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
+            <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
               20 questões variadas de várias disciplinas. Ao final, você recebe um diagnóstico
               de fraquezas por matéria — para saber exatamente o que estudar.
             </p>
+            <ul className="text-left text-sm text-muted-foreground mb-6 max-w-md mx-auto space-y-1.5 list-disc pl-5">
+              <li><strong className="text-foreground">Questões:</strong> 20, de várias disciplinas.</li>
+              <li><strong className="text-foreground">Tempo:</strong> sem cronômetro — responda no seu ritmo.</li>
+              <li><strong className="text-foreground">Regras:</strong> cada resposta é registrada ao escolher a alternativa e não pode ser alterada; o gabarito e a explicação aparecem logo em seguida.</li>
+            </ul>
             <Button onClick={startNew} disabled={generating} size="lg" className="bg-purple-500 hover:bg-purple-600 text-white gap-2">
               {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
               {generating ? 'Montando seu simulado...' : 'Começar agora'}

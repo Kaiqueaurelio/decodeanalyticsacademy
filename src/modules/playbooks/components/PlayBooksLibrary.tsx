@@ -10,6 +10,21 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
+/** Limpa título de arquivo só na exibição (sem alterar o dado salvo). */
+function cleanDisplayTitle(raw: string | null | undefined): string {
+  if (!raw) return 'Sem título';
+  let t = raw;
+  try { t = decodeURIComponent(t); } catch { /* mantém original */ }
+  t = t
+    .replace(/\.[a-z0-9]{2,5}$/i, '')
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ' ')
+    .replace(/%20/gi, ' ')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return t || 'Sem título';
+}
+
 interface Props {
   onOpen: (book: PBBook) => void;
   onUploadClick: () => void;
@@ -199,22 +214,24 @@ function BookCard({ book, progress, isDownloaded, isFavorite, onOpen }: {
   onOpen: () => void;
 }) {
   const pct = progress ? Math.round(progress) : 0;
+  const [coverOk, setCoverOk] = useState(!!book.cover);
+  const displayTitle = cleanDisplayTitle(book.title);
   return (
     <button
       onClick={onOpen}
       className="group flex flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md w-full active:scale-[0.97] transition-transform"
     >
       <div className="relative aspect-[2/3] w-full rounded-md overflow-hidden bg-muted shadow-[0_4px_12px_-2px_rgba(0,0,0,0.18)] group-hover:shadow-[0_10px_24px_-4px_rgba(0,0,0,0.28)] transition-all duration-300 group-hover:-translate-y-1">
-        {book.cover ? (
+        {book.cover && coverOk ? (
           <img
             src={book.cover}
-            alt={book.title}
+            alt={displayTitle}
             className="w-full h-full object-cover"
             loading="lazy"
-            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+            onError={() => setCoverOk(false)}
           />
         ) : (
-          <GeneratedCover title={book.title} author={book.author} />
+          <GeneratedCover title={displayTitle} author={book.author} />
         )}
         <Badge className="absolute top-1.5 right-1.5 text-[9px] uppercase tracking-wide px-1.5 py-0 h-4 font-medium backdrop-blur-sm bg-background/80 text-foreground border-0" variant="secondary">
           {book.format}
@@ -234,7 +251,7 @@ function BookCard({ book, progress, isDownloaded, isFavorite, onOpen }: {
         )}
       </div>
       <div className="mt-2 px-0.5 flex flex-col gap-0.5">
-        <h3 className="font-medium text-[12px] sm:text-[13px] leading-snug line-clamp-2">{book.title}</h3>
+        <h3 className="font-medium text-[12px] sm:text-[13px] leading-snug line-clamp-2">{displayTitle}</h3>
         {book.author && <p className="text-[10px] sm:text-[11px] text-muted-foreground line-clamp-1">{book.author}</p>}
         {pct > 0 && <p className="text-[10px] text-primary font-medium">{pct}% lido</p>}
       </div>

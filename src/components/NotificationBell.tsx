@@ -67,12 +67,6 @@ export function NotificationBell() {
               {badge}
             </span>
           )}
-          {showPushHint && (
-            <span
-              className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-background animate-pulse"
-              title="Ative as notificações push"
-            />
-          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -156,6 +150,7 @@ export function NotificationBell() {
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
+                        aria-label="Excluir notificação"
                         onClick={(e) => {
                           e.stopPropagation();
                           remove(n.id);

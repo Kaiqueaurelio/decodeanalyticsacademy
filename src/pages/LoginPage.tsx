@@ -32,6 +32,7 @@ export default function LoginPage() {
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [isForgotRa, setIsForgotRa] = useState(false);
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [email, setEmail] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);
   const [isReset, setIsReset] = useState(false);
@@ -90,7 +91,7 @@ export default function LoginPage() {
   const [shaking, setShaking] = useState(false);
   const [showLockModal, setShowLockModal] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState(false);
-  const [rememberMe, setRememberMe] = useState(!!savedIdentifier);
+  const [rememberMe, setRememberMe] = useState(false);
   const [awaitingSession, setAwaitingSession] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null);
   const runawayDockRef = useRef<HTMLDivElement>(null);
@@ -100,7 +101,7 @@ export default function LoginPage() {
   const runawaySpringX = useSpring(runawayX, { stiffness: 420, damping: 24, mass: 0.55 });
   const runawaySpringY = useSpring(runawayY, { stiffness: 420, damping: 24, mass: 0.55 });
   const TERMS_VERSION = '4.18.1';
-  const [agreedToTerms, setAgreedToTerms] = useState(() => localStorage.getItem(`decode_terms_accepted_${TERMS_VERSION}`) === 'true');
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
 
   const authSettling = authLoading || !isSessionHydrated || status === 'loading' || status === 'hydrating';
 
@@ -303,6 +304,11 @@ export default function LoginPage() {
       toast.error('Informe sua senha.');
       return;
     }
+    if (isSignUp && password !== confirmPassword) {
+      showTransientError();
+      toast.error('A confirmação de senha não confere.');
+      return;
+    }
 
     const isEmail = looksLikeEmail(id);
     const isSpecial = isSpecialIdentifier(id);
@@ -501,12 +507,12 @@ export default function LoginPage() {
 
   const filledLoginFields = Number(Boolean(normalizeIdentifier(identifier))) + Number(Boolean(password));
   const loginHint = filledLoginFields === 0
-    ? 'Two fields to fill before it stands still.'
+    ? 'Preencha RA/e-mail e senha para entrar.'
     : filledLoginFields === 1
-      ? 'One to go — it is slowing down.'
-      : 'Locked in. Go on then.';
+      ? 'Falta preencher um campo.'
+      : 'Tudo preenchido. Toque em Entrar.';
 
-  const runawayStrength = filledLoginFields === 0 ? 1 : filledLoginFields === 1 ? 0.42 : 0;
+  const runawayStrength = 0; // botão sempre clicável: validação visível ao enviar
   const loginButtonStatus: AsyncStatus = isLocked
     ? 'disabled'
     : submitStatus === 'success'
@@ -579,19 +585,16 @@ export default function LoginPage() {
             <button type="button" onClick={() => navigate('/')} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-white/70 transition hover:border-[#d7ff4f]/50 hover:text-[#d7ff4f]">
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Voltar
             </button>
-            <span className="hidden sm:inline">DECODE ANALYTICS ACADEMY / AUTH</span>
+            <span className="hidden truncate sm:inline">DECODE ANALYTICS ACADEMY / ACESSO</span>
           </div>
-          <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#d7ff4f] shadow-[0_0_10px_#d7ff4f]" /> SUPABASE AUTH / ONLINE</span>
+          <span className="hidden shrink-0 items-center gap-2 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#d7ff4f] shadow-[0_0_10px_#d7ff4f]" /> ACESSO SEGURO</span>
         </header>
 
         <div className="grid flex-1 items-center gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(380px,470px)] lg:gap-16 lg:py-12">
           <section className="hidden max-w-2xl lg:block">
             <div className="mb-8 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[#d7ff4f]">
-              <div className="relative inline-block">
-                <span className="animate-pulse text-[#d7ff4f]">DECODE</span>
-                <span className="absolute -right-2 top-0 text-[8px] text-[#00f0ff]/50">GLITCH</span>
-              </div>
-              / PLATFORM_AUTH
+              <span className="animate-pulse text-[#d7ff4f]">DECODE</span>
+              / PLATAFORMA
             </div>
             <div className="flex items-start gap-5">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#d7ff4f]/30 bg-[#d7ff4f]/10 shadow-[0_0_35px_rgba(215,255,79,0.12)]">
@@ -600,9 +603,9 @@ export default function LoginPage() {
               <div>
                 <GlitchText text="Decode Analytics Academy" className="mb-2 block text-xs uppercase tracking-[0.28em] text-white/45" />
                 <h1 className="text-5xl font-black leading-[0.98] tracking-[-0.05em] text-white xl:text-7xl">
-                  Run your<br />
+                  Continue<br />
                   <span className="text-[#d7ff4f] [text-shadow:0_0_26px_rgba(215,255,79,0.25)] relative">
-                    learning.
+                    estudando.
                     <span className="absolute -bottom-1 left-0 h-[2px] w-full bg-[#d7ff4f]/30 animate-pulse" />
                   </span>
                 </h1>
@@ -613,7 +616,7 @@ export default function LoginPage() {
             <div className="mt-12 grid grid-cols-3 gap-3">
               {[
                 { icon: BookOpen, label: 'Conteúdo', value: 'Apostilas IA' },
-                { icon: BarChart3, label: 'Progresso', value: 'Dashboard' },
+                { icon: BarChart3, label: 'Progresso', value: 'Painel' },
                 { icon: Shield, label: 'Acesso', value: 'Protegido' },
               ].map(({ icon: Icon, label, value }) => (
                 <div key={label} className="rounded-xl border border-white/10 bg-white/[0.035] p-4">
@@ -629,10 +632,7 @@ export default function LoginPage() {
             <div className="overflow-hidden rounded-[26px] border border-white/12 bg-[#121815]/95 shadow-[0_24px_100px_rgba(0,0,0,0.45),0_0_70px_rgba(215,255,79,0.06)] backdrop-blur-xl">
               <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-7">
                 <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-[#d7ff4f]">
-                  <div className="relative inline-block">
-                    <span className="animate-pulse">DECODE_AUTH</span>
-                    <span className="absolute -right-2 top-0 text-[6px] opacity-50">v7.0</span>
-                  </div>
+                  <span className="animate-pulse">ACESSO DECODE</span>
                 </div>
                 <div className="flex gap-1.5" aria-hidden="true"><span className="h-2 w-2 rounded-full bg-white/15" /><span className="h-2 w-2 rounded-full bg-white/15" /><span className="h-2 w-2 rounded-full bg-[#d7ff4f]/80" /></div>
               </div>
@@ -642,7 +642,7 @@ export default function LoginPage() {
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#d7ff4f]/25 bg-[#d7ff4f]/10"><img src={logoDark} alt="" className="h-8 w-8 object-contain" /></div>
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#d7ff4f]">Área segura</p>
-                    <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">{isReset ? 'Recuperar acesso' : isForgotRa ? 'Encontrar meu RA' : isSignUp ? 'Criar conta' : isLocked ? 'Conta bloqueada' : 'Sign in'}</h2>
+                    <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">{isReset ? 'Recuperar acesso' : isForgotRa ? 'Encontrar meu RA' : isSignUp ? 'Criar conta' : isLocked ? 'Conta bloqueada' : 'Entrar'}</h2>
                     <p className="mt-1 text-sm leading-relaxed text-white/45">
                       {isReset ? 'Informe seu RA ou e-mail para receber as instruções.' : isForgotRa ? 'Fale com o suporte da plataforma para recuperar seu RA.' : isSignUp ? 'Crie seu acesso para começar a estudar.' : isLocked ? 'Redefina sua senha para desbloquear o acesso.' : 'Bem-vindo(a) de volta. Seus estudos continuam aqui.'}
                     </p>
@@ -675,7 +675,8 @@ export default function LoginPage() {
                       <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="identifier" className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">RA ou e-mail</Label>{!isSignUp && <button type="button" onClick={() => setIsForgotRa(true)} className="min-h-9 text-[10px] font-medium text-[#d7ff4f] transition hover:text-white">Esqueci meu RA</button>}</div><div className="relative"><Mail className={`pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 ${usingEmail ? 'text-[#d7ff4f]' : 'text-white/35'}`} aria-hidden="true" /><Input id="identifier" name="identifier" type="text" inputMode="email" autoComplete="username" required value={identifier} onChange={(e) => { setIdentifier(normalizeIdentifier(e.target.value)); setUnverifiedEmail(false); }} placeholder="G802144 ou seu@email.com" maxLength={120} className="min-h-12 border-white/10 bg-black/20 pl-11 text-white placeholder:text-white/25 focus-visible:border-[#d7ff4f] focus-visible:ring-[#d7ff4f]/25" /></div><p className="text-[10px] text-white/35">{usingEmail ? 'E-mail detectado. Login com verificação por e-mail.' : identifier.length > 0 ? 'RA detectado. Login direto.' : 'Digite seu RA ou seu e-mail cadastrado.'}</p></div>
                       <div className="space-y-2"><Label htmlFor="password" className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">Senha</Label><div className={`relative ${shaking ? 'animate-shake' : ''}`}><KeyRound className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-white/35" aria-hidden="true" /><PasswordInput ref={passwordRef} id="password" name="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className={`min-h-12 border-white/10 bg-black/20 pl-11 pr-12 text-white placeholder:text-white/25 focus-visible:border-[#d7ff4f] focus-visible:ring-[#d7ff4f]/25 ${loginAttempts > 0 ? 'border-red-400/70 focus-visible:ring-red-400/25' : ''}`} toggleClassName="text-white/35 hover:text-[#d7ff4f]" /></div><AnimatePresence>{loginAttempts > 0 && !isLocked && <motion.p key="login-attempts" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex items-center gap-1 text-[11px] text-red-300"><AlertTriangle className="h-3 w-3" aria-hidden="true" /> Tentativa {loginAttempts} de {MAX_LOGIN_ATTEMPTS}</motion.p>}</AnimatePresence></div>
 
-                      <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-3"><Checkbox id="terms" checked={agreedToTerms} onCheckedChange={(v) => { const accepted = !!v; setAgreedToTerms(accepted); if (accepted) localStorage.setItem(`decode_terms_accepted_${TERMS_VERSION}`, 'true'); else localStorage.removeItem(`decode_terms_accepted_${TERMS_VERSION}`); }} className="mt-0.5 border-white/25 data-[state=checked]:border-[#d7ff4f] data-[state=checked]:bg-[#d7ff4f] data-[state=checked]:text-[#10150f]" /><Label htmlFor="terms" className="cursor-pointer select-none text-[11px] leading-relaxed text-white/45">Eu li e concordo com os <button type="button" onClick={() => navigate('/terms')} className="text-[#d7ff4f] hover:underline">Termos de Uso</button> e a <button type="button" onClick={() => navigate('/transparency')} className="text-[#d7ff4f] hover:underline">Política de Privacidade</button>.</Label></div>
+                      {isSignUp && <div className="space-y-2"><Label htmlFor="confirmPassword" className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">Confirmar senha</Label><PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="••••••••" className="min-h-12 border-white/10 bg-black/20 text-white placeholder:text-white/25 focus-visible:border-[#d7ff4f] focus-visible:ring-[#d7ff4f]/25" toggleClassName="text-white/35 hover:text-[#d7ff4f]" /></div>}
+                      <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-3"><Checkbox id="terms" aria-label="Aceitar os Termos de Uso e a Política de Privacidade" checked={agreedToTerms} onCheckedChange={(v) => { const accepted = !!v; setAgreedToTerms(accepted); if (accepted) localStorage.setItem(`decode_terms_accepted_${TERMS_VERSION}`, 'true'); else localStorage.removeItem(`decode_terms_accepted_${TERMS_VERSION}`); }} className="mt-0.5 border-white/25 data-[state=checked]:border-[#d7ff4f] data-[state=checked]:bg-[#d7ff4f] data-[state=checked]:text-[#10150f]" /><Label htmlFor="terms" className="cursor-pointer select-none text-[11px] leading-relaxed text-white/45">Eu li e concordo com os <button type="button" onClick={() => navigate('/terms')} className="text-[#d7ff4f] hover:underline">Termos de Uso</button> e a <button type="button" onClick={() => navigate('/transparency')} className="text-[#d7ff4f] hover:underline">Política de Privacidade</button>.</Label></div>
 
                       <div className="space-y-3"><div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-white/35"><span>{loginHint}</span><span className="text-[#d7ff4f]">{filledLoginFields}/2</span></div><div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#d7ff4f] shadow-[0_0_14px_#d7ff4f] transition-all duration-500" style={{ width: `${filledLoginFields * 50}%` }} /></div></div>
 
@@ -684,13 +685,13 @@ export default function LoginPage() {
                           <div className="pointer-events-none absolute inset-x-8 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-[#d7ff4f]/20 to-transparent" />
                           <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-[7.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#d7ff4f]/25" />
                           <motion.div style={{ x: runawaySpringX, y: runawaySpringY }} className="flex w-full justify-center">
-                                                      <AsyncButton ref={runawayButtonRef} type="submit" disabled={authSettling || loading} onPointerEnter={handleRunawayPointerEnter} status={loginButtonStatus} idleLabel={isLocked ? <><Lock className="mr-1 h-4 w-4" /> Bloqueada</> : isSignUp ? 'Criar conta' : 'Log in'} loadingLabel={isSignUp ? 'Criando…' : 'Entrando…'} successLabel={isSignUp ? 'Conta criada' : 'Sucesso'} errorLabel="Tentar novamente" className="relative z-10 min-h-12 w-auto min-w-[7.5rem] whitespace-nowrap shrink-0 rounded-full border border-[#d7ff4f]/70 bg-[#d7ff4f] px-4 font-semibold text-[#10150f] shadow-[0_0_25px_rgba(215,255,79,0.16)] hover:bg-[#e5ff8b] hover:shadow-[0_0_35px_rgba(215,255,79,0.28)] disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Entrar no Decode Analytics Academy" />
+                                                      <AsyncButton ref={runawayButtonRef} type="submit" disabled={authSettling || loading} onPointerEnter={handleRunawayPointerEnter} status={loginButtonStatus} idleLabel={isLocked ? <><Lock className="mr-1 h-4 w-4" /> Bloqueada</> : isSignUp ? 'Criar conta' : 'Entrar'} loadingLabel={isSignUp ? 'Criando…' : 'Entrando…'} successLabel={isSignUp ? 'Conta criada' : 'Sucesso'} errorLabel="Tentar novamente" className="relative z-10 min-h-12 w-full max-w-xs whitespace-nowrap shrink-0 rounded-full border border-[#d7ff4f]/70 bg-[#d7ff4f] px-4 font-semibold text-[#10150f] shadow-[0_0_25px_rgba(215,255,79,0.16)] hover:bg-[#e5ff8b] hover:shadow-[0_0_35px_rgba(215,255,79,0.28)] disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Entrar no Decode Analytics Academy" />
 
                           </motion.div>
                         </div>
                       )}
 
-                      {!isSignUp && <div className="flex flex-wrap items-center justify-between gap-2"><label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs text-white/45"><Checkbox checked={rememberMe} onCheckedChange={(v) => { setRememberMe(!!v); if (v) localStorage.setItem('decode_stay_logged_in', 'true'); else localStorage.removeItem('decode_stay_logged_in'); }} className="h-4 w-4 border-white/25 data-[state=checked]:border-[#d7ff4f] data-[state=checked]:bg-[#d7ff4f]" /> Permanecer conectado</label><button type="button" onClick={() => navigate('/esqueci-senha')} className="min-h-10 px-1 text-xs text-white/45 transition hover:text-[#d7ff4f]">{isLocked ? 'Redefinir senha' : 'Esqueceu a senha?'}</button></div>}
+                      {!isSignUp && <div className="flex flex-wrap items-center justify-between gap-2"><label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs text-white/45"><Checkbox aria-label="Permanecer conectado" checked={rememberMe} onCheckedChange={(v) => { setRememberMe(!!v); if (v) localStorage.setItem('decode_stay_logged_in', 'true'); else localStorage.removeItem('decode_stay_logged_in'); }} className="h-4 w-4 border-white/25 data-[state=checked]:border-[#d7ff4f] data-[state=checked]:bg-[#d7ff4f]" /> Permanecer conectado</label><button type="button" onClick={() => navigate('/esqueci-senha')} className="min-h-10 px-1 text-xs text-white/45 transition hover:text-[#d7ff4f]">{isLocked ? 'Redefinir senha' : 'Esqueceu a senha?'}</button></div>}
                     </form>
 
                     <div className="relative my-5"><div className="absolute inset-0 flex items-center"><span className="w-full border-t border-white/10" /></div><div className="relative flex justify-center"><span className="bg-[#121815] px-3 font-mono text-[9px] uppercase tracking-[0.22em] text-white/30">ou</span></div></div>
@@ -700,9 +701,9 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-2 font-mono text-[8px] uppercase tracking-[0.12em] text-white/30"><div className="rounded-lg border border-white/10 bg-white/[0.025] p-2"><span className="text-[#d7ff4f]/70">01</span> identifier</div><div className="rounded-lg border border-white/10 bg-white/[0.025] p-2"><span className="text-[#d7ff4f]/70">02</span> auth-flow</div><div className="rounded-lg border border-white/10 bg-white/[0.025] p-2"><span className="text-[#d7ff4f]/70">03</span> session</div></div>
+            <div className="mt-4 grid grid-cols-3 gap-2 font-mono text-[8px] uppercase tracking-[0.12em] text-white/30"><div className="rounded-lg border border-white/10 bg-white/[0.025] p-2"><span className="text-[#d7ff4f]/70">01</span> identificação</div><div className="rounded-lg border border-white/10 bg-white/[0.025] p-2"><span className="text-[#d7ff4f]/70">02</span> acesso</div><div className="rounded-lg border border-white/10 bg-white/[0.025] p-2"><span className="text-[#d7ff4f]/70">03</span> sessão</div></div>
             <div className="mt-8 flex flex-col items-center gap-2">
-              <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/25">TAB · ENTER · RA / E-MAIL · SECURE ACCESS</p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/25">TAB · ENTER · RA / E-MAIL · ACESSO SEGURO</p>
               <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[#d7ff4f]/40">
                 Desenvolvido por: Kaique Aurelio & Decode Analytics
               </p>

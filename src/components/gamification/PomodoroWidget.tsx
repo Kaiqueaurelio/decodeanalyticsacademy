@@ -73,7 +73,7 @@ export function PomodoroWidget({ collapsed }: PomodoroWidgetProps) {
             </span>
           )}
         </div>
-        <button onClick={toggleTimer} className="text-[9px] font-bold text-cyan-500/60 font-mono uppercase">
+        <button onClick={toggleTimer} aria-label={isActive ? 'Pausar Pomodoro' : 'Iniciar Pomodoro'} className="text-[9px] font-bold text-cyan-500/60 font-mono uppercase">
           {isActive ? 'STOP' : 'GO'}
         </button>
       </div>
@@ -88,7 +88,7 @@ export function PomodoroWidget({ collapsed }: PomodoroWidgetProps) {
         <div className="ml-auto flex items-center gap-1.5">
           <div className={cn("h-1 w-1 rounded-full", mode === 'study' ? "bg-cyan-500" : "bg-purple-500")} />
           <span className="text-[8px] font-mono text-white/40 uppercase">
-            {mode === 'study' ? 'Study' : 'Break'}
+            {mode === 'study' ? 'Estudo' : 'Pausa'}
           </span>
         </div>
       </div>
@@ -103,6 +103,7 @@ export function PomodoroWidget({ collapsed }: PomodoroWidgetProps) {
               variant="ghost" 
               size="icon" 
               className="h-7 w-7 rounded-md hover:bg-white/5 text-cyan-400"
+              aria-label={isActive ? 'Pausar Pomodoro' : 'Iniciar Pomodoro'}
               onClick={toggleTimer}
             >
               {isActive ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -111,6 +112,7 @@ export function PomodoroWidget({ collapsed }: PomodoroWidgetProps) {
               variant="ghost" 
               size="icon" 
               className="h-7 w-7 rounded-md hover:bg-white/5 text-gray-500"
+              aria-label="Reiniciar Pomodoro"
               onClick={resetTimer}
             >
               <RotateCcw className="h-3.5 w-3.5" />

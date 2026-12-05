@@ -329,10 +329,10 @@ export default function ProfilePage() {
 
         <Card className="p-5 bg-card border border-border/50 mb-6 animate-content-show delay-1">
           <h3 className="text-sm font-semibold mb-5 flex items-center gap-2">
-            <Settings className="h-4 w-4 text-primary" /> Configuracoes de Estudo
+            <Settings className="h-4 w-4 text-primary" /> Configurações de Estudo
           </h3>
           <div className="space-y-6">
-            <KawaiiSlider value={weeklyGoal} onChange={handleWeeklyGoalChange} min={5} max={100} step={5} label="Meta semanal de exercicios" />
+            <KawaiiSlider value={weeklyGoal} onChange={handleWeeklyGoalChange} min={5} max={100} step={5} label="Meta semanal de exercícios" />
             <div className="border-t border-border/30 pt-4"><KawaiiSlider value={pomodoroFocus} onChange={handlePomodoroFocusChange} min={10} max={60} step={5} label="Pomodoro - foco (min)" unit=" min" /></div>
             <div className="border-t border-border/30 pt-4"><KawaiiSlider value={pomodoroBreak} onChange={handlePomodoroBreakChange} min={1} max={15} step={1} label="Pomodoro - pausa (min)" unit=" min" /></div>
             <div className="border-t border-border/30 pt-4"><KawaiiSlider value={flashcardsPerDay} onChange={handleFlashcardsPerDayChange} min={3} max={50} step={1} label="Flashcards por dia" /></div>
@@ -341,14 +341,14 @@ export default function ProfilePage() {
         </Card>
 
         <div className="grid grid-cols-2 gap-3 mb-6 animate-content-show delay-1">
-          <Card className="p-4 bg-card border border-border/50 text-center"><Rocket className="h-5 w-5 mx-auto mb-1 text-primary" /><p className="text-xl font-bold">{gamification.xp.xp_points}</p><p className="text-[10px] text-muted-foreground">XP - Nivel {gamification.xp.level}</p></Card>
+          <Card className="p-4 bg-card border border-border/50 text-center"><Rocket className="h-5 w-5 mx-auto mb-1 text-primary" /><p className="text-xl font-bold">{gamification.xp.xp_points}</p><p className="text-[10px] text-muted-foreground">XP - Nível {gamification.xp.level}</p></Card>
           <Card className="p-4 bg-card border border-border/50 text-center"><Flame className={`h-5 w-5 mx-auto mb-1 ${gamification.streak.current_streak > 0 ? 'text-orange-500' : 'text-muted-foreground'}`} /><p className="text-xl font-bold">{gamification.streak.current_streak}</p><p className="text-[10px] text-muted-foreground">Streak - Recorde: {gamification.streak.longest_streak}</p></Card>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 animate-content-show delay-1">
           {[
             { icon: BookOpen, label: 'Apostilas', value: totalApostilas, color: 'text-primary' },
-            { icon: PenLine, label: 'Questoes', value: totalExercises, color: 'text-primary' },
+            { icon: PenLine, label: 'Questões', value: totalExercises, color: 'text-primary' },
             { icon: CheckCircle, label: 'Acertos', value: stats.hits, color: 'text-success' },
             { icon: Target, label: 'Aproveit.', value: `${pct}%`, color: levelColor },
           ].map(s => (
@@ -375,7 +375,7 @@ export default function ProfilePage() {
         <Card className="p-5 bg-card border border-border/50 mb-6 animate-content-show delay-2">
           <div className="flex items-center gap-3 mb-3">
             <div className="rounded-full bg-primary/10 p-2.5"><Trophy className={`h-5 w-5 ${levelColor}`} /></div>
-            <div><p className="text-sm font-semibold">Nivel de Desempenho</p><p className={`text-lg font-bold ${levelColor}`}>{level}</p></div>
+            <div><p className="text-sm font-semibold">Nível de Desempenho</p><p className={`text-lg font-bold ${levelColor}`}>{level}</p></div>
           </div>
           <Progress value={pct} className="h-2.5 mb-2" />
           <div className="flex justify-between text-[10px] text-muted-foreground"><span>Iniciante</span><span>Regular</span><span>Bom</span><span>Excelente</span></div>

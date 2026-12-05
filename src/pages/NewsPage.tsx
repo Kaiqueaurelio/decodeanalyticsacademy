@@ -4,6 +4,7 @@ import { ArrowLeft, RefreshCw, Newspaper, WifiOff } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { InAppNewsReader } from '@/components/news/InAppNewsReader';
+import { decodeHtmlEntities } from '@/lib/content-formatting';
 
 interface NewsItem {
   id: string;
@@ -137,10 +138,16 @@ export default function NewsPage() {
     };
   }, [pullY, refreshing, viewer, fetchNews]);
 
-  const filtered = useMemo(
-    () => (filter === 'Todos' ? items : items.filter((i) => i.category === filter)),
-    [items, filter],
-  );
+  const filtered = useMemo(() => {
+    const seen = new Set<string>();
+    const unique = items.filter((i) => {
+      const key = (i.link || decodeHtmlEntities(i.title)).trim().toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return filter === 'Todos' ? unique : unique.filter((i) => i.category === filter);
+  }, [items, filter]);
 
   const openViewer = (item: NewsItem) => {
     setViewer(item);
@@ -287,20 +294,20 @@ function NewsCard({ item, onOpen }: { item: NewsItem; onOpen: () => void }) {
           </div>
         )}
         <span className="absolute top-2 left-2 rounded-full bg-black/70 backdrop-blur text-white text-[10px] font-semibold px-2 py-1">
-          {item.source}
+          {decodeHtmlEntities(item.source)}
         </span>
         {item.category && item.category !== 'Geral' && (
           <span className="absolute top-2 right-2 rounded-full bg-primary/90 text-primary-foreground text-[10px] font-semibold px-2 py-1">
-            {item.category}
+            {decodeHtmlEntities(item.category)}
           </span>
         )}
       </div>
       <div className="p-4 flex-1 flex flex-col gap-2">
         <h3 className="font-bold text-sm leading-snug line-clamp-3 group-hover:text-primary transition-colors">
-          {item.title}
+          {decodeHtmlEntities(item.title)}
         </h3>
         {item.summary && (
-          <p className="text-xs text-muted-foreground line-clamp-2">{item.summary}</p>
+          <p className="text-xs text-muted-foreground line-clamp-2">{decodeHtmlEntities(item.summary)}</p>
         )}
         <p className="text-[11px] text-muted-foreground/70 mt-auto pt-1">{timeAgo(item.publishedAt)}</p>
       </div>
