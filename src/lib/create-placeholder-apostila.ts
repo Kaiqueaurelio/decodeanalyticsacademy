@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { BY_SEMESTER } from '@/lib/subject-semester-map';
 
-export interface PlaceholderApostilaItem { id?: string; title: string; category?: string | null; semester?: number | null; course?: any; teacher?: string | null; }
+export interface PlaceholderApostilaItem { id?: string; title: string; category?: string | null; semester?: number | null; course?: string[] | null; teacher?: string | null; isPlaceholder?: boolean; }
 
 export function parsePlaceholderId(id: string): { semester: number; index: number; title: string | null } | null {
   if (!id || !id.startsWith('placeholder')) return null;
@@ -14,7 +14,7 @@ export function parsePlaceholderId(id: string): { semester: number; index: numbe
 
 /** Resolve a grade placeholder through the authenticated admin RPC. */
 export async function ensureApostilaExists(item: PlaceholderApostilaItem): Promise<string> {
-  if (item.id && !item.id.startsWith('placeholder') && !(item as any).isPlaceholder) return item.id;
+  if (item.id && !item.id.startsWith('placeholder') && !item.isPlaceholder) return item.id;
   let rawTitle = item.title || '';
   let semester = item.semester ?? null;
   if ((!rawTitle || rawTitle.startsWith('placeholder')) && item.id) {
@@ -24,12 +24,12 @@ export async function ensureApostilaExists(item: PlaceholderApostilaItem): Promi
   const cleanTitle = rawTitle.replace(/^\[GRADE\]\s*/i, '').replace(/^Caderno de\s*/i, '').trim();
   if (!cleanTitle) throw new Error('Título da apostila inválido para criação.');
 
-  const { data, error } = await (supabase.rpc as any)('create_apostila', {
+  const { data, error } = await supabase.rpc('create_apostila', {
     _title: cleanTitle,
     _category: item.category || cleanTitle,
-    _semester: semester,
+    _semester: semester ?? undefined,
     _content: '',
-    _course: item.course ?? null,
+    _course: item.course ?? undefined,
     _source_type: 'grade',
   });
   if (!error && data?.id) return data.id;

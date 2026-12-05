@@ -280,7 +280,7 @@ export async function exportApostilaToPDF(opts: ExportOpts): Promise<void> {
     img.onload = () => res(); img.onerror = () => res();
     setTimeout(res, 5000);
   })));
-  if ((document as any).fonts?.ready) try { await (document as any).fonts.ready; } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
+  if (document.fonts?.ready) try { await document.fonts.ready; } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
   try {

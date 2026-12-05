@@ -4004,6 +4004,42 @@ export type Database = {
       }
       count_open_security_notifications: { Args: never; Returns: Json }
       count_tira_duvidas_today: { Args: { _user_id: string }; Returns: number }
+      create_apostila: {
+        Args: {
+          _category: string
+          _content: string
+          _course?: string[]
+          _semester?: number
+          _source_type: string
+          _title: string
+        }
+        Returns: Database["public"]["Tables"]["apostilas"]["Row"]
+      }
+      save_apostila: {
+        Args: {
+          _apostila_id: string
+          _category: string
+          _content: string
+          _course?: string[]
+          _expected_revision: number
+          _published: boolean
+          _saved_date?: string
+          _semester?: number
+          _title: string
+        }
+        Returns: Database["public"]["Tables"]["apostilas"]["Row"]
+      }
+      save_apostila_page: {
+        Args: {
+          _apostila_id: string
+          _content: string
+          _expected_revision: number
+          _page_id: string
+          _saved_date?: string
+          _title: string
+        }
+        Returns: Database["public"]["Tables"]["apostila_pages"]["Row"]
+      }
       create_apostila_page: {
         Args: { _apostila_id: string; _user_id?: string }
         Returns: {
