@@ -1032,7 +1032,7 @@ function HtmlTableBlock({ html }: { html: string }) {
 
   return (
     <div
-      className="my-10 overflow-x-auto rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-sm"
+      className="my-10 w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-sm"
       data-apostila-table-source="html"
       data-apostila-table-cells={String(countHtmlTableCells(safeHtml))}
       dangerouslySetInnerHTML={{ __html: safeHtml }}
@@ -1043,7 +1043,7 @@ function HtmlTableBlock({ html }: { html: string }) {
 function TableBlock({ header, rows }: { header: string[]; rows: string[][] }) {
   return (
     <div
-      className="my-10 overflow-x-auto rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-sm"
+      className="my-10 w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-sm"
       data-apostila-table-source="markdown"
       data-apostila-table-cells={String(header.length + rows.reduce((total, row) => total + row.length, 0))}
     >
@@ -1310,7 +1310,7 @@ export function ApostilaContentRenderer({ content, activeHeadingId }: Props) {
   }, [blocks]);
 
   return (
-    <article className="apostila-prose max-w-[72ch] mx-auto w-full min-w-0 overflow-x-hidden px-1 sm:px-0 text-[15.5px] sm:text-[17.5px] leading-[1.72] sm:leading-[1.8] tracking-normal text-foreground/95 break-words">
+    <article className="apostila-prose max-w-[72ch] mx-auto w-full min-w-0 overflow-x-hidden px-1 sm:px-0 text-[15.5px] sm:text-[17.5px] leading-[1.72] sm:leading-[1.8] tracking-normal text-foreground/95 break-words [overflow-wrap:anywhere]">
       <ApostilaTOC items={tocItems} activeId={activeHeadingId} />
       {blocks.map((b, i) => {
         switch (b.type) {
