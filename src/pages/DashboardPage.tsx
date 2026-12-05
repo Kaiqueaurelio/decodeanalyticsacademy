@@ -606,7 +606,7 @@ export default function DashboardPage() {
 
               <p className="text-sm text-muted-foreground py-8 text-center">Nenhuma apostila disponível.</p>
             ) : (
-              <div className="space-y-6">
+              <div id="apostilas" className="scroll-mt-24 space-y-6">
                 <SubjectFolderGrid
                   apostilas={apostilas}
                   exerciseCounts={exerciseCounts}
