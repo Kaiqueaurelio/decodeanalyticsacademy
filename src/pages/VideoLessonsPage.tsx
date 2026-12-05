@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Search, Video, Youtube, Upload, Loader2 } from 'lucide-react';
+import { Play, Search, Video, Upload, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { isYouTubeUrl, youtubeThumbnailUrl } from '@/lib/video-lessons';
 import type { Tables } from '@/integrations/supabase/types';
 
 type Material = Tables<'materials'>;
@@ -24,7 +23,7 @@ export default function VideoLessonsPage() {
     let cancelled = false;
     (async () => {
       const [lessonsRes, categoriesRes] = await Promise.all([
-        supabase.from('materials').select('*').eq('type', 'video').order('created_at', { ascending: false }),
+        supabase.from('materials').select('*').eq('type', 'video').not('file_path', 'is', null).order('created_at', { ascending: false }),
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
       ]);
       if (cancelled) return;
@@ -65,7 +64,7 @@ export default function VideoLessonsPage() {
           Assista às aulas quando quiser
         </h1>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Aulas em vídeo da plataforma, por link do YouTube ou arquivo enviado. Toque em uma aula para assistir.
+          Aulas em vídeo da plataforma, para assistir sem sair daqui. Toque em uma aula para assistir.
         </p>
       </header>
 
@@ -112,7 +111,7 @@ export default function VideoLessonsPage() {
             </p>
             <p className="max-w-md text-sm text-muted-foreground">
               {lessons.length === 0
-                ? 'As aulas aparecem aqui assim que forem adicionadas no painel administrativo, por link do YouTube ou upload do arquivo.'
+                ? 'As aulas aparecem aqui assim que o arquivo de vídeo for enviado no painel administrativo.'
                 : 'Tente outra busca ou limpe o filtro de matéria.'}
             </p>
           </CardContent>
@@ -120,8 +119,6 @@ export default function VideoLessonsPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((lesson) => {
-            const thumb = youtubeThumbnailUrl(lesson.file_url);
-            const fromYouTube = isYouTubeUrl(lesson.file_url);
             const cat = categoryName(lesson.category_id);
             return (
               <button
@@ -131,21 +128,17 @@ export default function VideoLessonsPage() {
                 className="group overflow-hidden rounded-xl border border-border bg-card text-left shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="relative aspect-video w-full overflow-hidden bg-muted">
-                  {thumb ? (
-                    <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
-                  ) : (
                     <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/25 to-primary/5">
                       <Video className="h-12 w-12 text-primary/60" />
                     </div>
-                  )}
                   <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition group-hover:bg-black/35">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/60 backdrop-blur-sm transition group-hover:scale-110">
                       <Play className="ml-0.5 h-5 w-5 text-white" />
                     </span>
                   </div>
                   <Badge variant="secondary" className="absolute left-2 top-2 gap-1 text-[10px]">
-                    {fromYouTube ? <Youtube className="h-3 w-3" /> : <Upload className="h-3 w-3" />}
-                    {fromYouTube ? 'YouTube' : 'Upload'}
+                    <Upload className="h-3 w-3" />
+                    Upload
                   </Badge>
                 </div>
                 <div className="space-y-1 p-4">

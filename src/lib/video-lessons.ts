@@ -1,6 +1,6 @@
-// Helpers para aulas em vídeo: aceita link do YouTube ou arquivo enviado.
-// O material continua na tabela `materials` (type = 'video'); quando o
-// file_url é um link do YouTube, o player usa o embed oficial.
+// Aulas em vídeo são só por upload (imersão total na plataforma).
+// Este helper só detecta links externos antigos do YouTube para
+// escondê-los da lista e do player.
 
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{6,20}$/;
 

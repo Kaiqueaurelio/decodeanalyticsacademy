@@ -15,7 +15,7 @@ import {
 import { getSubjectColor } from '@/lib/subject-colors';
 import { sameSubject } from '@/lib/subject-semester-map';
 import type { Tables } from '@/integrations/supabase/types';
-import { youtubeEmbedUrl } from '@/lib/video-lessons';
+import { isYouTubeUrl } from '@/lib/video-lessons';
 
 type Material = Tables<'materials'>;
 
@@ -84,6 +84,7 @@ export default function VideoPlayerPage() {
     const { data: mat } = await supabase.from('materials').select('*').eq('id', id).single();
     if (!mat) { setLoading(false); return; }
     setMaterial(mat);
+    if (!mat.file_path && isYouTubeUrl(mat.file_url)) { setError(true); setLoading(false); return; }
 
     // Get signed URL
     if (mat.file_path) {
@@ -247,24 +248,17 @@ export default function VideoPlayerPage() {
         {/* Video Player */}
         <div id="video-container" className="rounded-xl overflow-hidden bg-black mb-4 animate-content-show delay-1">
           <div className="relative">
-            {youtubeEmbedUrl(material.file_url) ? (
-              <iframe
-                src={youtubeEmbedUrl(material.file_url) || undefined}
-                title={material.title}
-                className="aspect-video w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
-            ) : error ? (
+            {error ? (
               <div className="w-full aspect-video flex flex-col items-center justify-center bg-muted/10 text-muted-foreground gap-3">
                 <AlertCircle className="h-8 w-8 opacity-50" />
-                <p className="text-sm font-medium">Não foi possível carregar o vídeo</p>
-                <Button size="sm" variant="outline" asChild>
-                  <a href={videoUrl} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Abrir externamente
-                  </a>
-                </Button>
+                <p className="text-sm font-medium">{isYouTubeUrl(material.file_url) && !material.file_path ? 'Esta aula era um link externo e foi retirada das aulas em vídeo' : 'Não foi possível carregar o vídeo'}</p>
+                {videoUrl && !(isYouTubeUrl(material.file_url) && !material.file_path) && (
+                  <Button size="sm" variant="outline" asChild>
+                    <a href={videoUrl} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Abrir externamente
+                    </a>
+                  </Button>
+                )}
               </div>
             ) : (
               <>
@@ -303,7 +297,7 @@ export default function VideoPlayerPage() {
           </div>
 
           {/* Custom Controls Bar */}
-          {!error && !youtubeEmbedUrl(material.file_url) && (
+          {!error && (
             <div className="bg-card/95 backdrop-blur-sm px-3 py-2 space-y-2">
               {/* Progress bar */}
               <div
@@ -356,7 +350,7 @@ export default function VideoPlayerPage() {
         </div>
 
         {/* Transcript Panel */}
-        {!youtubeEmbedUrl(material.file_url) && showTranscript && transcript.length > 0 && (
+        {showTranscript && transcript.length > 0 && (
           <Card className="mb-4 overflow-hidden animate-content-show delay-2">
             {/* Search bar */}
             <div className="flex items-center gap-2 p-3 border-b border-border/50">
@@ -408,7 +402,7 @@ export default function VideoPlayerPage() {
         )}
 
         {/* Transcript placeholder when no transcript */}
-        {!youtubeEmbedUrl(material.file_url) && showTranscript && transcript.length === 0 && (
+        {showTranscript && transcript.length === 0 && (
           <Card className="mb-4 p-6 text-center animate-content-show delay-2">
             <Subtitles className="h-8 w-8 mx-auto mb-2 text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">Legenda não disponível para este vídeo</p>
