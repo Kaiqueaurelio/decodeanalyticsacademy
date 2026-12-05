@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,17 @@ export function AppHeader() {
   const { user, isAdmin, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
+
+  // Fecha o menu móvel em qualquer troca de rota (não só nos cliques do menu).
+  useEffect(() => { setOpen(false); }, [location.pathname]);
+
+  const isActive = (path: string) =>
+    path === '/apoie'
+      ? location.pathname === '/apoie' || location.pathname === '/apoio'
+      : location.pathname === path;
+  const activeClass = (path: string) => (isActive(path) ? ' bg-primary/10 hover:bg-primary/20 text-primary' : '');
   const { unreadCount } = useMentionNotifications();
   const badge = unreadCount > 9 ? '9+' : String(unreadCount);
   const showAdmin = isAdmin;
@@ -48,22 +58,22 @@ export function AppHeader() {
           {user && <NotificationBell />}
           {user ? (
             <>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="text-xs h-8 px-3 font-sans normal-case tracking-normal">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className={`text-xs h-8 px-3 font-sans normal-case tracking-normal${activeClass('/dashboard')}`}>
                 <LayoutDashboard className="mr-1.5 h-3.5 w-3.5" /> Dashboard
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/biblioteca')} className="text-xs h-8 px-3 font-sans normal-case tracking-normal">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/biblioteca')} className={`text-xs h-8 px-3 font-sans normal-case tracking-normal${activeClass('/biblioteca')}`}>
                 <BookOpen className="mr-1.5 h-3.5 w-3.5" /> Biblioteca
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/livros')} className="text-xs h-8 px-3 font-sans normal-case tracking-normal">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/livros')} className={`text-xs h-8 px-3 font-sans normal-case tracking-normal${activeClass('/livros')}`}>
                 <Library className="mr-1.5 h-3.5 w-3.5" /> Livros
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/calculadora')} className="text-xs h-8 px-3 font-sans normal-case tracking-normal">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/calculadora')} className={`text-xs h-8 px-3 font-sans normal-case tracking-normal${activeClass('/calculadora')}`}>
                 <Calculator className="mr-1.5 h-3.5 w-3.5" /> Calculadora
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/tira-duvida')} className="text-xs h-8 px-3 font-sans normal-case tracking-normal">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/tira-duvida')} className={`text-xs h-8 px-3 font-sans normal-case tracking-normal${activeClass('/tira-duvida')}`}>
                 <Camera className="mr-1.5 h-3.5 w-3.5" /> Tira-dúvida
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/comunidade')} className="text-xs h-8 px-3 font-sans normal-case tracking-normal relative bg-primary/10 hover:bg-primary/20 text-primary">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/comunidade')} className={`text-xs h-8 px-3 font-sans normal-case tracking-normal relative${activeClass('/comunidade')}`}>
                 <Users className="mr-1.5 h-3.5 w-3.5" /> Comunidade
                 {unreadCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-[9px] font-mono font-bold text-primary-foreground flex items-center justify-center leading-none">
@@ -71,11 +81,11 @@ export function AppHeader() {
                   </span>
                 )}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/apoie')} className="hidden xl:inline-flex text-xs h-8 px-3 font-sans normal-case tracking-normal text-primary hover:bg-primary/10">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/apoie')} className={`hidden xl:inline-flex text-xs h-8 px-3 font-sans normal-case tracking-normal${activeClass('/apoie')}`}>
                 <Coffee className="mr-1.5 h-3.5 w-3.5" /> Apoie
               </Button>
               {showAdmin && (
-                <Button variant="ghost" size="sm" onClick={() => navigate('/admin')} className="text-xs h-8 px-3 font-sans normal-case tracking-normal">
+                <Button variant="ghost" size="sm" onClick={() => navigate('/admin')} className={`text-xs h-8 px-3 font-sans normal-case tracking-normal${activeClass('/admin')}`}>
                   <Shield className="mr-1.5 h-3.5 w-3.5" /> Admin
                 </Button>
               )}
@@ -104,10 +114,10 @@ export function AppHeader() {
               </SheetTrigger>
               <SheetContent side="right" className="w-[78vw] max-w-xs pt-10 bg-card">
                 <nav className="flex flex-col gap-1">
-                  <Button variant="ghost" size="sm" className="min-h-11 justify-start text-sm font-sans normal-case tracking-normal" onClick={() => nav('/dashboard')}>
+                  <Button variant="ghost" size="sm" className={`min-h-11 justify-start text-sm font-sans normal-case tracking-normal${activeClass('/dashboard')}`} onClick={() => nav('/dashboard')}>
                     <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
                   </Button>
-                  <Button variant="ghost" size="sm" className="min-h-11 justify-start text-sm font-sans normal-case tracking-normal relative" onClick={() => nav('/comunidade')}>
+                  <Button variant="ghost" size="sm" className={`min-h-11 justify-start text-sm font-sans normal-case tracking-normal relative${activeClass('/comunidade')}`} onClick={() => nav('/comunidade')}>
                     <Users className="mr-2 h-4 w-4" /> Comunidade
                     {unreadCount > 0 && (
                       <span className="ml-auto min-w-[18px] h-4 px-1 rounded-full bg-primary text-[10px] font-mono font-bold text-primary-foreground flex items-center justify-center leading-none">
@@ -115,26 +125,26 @@ export function AppHeader() {
                       </span>
                     )}
                   </Button>
-                  <Button variant="ghost" size="sm" className="min-h-11 justify-start text-sm font-sans normal-case tracking-normal" onClick={() => nav('/biblioteca')}>
+                  <Button variant="ghost" size="sm" className={`min-h-11 justify-start text-sm font-sans normal-case tracking-normal${activeClass('/biblioteca')}`} onClick={() => nav('/biblioteca')}>
                     <BookOpen className="mr-2 h-4 w-4" /> Biblioteca
                   </Button>
-                  <Button variant="ghost" size="sm" className="min-h-11 justify-start text-sm font-sans normal-case tracking-normal" onClick={() => nav('/livros')}>
+                  <Button variant="ghost" size="sm" className={`min-h-11 justify-start text-sm font-sans normal-case tracking-normal${activeClass('/livros')}`} onClick={() => nav('/livros')}>
                     <Library className="mr-2 h-4 w-4" /> Livros
                   </Button>
-                  <Button variant="ghost" size="sm" className="min-h-11 justify-start text-sm font-sans normal-case tracking-normal" onClick={() => nav('/calculadora')}>
+                  <Button variant="ghost" size="sm" className={`min-h-11 justify-start text-sm font-sans normal-case tracking-normal${activeClass('/calculadora')}`} onClick={() => nav('/calculadora')}>
                     <Calculator className="mr-2 h-4 w-4" /> Calculadora de Médias
                   </Button>
-                  <Button variant="ghost" size="sm" className="min-h-11 justify-start text-sm font-sans normal-case tracking-normal" onClick={() => nav('/tira-duvida')}>
+                  <Button variant="ghost" size="sm" className={`min-h-11 justify-start text-sm font-sans normal-case tracking-normal${activeClass('/tira-duvida')}`} onClick={() => nav('/tira-duvida')}>
                     <Camera className="mr-2 h-4 w-4" /> Tira-dúvida
                   </Button>
-                  <Button variant="ghost" size="sm" className="min-h-11 justify-start text-sm font-sans normal-case tracking-normal" onClick={() => nav('/profile')}>
+                  <Button variant="ghost" size="sm" className={`min-h-11 justify-start text-sm font-sans normal-case tracking-normal${activeClass('/profile')}`} onClick={() => nav('/profile')}>
                     <User className="mr-2 h-4 w-4" /> Perfil
                   </Button>
-                  <Button variant="ghost" size="sm" className="min-h-11 justify-start text-sm font-sans normal-case tracking-normal text-primary hover:bg-primary/10" onClick={() => nav('/apoie')}>
+                  <Button variant="ghost" size="sm" className={`min-h-11 justify-start text-sm font-sans normal-case tracking-normal${activeClass('/apoie')}`} onClick={() => nav('/apoie')}>
                     <Coffee className="mr-2 h-4 w-4" /> Apoie o projeto
                   </Button>
                   {showAdmin && (
-                    <Button variant="ghost" size="sm" className="min-h-11 justify-start text-sm font-sans normal-case tracking-normal" onClick={() => nav('/admin')}>
+                    <Button variant="ghost" size="sm" className={`min-h-11 justify-start text-sm font-sans normal-case tracking-normal${activeClass('/admin')}`} onClick={() => nav('/admin')}>
                       <Shield className="mr-2 h-4 w-4" /> Admin
                     </Button>
                   )}

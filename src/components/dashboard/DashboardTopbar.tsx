@@ -1,15 +1,14 @@
 import { Search, ChevronDown, Menu, ShieldCheck, PenTool, Users, Layout } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
-import { supabase } from '@/integrations/supabase/client';
 
 import { NotificationBell } from '@/components/NotificationBell';
 import { AuthStatusIndicator } from '@/components/AuthStatusIndicator';
 import { Button } from '@/components/ui/button';
 import { Sun, Moon } from 'lucide-react';
 import { useUserProfile } from '@/hooks/queries/useUserProfile';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSidebar } from '@/hooks/useSidebar';
 import { useApostilasList } from '@/hooks/queries/useDashboardData';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
@@ -24,53 +23,43 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
   const isAdmin = authIsAdmin;
 
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLFormElement>(null);
+  const location = useLocation();
   const { isOpen: navOpen, setOpen: setNavOpen } = useSidebar();
   const { data: apostilas = [] } = useApostilasList();
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const term = query.trim();
-    if (!term) return;
+  // Fecha o menu móvel ao trocar de rota.
+  useEffect(() => { setNavOpen(false); }, [location.pathname, setNavOpen]);
 
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) setSearchOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const results = useMemo(() => {
     const normalize = (value: string | null | undefined) =>
       (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    
-    const lower = normalize(term);
-    
-    // 1. Busca exata em títulos (melhor UX para navegação direta)
-    const titleHit = apostilas.find((a: any) => normalize(a.title).includes(lower));
-    if (titleHit) {
-      navigate(`/reader/${titleHit.id}`);
-      return;
-    }
+    const term = normalize(query.trim());
+    if (!term) return [];
+    return apostilas
+      .filter((a: any) => normalize(a.title).includes(term) || normalize(a.category).includes(term))
+      .slice(0, 8);
+  }, [apostilas, query]);
 
-    // 2. Busca em categorias
-    const categoryHit = apostilas.find((a: any) => normalize(a.category).includes(lower));
-    if (categoryHit) {
-      navigate(`/materia/${encodeURIComponent(categoryHit.category)}`);
-      return;
-    }
+  // Enter não abre o primeiro resultado: só mostra a lista para a pessoa escolher.
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (query.trim()) setSearchOpen(true);
+  };
 
-    // 3. Busca Semântica (RAG) via Edge Function
-    try {
-      const { data, error } = await supabase.functions.invoke('semantic-search', {
-        body: { query: term }
-      });
-
-      if (!error && data?.results?.length > 0) {
-        const topResult = data.results[0];
-        // Se a similaridade for alta o suficiente, navegamos direto
-        if (topResult.similarity > 0.7) {
-          navigate(`/reader/${topResult.apostila_id}`);
-          return;
-        }
-      }
-    } catch (err) {
-      console.error('Erro na busca semântica:', err);
-    }
-
-    // 4. Fallback para busca textual no dashboard
-    navigate(`/dashboard?search=${encodeURIComponent(term)}`);
+  const openResult = (id: string) => {
+    setSearchOpen(false);
+    setQuery('');
+    navigate(`/reader/${id}`);
   };
 
   const initials = (profile?.full_name || user?.email || 'A').slice(0, 2).toUpperCase();
@@ -78,7 +67,7 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
 
   return (
     <header className="sticky top-0 z-30 bg-background/95 border-b border-border shadow-none">
-      <div className="flex min-w-0 items-center gap-2 overflow-hidden px-3 sm:px-6 lg:px-8 h-16">
+      <div className="flex min-w-0 items-center gap-2 overflow-x-clip px-3 sm:px-6 lg:px-8 h-16">
         <Sheet open={navOpen} onOpenChange={setNavOpen}>
           <SheetTrigger asChild>
             <Button
@@ -167,16 +156,50 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
           </div>
         )}
 
-        <form onSubmit={submit} className={`min-w-0 flex-1 basis-0 max-w-2xl relative ${hideSearchOnMobile ? 'hidden md:block' : ''}`}>
+        <form ref={searchRef} onSubmit={submit} className={`min-w-0 flex-1 basis-0 max-w-2xl relative ${hideSearchOnMobile ? 'hidden md:block' : ''}`}>
           <Search strokeWidth={2.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[16px] w-[16px] text-muted-foreground pointer-events-none" />
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }}
+            onFocus={() => { if (query.trim()) setSearchOpen(true); }}
+            onKeyDown={(e) => { if (e.key === 'Escape') setSearchOpen(false); }}
             placeholder="Buscar apostila ou disciplina"
             aria-label="Buscar apostila ou disciplina"
+            aria-expanded={searchOpen && query.trim().length > 0}
             className="w-full h-10 md:h-11 pl-10 pr-3 md:pr-4 rounded-xl md:rounded-2xl bg-card/60 border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:bg-card transition-all"
           />
+          {searchOpen && query.trim().length > 0 && (
+            <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-lg">
+              {results.length > 0 ? (
+                <ul className="max-h-80 overflow-y-auto py-1">
+                  {results.map((a: any) => (
+                    <li key={a.id}>
+                      <button
+                        type="button"
+                        onClick={() => openResult(a.id)}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span className="min-w-0 flex-1 truncate">{a.title}</span>
+                        {a.category && <span className="shrink-0 text-[11px] text-muted-foreground">{a.category}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="px-3 py-3 text-sm text-muted-foreground">
+                  <p>Nenhum resultado para “{query.trim()}”. Confira a grafia ou tente outra palavra.</p>
+                  <button
+                    type="button"
+                    onClick={() => { setQuery(''); setSearchOpen(false); }}
+                    className="mt-2 font-medium text-primary hover:underline"
+                  >
+                    Limpar busca
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </form>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
