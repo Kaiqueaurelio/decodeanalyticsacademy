@@ -77,8 +77,6 @@ const queryClient = new QueryClient({
   },
 });
 
-/** Mantém links antigos funcionando sem voltar ao leitor legado, que não reúne
- * as páginas internas e já apresentou travamentos em produção. */
 /**
  * Ao trocar de página, volta ao topo. Com hash (#apostilas etc.), rola até a
  * seção — com algumas tentativas porque a página/seção pode montar via lazy.
