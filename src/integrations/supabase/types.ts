@@ -812,6 +812,7 @@ export type Database = {
         Row: {
           apostila_id: string
           content: string
+          content_revision: number
           created_at: string
           created_by: string | null
           embedding: string | null
@@ -824,6 +825,7 @@ export type Database = {
         Insert: {
           apostila_id: string
           content?: string
+          content_revision?: number
           created_at?: string
           created_by?: string | null
           embedding?: string | null
@@ -836,6 +838,7 @@ export type Database = {
         Update: {
           apostila_id?: string
           content?: string
+          content_revision?: number
           created_at?: string
           created_by?: string | null
           embedding?: string | null
@@ -1033,6 +1036,7 @@ export type Database = {
           category: string
           content: string | null
           content_backup: string | null
+          content_revision: number
           course: string[] | null
           cover_url: string | null
           created_at: string
@@ -1055,6 +1059,7 @@ export type Database = {
           category?: string
           content?: string | null
           content_backup?: string | null
+          content_revision?: number
           course?: string[] | null
           cover_url?: string | null
           created_at?: string
@@ -1077,6 +1082,7 @@ export type Database = {
           category?: string
           content?: string | null
           content_backup?: string | null
+          content_revision?: number
           course?: string[] | null
           cover_url?: string | null
           created_at?: string
