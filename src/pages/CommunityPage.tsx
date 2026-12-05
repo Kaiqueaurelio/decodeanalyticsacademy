@@ -3,7 +3,6 @@ const secureRandom = () => { const values = new Uint32Array(1); crypto.getRandom
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { AppHeader } from '@/components/AppHeader';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -251,7 +250,6 @@ export default function CommunityPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <AppHeader />
       <div className="container mx-auto px-3 sm:px-4 py-4 max-w-7xl">
         <div className="mb-4 flex items-center gap-2">
           <Users className="h-5 w-5 text-primary" />

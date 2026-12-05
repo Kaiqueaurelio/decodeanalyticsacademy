@@ -19,7 +19,6 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useGamification } from '@/hooks/useGamification';
-import { AppHeader } from '@/components/AppHeader';
 import { Watermark } from '@/components/Watermark';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -188,9 +187,9 @@ export default function PerformancePage() {
     { icon: CheckCircle, label: 'Acertos', value: stats.hits, color: 'text-success', bg: 'bg-success/10' },
     { icon: XCircle, label: 'Erros', value: stats.errors, color: 'text-destructive', bg: 'bg-destructive/10' },
     { icon: Percent, label: 'Aproveitamento', value: overallAccuracy, suffix: '%', color: 'text-warning', bg: 'bg-warning/10' },
-    { icon: Flame, label: 'Sequência', value: gamification.streak?.current_streak || 0, suffix: 'd', color: 'text-orange-500', bg: 'bg-orange-500/10' },
-    { icon: Rocket, label: 'XP total', value: gamification.xp?.xp_points || 0, color: 'text-primary', bg: 'bg-primary/10' },
-    { icon: Award, label: 'Nível', value: gamification.xp?.level || 1, color: 'text-accent', bg: 'bg-accent/10' },
+    { icon: Flame, label: 'Sequência', value: gamification.loading ? '…' : gamification.streak?.current_streak || 0, suffix: 'd', color: 'text-orange-500', bg: 'bg-orange-500/10' },
+    { icon: Rocket, label: 'XP total', value: gamification.loading ? '…' : gamification.xp?.xp_points || 0, color: 'text-primary', bg: 'bg-primary/10' },
+    { icon: Award, label: 'Nível', value: gamification.loading ? '…' : gamification.xp?.level || 1, color: 'text-accent', bg: 'bg-accent/10' },
     { icon: Zap, label: 'Fogo', value: streakData?.current_streak || 0, color: 'text-orange-500', bg: 'bg-orange-500/10' },
     { icon: TrendingUp, label: 'Tendência', value: stats.lastWeekHits, suffix: ' acertos', color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
   ];
@@ -198,7 +197,6 @@ export default function PerformancePage() {
   return (
     <div className="min-h-dvh bg-background">
       <Watermark />
-      <AppHeader />
 
       <main className="container py-6 sm:py-8 px-4 sm:px-6 max-w-6xl">
         {/* Header */}
@@ -231,7 +229,7 @@ export default function PerformancePage() {
                 </div>
                 <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-bold">{k.label}</p>
                 <p className={`text-xl font-black ${k.color} tabular-nums tracking-tight`}>
-                  <AnimatedCounter end={k.value} suffix={k.suffix || ''} />
+                  {typeof k.value === 'string' ? k.value : <AnimatedCounter end={k.value} suffix={k.suffix || ''} />}
                 </p>
               </Card>
             ))}

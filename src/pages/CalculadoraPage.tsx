@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Calculator, Plus, Trash2, Save, Trophy, AlertTriangle, Target, Wand2, Download, BookOpen, Loader2, CheckCircle2, XCircle } from "lucide-react";
-import { AppHeader } from "@/components/AppHeader";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -366,7 +365,6 @@ export default function CalculadoraPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <AppHeader />
       <main className="container mx-auto px-4 py-6 pb-24 max-w-3xl">
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
           <div className="flex items-center gap-3 mb-2">

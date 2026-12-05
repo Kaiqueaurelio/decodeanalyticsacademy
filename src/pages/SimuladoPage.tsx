@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -162,7 +161,6 @@ export default function SimuladoPage() {
   if (loading) {
     return (
       <div className="min-h-dvh bg-background">
-        <AppHeader />
         <div className="flex items-center justify-center pt-32">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -174,7 +172,6 @@ export default function SimuladoPage() {
   if (!simulado) {
     return (
       <div className="min-h-dvh bg-background">
-        <AppHeader />
         <div className="container max-w-2xl mx-auto px-4 pt-8 pb-16">
           <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="mb-4 gap-1">
             <ArrowLeft className="h-4 w-4" /> Voltar
@@ -215,7 +212,6 @@ export default function SimuladoPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <AppHeader />
       <div className="container max-w-2xl mx-auto px-4 pt-6 pb-32">
         {/* Header */}
         <div className="flex items-center justify-between mb-3">
@@ -312,7 +308,6 @@ function ResultView({ simulado, questions, onRestart, restarting, navigate }: {
 
   return (
     <div className="min-h-dvh bg-background">
-      <AppHeader />
       <div className="container max-w-2xl mx-auto px-4 pt-6 pb-16">
         <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="mb-4 gap-1">
           <ArrowLeft className="h-4 w-4" /> Voltar

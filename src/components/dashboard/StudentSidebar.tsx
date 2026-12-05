@@ -110,9 +110,21 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
 
   const isActive = (to: string) => {
     const [path, hash] = to.split('#');
-    if (hash) return location.pathname === path && location.hash === `#${hash}`;
+    const current = location.pathname;
+    // Sub-rotas destacam o item pai (ex.: /exercises/:id -> Exercícios,
+    // /reader/:id -> Apostilas, /video/:id -> Aulas em vídeo).
+    const parentOf: Record<string, string> = {
+      '/exercises': '/exercicios',
+      '/reader': '/dashboard#apostilas',
+      '/materia': '/dashboard#minhas-disciplinas',
+      '/video': '/aulas-em-video',
+      '/simulado': '/simulado',
+    };
+    const prefix = Object.keys(parentOf).find((key) => current === key || current.startsWith(`${key}/`));
+    if (prefix && current !== parentOf[prefix]) return to === parentOf[prefix];
+    if (hash) return current === path && location.hash === `#${hash}`;
     // Sem hash (ex.: Início): não destacar junto com Disciplinas/Atividades/Apostilas.
-    return location.pathname === path && !location.hash;
+    return current === path && !location.hash;
   };
 
   const handleNav = (to: string) => {

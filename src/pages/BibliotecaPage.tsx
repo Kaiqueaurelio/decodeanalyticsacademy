@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import type React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -132,7 +131,6 @@ export default function BibliotecaPage() {
 
   return (
     <div className="min-h-dvh bg-background selection:bg-primary/20">
-      <AppHeader />
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 animate-content-show">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">

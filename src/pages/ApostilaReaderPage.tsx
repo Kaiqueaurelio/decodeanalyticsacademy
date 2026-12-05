@@ -820,28 +820,6 @@ export default function ApostilaReaderPage() {
           </Badge>
         </div>
       )}
-      {/* Logo persistente — sempre visível durante a leitura (Desktop) */}
-
-      <div className="pointer-events-none fixed bottom-4 right-4 z-30 hidden max-w-[min(22rem,calc(100vw-2rem))] items-center gap-3 rounded-2xl border border-primary/40 bg-background/90 px-4 py-3 shadow-[0_0_30px_-5px_hsl(var(--primary)/0.4)] backdrop-blur-xl lg:flex xl:bottom-6 xl:right-6 xl:gap-4 xl:px-5 xl:py-4">
-        <img
-          src={logoOwl}
-          alt="Decode Analytics Academy"
-          width={96}
-          height={96}
-          className="h-16 w-16 shrink-0 object-contain drop-shadow-[0_0_20px_hsl(var(--primary)/0.7)] xl:h-20 xl:w-20 2xl:h-24 2xl:w-24"
-        />
-        <div className="flex flex-col">
-          <span className="font-display text-base font-black leading-none tracking-normal text-foreground xl:text-lg">
-            DECODE ANALYTICS
-          </span>
-          <span className="mt-1 font-display text-xs font-bold tracking-normal text-primary xl:text-sm">
-            ACADEMY
-          </span>
-          <span className="mt-0.5 text-[10px] font-medium text-muted-foreground/60 tabular-nums">v4.8.0</span>
-        </div>
-      </div>
-
-
       {/* Sidebar TOC — desktop */}
 
       <aside
@@ -869,7 +847,7 @@ export default function ApostilaReaderPage() {
           <div className="absolute left-0 top-0 h-full w-[300px] max-w-[85%] bg-card border-r border-border shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3 border-b">
               <span className="font-semibold">Índice</span>
-              <button aria-label="Fechar" onClick={() => setTocOpen(false)}>
+              <button aria-label="Fechar" title="Fechar" onClick={() => setTocOpen(false)}>
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -937,7 +915,7 @@ export default function ApostilaReaderPage() {
           <button
             className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"
             onClick={() => setTocOpen(true)}
-            aria-label="Abrir índice"
+            aria-label="Abrir índice" title="Abrir índice"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -982,6 +960,7 @@ export default function ApostilaReaderPage() {
             className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"
             onClick={() => setSearchOpen((v) => !v)}
             aria-label="Buscar"
+            title="Buscar"
           >
             <SearchIcon className="h-4.5 w-4.5" strokeWidth={1.75} />
           </button>
@@ -992,6 +971,7 @@ export default function ApostilaReaderPage() {
             )}
             onClick={toggleBookmark}
             aria-label="Favoritar lição"
+            title="Favoritar lição"
           >
             {currentLesson?.bookmarked ? (
               <BookmarkCheck className="h-4.5 w-4.5" strokeWidth={1.75} />
@@ -1006,6 +986,7 @@ export default function ApostilaReaderPage() {
             )}
             onClick={() => setNoteOpen((v) => !v)}
             aria-label="Notas"
+            title="Notas"
           >
             <NotebookPen className="h-4.5 w-4.5" strokeWidth={1.75} />
           </button>
@@ -1016,6 +997,7 @@ export default function ApostilaReaderPage() {
             )}
             onClick={() => setMarksOpen((v) => !v)}
             aria-label="Marcadores e Seções"
+            title="Marcadores e Seções"
           >
             <BookmarkCheck className="h-4.5 w-4.5" strokeWidth={1.75} />
           </button>
@@ -1027,6 +1009,7 @@ export default function ApostilaReaderPage() {
             onClick={handleExportPDF}
             disabled={isExporting}
             aria-label="Exportar PDF"
+            title="Exportar PDF"
           >
             {isExporting ? <Loader2 className="h-4.5 w-4.5 animate-spin" /> : <Download className="h-4.5 w-4.5" strokeWidth={1.75} />}
           </button>
@@ -1231,7 +1214,7 @@ export default function ApostilaReaderPage() {
         <aside className="fixed right-0 top-0 z-30 flex h-[100dvh] w-full max-w-[360px] flex-col border-l border-border bg-card shadow-2xl">
           <div className="flex items-center justify-between border-b px-4 py-3">
             <span className="font-semibold">Suas anotações</span>
-            <button aria-label="Fechar" onClick={() => setNoteOpen(false)}>
+            <button aria-label="Fechar" title="Fechar" onClick={() => setNoteOpen(false)}>
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -1256,7 +1239,7 @@ export default function ApostilaReaderPage() {
         <aside className="fixed right-0 top-0 z-30 flex h-[100dvh] w-full max-w-[360px] flex-col border-l border-border bg-card shadow-2xl">
           <div className="flex items-center justify-between border-b px-4 py-3">
             <span className="font-semibold">Marcadores e Seções</span>
-            <button aria-label="Fechar" onClick={() => setMarksOpen(false)}>
+            <button aria-label="Fechar" title="Fechar" onClick={() => setMarksOpen(false)}>
               <X className="h-5 w-5" />
             </button>
           </div>

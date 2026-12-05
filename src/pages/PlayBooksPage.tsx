@@ -2,7 +2,6 @@
 // Plugs into the existing app at /playbooks without touching other tabs.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { PlayBooksLibrary } from '@/modules/playbooks/components/PlayBooksLibrary';
 import { PlayBooksReader } from '@/modules/playbooks/components/PlayBooksReader';
@@ -55,7 +54,6 @@ export default function PlayBooksPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <AppHeader />
       <main className="w-full max-w-screen-xl mx-auto px-4 sm:px-6 py-6">
         <div className="mb-6 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">

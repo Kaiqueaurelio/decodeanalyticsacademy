@@ -31,7 +31,7 @@ export function useGamification() {
   const xpForNextLevel = (level: number) => level * 100;
 
   const loadAll = useCallback(async () => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     setLoading(true);
     const [xpRes, streakRes, badgesRes, ubRes, goalsRes, milestonesRes, historyRes] = await Promise.all([
       supabase.from('user_xp').select('*').eq('user_id', user.id).maybeSingle(),
@@ -43,7 +43,9 @@ export function useGamification() {
       supabase.from('study_history').select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(30),
     ]);
 
-    if (xpRes.data) setXp({ xp_points: xpRes.data.xp_points, level: xpRes.data.level });
+    // Nível sempre derivado dos pontos (fonte única): evita divergência
+    // entre telas quando a coluna level do banco está desatualizada.
+    if (xpRes.data) setXp({ xp_points: xpRes.data.xp_points, level: calcLevel(xpRes.data.xp_points) });
     if (streakRes.data) setStreak({ current_streak: streakRes.data.current_streak, longest_streak: streakRes.data.longest_streak, last_study_date: streakRes.data.last_study_date });
     
     if (goalsRes.data && goalsRes.data.length > 0) {
@@ -105,8 +107,8 @@ export function useGamification() {
         _user_id: user.id,
         _xp: clampedPoints
       });
-      if (leveledUp) toast.success(`🎉 Nível ${newLevel}! +${clampedPoints} XP`);
-      else toast.success(`+${clampedPoints} XP`);
+      if (leveledUp) toast.success(`🎉 Nível ${newLevel}! +${clampedPoints} XP`, { id: 'xp-toast' });
+      else toast.success(`+${clampedPoints} XP`, { id: 'xp-toast' });
     }
   }, [user, xp]);
 
@@ -132,7 +134,15 @@ export function useGamification() {
       last_study_date: newLastDate,
     });
 
-    if (newCurrent > streak.current_streak) toast.success(`🔥 Streak de ${newCurrent} ${newCurrent === 1 ? 'dia' : 'dias'}!`, { position: 'bottom-center' });
+    if (newCurrent > streak.current_streak) {
+      // Uma vez por dia/sessão: várias telas chamam updateStreak ao montar
+      // e o toast duplicava/empilhava sobre o conteúdo.
+      const toastKey = `decode_streak_toast_${new Date().toISOString().slice(0, 10)}`;
+      if (!sessionStorage.getItem(toastKey)) {
+        sessionStorage.setItem(toastKey, '1');
+        toast.success(`🔥 Streak de ${newCurrent} ${newCurrent === 1 ? 'dia' : 'dias'}!`, { id: 'streak-toast', position: 'bottom-center' });
+      }
+    }
     
     // Log history
     await supabase.rpc('log_study_activity', {

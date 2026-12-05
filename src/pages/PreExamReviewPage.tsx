@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { supabase } from '@/integrations/supabase/client';
-import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -99,7 +98,6 @@ export default function PreExamReviewPage() {
   if (loading) {
     return (
       <div className="min-h-dvh bg-background">
-        <AppHeader />
         <div className="container max-w-5xl mx-auto p-4 space-y-4">
           <Skeleton className="h-32 w-full" />
           <Skeleton className="h-48 w-full" />
@@ -112,7 +110,6 @@ export default function PreExamReviewPage() {
   if (!bundle) {
     return (
       <div className="min-h-dvh bg-background">
-        <AppHeader />
         <div className="container max-w-5xl mx-auto p-8 text-center">
           <p className="text-muted-foreground">Não foi possível carregar a revisão.</p>
           <Button onClick={() => navigate('/dashboard')} className="mt-4">Voltar</Button>
@@ -128,7 +125,6 @@ export default function PreExamReviewPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <AppHeader />
       <div className="container max-w-5xl mx-auto p-4 pb-24 space-y-5">
         {/* HERO */}
         <Card

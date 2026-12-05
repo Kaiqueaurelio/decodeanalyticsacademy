@@ -7,7 +7,6 @@ import type { Database } from '@/integrations/supabase/types';
 type NotebookPageRow = Database['public']['Tables']['notebook_pages']['Row'];
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { AppHeader } from '@/components/AppHeader';
 import { NotionBlockEditor, BlockData } from '@/components/notion/NotionBlockEditor';
 import { toast } from 'sonner';
 import { GlitchLoader } from '@/components/GlitchLoader';
@@ -133,7 +132,6 @@ export default function NotebookPage() {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <AppHeader />
       <div className="max-w-6xl mx-auto flex gap-6 px-4 py-8">
         {/* Sidebar */}
         <aside className="w-64 shrink-0 space-y-6">

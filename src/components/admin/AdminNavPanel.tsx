@@ -77,7 +77,7 @@ export function AdminNavPanel({ tab, onSelect, counts, footerSlot, autoFocusSear
                     type="button"
                     onClick={() => onSelect(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    title={collapsed ? item.label : undefined}
+                    title={collapsed ? item.label : `${item.label} — ${item.desc}`}
                     aria-label={collapsed ? item.label : undefined}
                     className={`group relative flex w-full items-center rounded-xl py-3 text-left transition-all duration-200 ${collapsed ? 'justify-center px-2' : 'gap-4 px-4'} ${
                       active
@@ -96,7 +96,7 @@ export function AdminNavPanel({ tab, onSelect, counts, footerSlot, autoFocusSear
                       <span className={`block truncate text-sm font-bold tracking-tight ${active ? 'text-primary' : 'text-foreground/90'}`}>
                         {item.label}
                       </span>
-                      <span className="block truncate text-[10px] font-medium text-muted-foreground/80 mt-0.5">
+                      <span title={item.desc} className="block truncate text-[10px] font-medium text-muted-foreground/80 mt-0.5">
                         {item.desc}
                       </span>
                     </span>}

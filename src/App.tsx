@@ -131,6 +131,7 @@ function useAdminCopyPatch() {
 const AppContent = () => {
   useAdminCopyPatch();
   useBMCWidget();
+  const location = useLocation();
 
 
   return (
@@ -142,7 +143,8 @@ const AppContent = () => {
             <EllaSidebar />
             <PersistentAdSpot />
             <Suspense fallback={<PageSkeleton />}>
-              <Routes>
+              {/* key por rota: ao navegar, mostra o skeleton em vez de manter a tela anterior durante o lazy load */}
+              <Routes location={location} key={location.pathname}>
                 {/* Public Routes */}
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<LoginPage />} />
@@ -230,7 +232,7 @@ const App = () => {
           <AudioPlayerProvider>
             <TooltipProvider>
               <Toaster />
-              <Sonner />
+              <Sonner position="bottom-right" visibleToasts={3} closeButton />
               <BrowserRouter>
                 <AppContent />
               </BrowserRouter>

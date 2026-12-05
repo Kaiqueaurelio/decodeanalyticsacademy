@@ -101,6 +101,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
     );
   };
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [stats, setStats] = useState({
     apostilas: 0, exercises: 0, users: 0, comments: 0, likes: 0, ads: 0,
   });
@@ -154,6 +155,26 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
 
   const load = async () => {
     setLoading(true);
+    setLoadError(null);
+    // Timeout: sem isso, uma consulta travada deixa o painel em spinner infinito.
+    const timeout = new Promise<never>((_, reject) =>
+      window.setTimeout(() => reject(new Error('admin-load-timeout')), 20000),
+    );
+    try {
+      await Promise.race([loadData(), timeout]);
+    } catch (err) {
+      console.error(err);
+      const timedOut = err instanceof Error && err.message === 'admin-load-timeout';
+      setLoadError(timedOut
+        ? 'O painel demorou demais para carregar (mais de 20 segundos). Verifique sua conexão e tente novamente.'
+        : 'Não foi possível carregar o painel. Tente novamente.');
+      toast.error('Não foi possível atualizar o painel. Os dados anteriores foram preservados.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadData = async () => {
     try {
       const since = new Date(Date.now() - 6 * 86400000);
       since.setHours(0, 0, 0, 0);
@@ -230,14 +251,15 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       if (!accessError) setAnswerAccessLog((accessData || []) as AnswerAccessLog[]);
 
     } catch (err) {
-      console.error(err);
-      toast.error('Não foi possível atualizar o painel. Os dados anteriores foram preservados.');
-    } finally {
-      setLoading(false);
+      // Propaga para load(), que mostra erro com opção de tentar novamente.
+      throw err;
     }
   };
 
-  useEffect(() => { if (isAdmin) load(); }, [isAdmin]);
+  useEffect(() => {
+    if (isAdmin) load();
+    else setLoading(false);
+  }, [isAdmin]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -718,8 +740,19 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24">
+      <div className="flex flex-col items-center justify-center gap-3 py-24" role="status" aria-label="Carregando painel administrativo">
         <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">Carregando painel…</p>
+      </div>
+    );
+  }
+
+  if (loadError && apostilas.length === 0 && stats.apostilas === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-24 text-center" role="alert">
+        <AlertTriangle className="h-8 w-8 text-destructive" />
+        <p className="max-w-md text-sm text-muted-foreground">{loadError}</p>
+        <Button onClick={load}>Tentar novamente</Button>
       </div>
     );
   }

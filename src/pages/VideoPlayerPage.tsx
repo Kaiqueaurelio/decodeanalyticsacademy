@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { AppHeader } from '@/components/AppHeader';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +11,6 @@ import {
   SkipBack, SkipForward, Search, Subtitles, ChevronDown, ChevronUp,
   Loader2, AlertCircle, BookOpen, PenLine, ExternalLink, ListVideo
 } from 'lucide-react';
-import { getSubjectColor } from '@/lib/subject-colors';
 import { sameSubject } from '@/lib/subject-semester-map';
 import type { Tables } from '@/integrations/supabase/types';
 import { isYouTubeUrl } from '@/lib/video-lessons';
@@ -56,7 +54,7 @@ export default function VideoPlayerPage() {
   const [material, setMaterial] = useState<Material | null>(null);
   const [videoUrl, setVideoUrl] = useState('');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [relatedApostila, setRelatedApostila] = useState<Tables<'apostilas'> | null>(null);
   const [playlist, setPlaylist] = useState<Material[]>([]);
   const [playlistName, setPlaylistName] = useState<string | null>(null);
@@ -83,18 +81,24 @@ export default function VideoPlayerPage() {
 
   const loadMaterial = async () => {
     setLoading(true);
-    const { data: mat } = await supabase.from('materials').select('*').eq('id', id).single();
-    if (!mat) { setLoading(false); return; }
+    setError(null);
+    const { data: mat, error: matError } = await supabase.from('materials').select('*').eq('id', id).single();
+    if (!mat) {
+      if (matError) setError('Não foi possível buscar esta aula. Verifique sua conexão e tente novamente.');
+      setLoading(false);
+      return;
+    }
     setMaterial(mat);
-    if (!mat.file_path && isYouTubeUrl(mat.file_url)) { setError(true); setLoading(false); return; }
+    if (!mat.file_path && isYouTubeUrl(mat.file_url)) { setError('Esta aula era um link externo e foi retirada das aulas em vídeo.'); setLoading(false); return; }
 
     // Get signed URL
     if (mat.file_path) {
-      const { data: signed } = await supabase.storage
+      const { data: signed, error: signedError } = await supabase.storage
         .from('materials')
         .createSignedUrl(mat.file_path, 3600);
       if (signed?.signedUrl) setVideoUrl(signed.signedUrl);
-      else setVideoUrl(mat.file_url || '');
+      else if (mat.file_url) setVideoUrl(mat.file_url);
+      else setError(signedError ? 'Não foi possível gerar o link do vídeo. Tente novamente em instantes.' : 'Este vídeo ainda não tem arquivo disponível.');
     } else {
       setVideoUrl(mat.file_url || '');
     }
@@ -132,6 +136,14 @@ export default function VideoPlayerPage() {
     setLoading(false);
   };
 
+  const retryLoad = () => {
+    setError(null);
+    setVideoUrl('');
+    setPlaying(false);
+    setBuffering(false);
+    void loadMaterial();
+  };
+
   // Video event handlers
   const handleTimeUpdate = useCallback(() => {
     if (!videoRef.current) return;
@@ -158,7 +170,7 @@ export default function VideoPlayerPage() {
   const togglePlay = useCallback(() => {
     if (!videoRef.current) return;
     if (playing) { videoRef.current.pause(); setPlaying(false); }
-    else { videoRef.current.play().then(() => setPlaying(true)).catch(() => setError(true)); }
+    else { videoRef.current.play().then(() => setPlaying(true)).catch(() => setError('O navegador não conseguiu reproduzir este vídeo. Pode ser a conexão ou o formato do arquivo.')); }
   }, [playing]);
 
   const seek = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
@@ -204,12 +216,10 @@ export default function VideoPlayerPage() {
   }, [transcript, searchQuery]);
 
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
-  const categoryColor = material?.category_id ? '#E8FF47' : getSubjectColor(material?.title || '');
 
   if (loading) {
     return (
       <div className="min-h-dvh bg-background">
-        <AppHeader />
         <div className="container max-w-5xl px-4 py-8">
           <div className="skeleton-shimmer h-8 w-48 rounded-lg mb-4" />
           <div className="skeleton-shimmer aspect-video rounded-xl mb-4" />
@@ -222,10 +232,15 @@ export default function VideoPlayerPage() {
   if (!material) {
     return (
       <div className="min-h-dvh bg-background">
-        <AppHeader />
         <div className="container max-w-5xl px-4 py-16 text-center text-muted-foreground">
           <AlertCircle className="h-10 w-10 mx-auto mb-3 opacity-30" />
-          <p className="font-medium">Vídeo não encontrado</p>
+          <p className="font-medium">{error ? 'Não foi possível carregar a aula' : 'Vídeo não encontrado'}</p>
+          {error && <p className="mx-auto mt-1 max-w-md text-sm">{error}</p>}
+          {error && (
+            <Button size="sm" className="mt-4 mr-2" onClick={retryLoad}>
+              Tentar novamente
+            </Button>
+          )}
           <Button variant="outline" size="sm" className="mt-4" onClick={() => navigate('/aulas-em-video')}>
             <ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Voltar às Aulas em vídeo
           </Button>
@@ -236,7 +251,6 @@ export default function VideoPlayerPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <AppHeader />
 
       <main className="container max-w-5xl px-4 py-4 sm:py-6">
         {/* Back nav */}
@@ -245,7 +259,7 @@ export default function VideoPlayerPage() {
         </button>
 
         {/* Title bar */}
-        <div className="mb-4 animate-content-show" style={{ backgroundColor: `${categoryColor}12`, borderLeft: `3px solid ${categoryColor}` }}>
+        <div className="mb-4 animate-content-show rounded-r-xl border-l-[3px] border-primary bg-primary/10">
           <div className="px-4 py-3">
             <h1 className="text-base sm:text-lg font-bold text-foreground leading-snug">
               {material.title}
@@ -262,14 +276,20 @@ export default function VideoPlayerPage() {
             {error ? (
               <div className="w-full aspect-video flex flex-col items-center justify-center bg-muted/10 text-muted-foreground gap-3">
                 <AlertCircle className="h-8 w-8 opacity-50" />
-                <p className="text-sm font-medium">{isYouTubeUrl(material.file_url) && !material.file_path ? 'Esta aula era um link externo e foi retirada das aulas em vídeo' : 'Não foi possível carregar o vídeo'}</p>
-                {videoUrl && !(isYouTubeUrl(material.file_url) && !material.file_path) && (
-                  <Button size="sm" variant="outline" asChild>
-                    <a href={videoUrl} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Abrir externamente
-                    </a>
+                <p className="text-sm font-medium">Não foi possível carregar o vídeo</p>
+                <p className="max-w-md px-4 text-center text-xs">{error}</p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button size="sm" onClick={retryLoad}>
+                    Tentar novamente
                   </Button>
-                )}
+                  {videoUrl && !(isYouTubeUrl(material.file_url) && !material.file_path) && (
+                    <Button size="sm" variant="outline" asChild>
+                      <a href={videoUrl} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Abrir externamente
+                      </a>
+                    </Button>
+                  )}
+                </div>
               </div>
             ) : (
               <>
@@ -289,7 +309,7 @@ export default function VideoPlayerPage() {
                   onLoadedMetadata={() => { if (videoRef.current) setDuration(videoRef.current.duration); }}
                   onWaiting={() => setBuffering(true)}
                   onCanPlay={() => setBuffering(false)}
-                  onError={() => setError(true)}
+                  onError={() => setError('O arquivo do vídeo não carregou. Pode ser a conexão ou o formato do arquivo. Tente novamente.')} 
                   onEnded={() => setPlaying(false)}
                 />
                 {/* Play overlay when paused */}
@@ -316,28 +336,28 @@ export default function VideoPlayerPage() {
                 onClick={seek}
               >
                 <div
-                  className="h-full rounded-full transition-all duration-100"
-                  style={{ width: `${progress}%`, backgroundColor: categoryColor }}
+                  className="h-full rounded-full bg-primary transition-all duration-100"
+                  style={{ width: `${progress}%` }}
                 />
                 <div
-                  className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                  style={{ left: `${progress}%`, backgroundColor: categoryColor, transform: `translate(-50%, -50%)` }}
+                  className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-primary opacity-0 group-hover:opacity-100 transition-opacity"
+                  style={{ left: `${progress}%`, transform: `translate(-50%, -50%)` }}
                 />
               </div>
 
               {/* Controls */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1 sm:gap-2">
-                  <button onClick={togglePlay} className="p-1.5 rounded-md hover:bg-muted/50 transition-colors">
+                  <button onClick={togglePlay} aria-label={playing ? 'Pausar vídeo' : 'Reproduzir vídeo'} title={playing ? 'Pausar' : 'Reproduzir'} className="p-1.5 rounded-md hover:bg-muted/50 transition-colors">
                     {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
                   </button>
-                  <button onClick={() => skip(-10)} className="p-1.5 rounded-md hover:bg-muted/50 transition-colors">
+                  <button onClick={() => skip(-10)} aria-label="Voltar 10 segundos" title="Voltar 10s" className="p-1.5 rounded-md hover:bg-muted/50 transition-colors">
                     <SkipBack className="h-3.5 w-3.5" />
                   </button>
-                  <button onClick={() => skip(10)} className="p-1.5 rounded-md hover:bg-muted/50 transition-colors">
+                  <button onClick={() => skip(10)} aria-label="Avançar 10 segundos" title="Avançar 10s" className="p-1.5 rounded-md hover:bg-muted/50 transition-colors">
                     <SkipForward className="h-3.5 w-3.5" />
                   </button>
-                  <button onClick={toggleMute} className="p-1.5 rounded-md hover:bg-muted/50 transition-colors">
+                  <button onClick={toggleMute} aria-label={muted ? 'Ativar som' : 'Silenciar'} title={muted ? 'Ativar som' : 'Silenciar'} className="p-1.5 rounded-md hover:bg-muted/50 transition-colors">
                     {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                   </button>
                   <span className="text-[10px] text-muted-foreground font-mono-label ml-1">
@@ -346,12 +366,14 @@ export default function VideoPlayerPage() {
                 </div>
                 <div className="flex items-center gap-1">
                   <button
+                    aria-label={showTranscript ? 'Ocultar legenda' : 'Mostrar legenda'}
+                    title={showTranscript ? 'Ocultar legenda' : 'Mostrar legenda'}
                     onClick={() => setShowTranscript(!showTranscript)}
                     className={`p-1.5 rounded-md transition-colors ${showTranscript ? 'bg-primary/15 text-primary' : 'hover:bg-muted/50'}`}
                   >
                     <Subtitles className="h-3.5 w-3.5" />
                   </button>
-                  <button onClick={toggleFullscreen} className="p-1.5 rounded-md hover:bg-muted/50 transition-colors">
+                  <button onClick={toggleFullscreen} aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'} title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'} className="p-1.5 rounded-md hover:bg-muted/50 transition-colors">
                     {isFullscreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
                   </button>
                 </div>

@@ -9,7 +9,6 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useStudyPlans, useStudyPlanDetail } from '@/hooks/useStudyPlans';
-import { AppHeader } from '@/components/AppHeader';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -514,7 +513,6 @@ export default function PlanoEstudosPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppHeader />
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
         {selected ? (
           <PlanDetail

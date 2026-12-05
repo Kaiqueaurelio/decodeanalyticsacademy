@@ -1,7 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, CalendarRange } from 'lucide-react';
-import { AppHeader } from '@/components/AppHeader';
 import { Button } from '@/components/ui/button';
 import { ScheduleGrid, type ScheduleSlot, type CoordinatorSlot } from '@/components/dashboard/ScheduleGrid';
 import { useAuth } from '@/hooks/useAuth';
@@ -92,7 +91,6 @@ export default function SchedulePage() {
   return (
     <PageTransition>
       <div className="min-h-screen bg-background">
-        <AppHeader />
         <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 py-12">
           <div className="mb-8 flex items-center justify-between">
             <div className="flex items-center gap-4">

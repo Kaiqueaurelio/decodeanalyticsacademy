@@ -1044,13 +1044,16 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
   const loadAll = async () => {
     setRefreshing(true);
     try {
-      const [apResult, exResult, ansResult, matsResult, catsResult, profsResult] = await Promise.all([
+      const [apResult, exResult, ansResult, matsResult, catsResult, profsResult] = await Promise.race([
+        Promise.all([
         supabase.from('apostilas').select('*').order('created_at', { ascending: false }),
         (supabase as any).rpc('admin_list_exercises'),
         supabase.from('answers').select('*'),
         supabase.from('materials').select('*').order('created_at', { ascending: false }),
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
         supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+        ]),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('admin-sync-timeout')), 20000)),
       ]);
       const failed = [apResult, exResult, ansResult, matsResult, catsResult, profsResult]
         .filter((result) => result.error);
@@ -1110,7 +1113,9 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
       if (!catsResult.error) setDbCategories((cats || []).map(c => ({ id: c.id, name: c.name, sort_order: c.sort_order })));
     } catch (error) {
       console.error('[AdminPage] erro inesperado ao sincronizar dados:', error);
-      toast.error('Não foi possível sincronizar o painel. Os dados já carregados foram preservados.');
+      toast.error(error instanceof Error && error.message === 'admin-sync-timeout'
+        ? 'A sincronização demorou demais (mais de 20 segundos). Tente atualizar novamente.'
+        : 'Não foi possível sincronizar o painel. Os dados já carregados foram preservados.');
     } finally {
       setRefreshing(false);
     }
@@ -2052,7 +2057,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
               aria-label="Trocar de seção"
             >
               <h2 className="text-base font-bold text-foreground truncate">{currentTabMeta.title}</h2>
-              <p className="text-[10px] text-muted-foreground hidden sm:block truncate">{currentTabMeta.desc} · v4.1.0</p>
+              <p className="text-[10px] text-muted-foreground hidden sm:block truncate">{currentTabMeta.desc}</p>
             </button>
 
 
@@ -2068,7 +2073,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
               </div>
             )}
 
-            <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={loadAll} disabled={refreshing} aria-label="Atualizar">
+            <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={loadAll} disabled={refreshing} aria-label="Atualizar" title={refreshing ? 'Atualizando…' : 'Atualizar dados'}>
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
             </Button>
           </header>

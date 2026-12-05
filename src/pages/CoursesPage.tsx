@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AppHeader } from '@/components/AppHeader';
 import { Watermark } from '@/components/Watermark';
 import { AdBanner } from '@/components/AdBanner';
 import { Badge } from '@/components/ui/badge';
@@ -56,7 +55,6 @@ export default function CoursesPage() {
   return (
     <div className="min-h-dvh bg-background relative selection:bg-primary/20">
       <Watermark />
-      <AppHeader />
 
       <main className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-20 pt-4 sm:px-6 lg:px-8">
         <div className="mb-5 flex items-center justify-between gap-3">

@@ -5,7 +5,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useGamification } from '@/hooks/useGamification';
-import { AppHeader } from '@/components/AppHeader';
 import { Watermark } from '@/components/Watermark';
 import { CommentsWidget } from '@/components/CommentsWidget';
 import { Button } from '@/components/ui/button';
@@ -253,7 +252,6 @@ export default function ExercisesPage() {
   if (loading) {
     return (
       <div className="min-h-dvh bg-background">
-        <AppHeader />
         <main className="container py-12 px-4 max-w-2xl">
           <div className="space-y-4">
             {[...Array(8)].map((_, i) => (
@@ -286,7 +284,6 @@ export default function ExercisesPage() {
         </div>
       )}
 
-      <AppHeader />
       <main className="container py-6 px-4 relative z-10 max-w-2xl mx-auto">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">

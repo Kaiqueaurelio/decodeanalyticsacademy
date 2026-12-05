@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -86,7 +85,6 @@ export default function ExerciciosIndexPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <AppHeader />
       <main className="mx-auto w-full max-w-screen-lg px-4 py-6 sm:py-10">
         <div className="mb-6 flex items-center gap-3">
           <div className="rounded-xl bg-primary/10 p-2.5 text-primary">

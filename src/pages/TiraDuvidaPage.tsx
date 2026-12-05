@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AppHeader } from "@/components/AppHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -72,7 +71,6 @@ export default function TiraDuvidaPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <AppHeader />
 
       <main className="container max-w-3xl mx-auto px-4 py-6 pb-24">
         <div className="flex items-center justify-between mb-6">

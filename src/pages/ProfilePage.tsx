@@ -4,7 +4,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserProfile } from '@/hooks/queries/useUserProfile';
 import { useGamification } from '@/hooks/useGamification';
-import { AppHeader } from '@/components/AppHeader';
 import { EvolutionChart } from '@/components/EvolutionChart';
 import { KawaiiSlider } from '@/components/KawaiiSlider';
 import { BiometricToggle } from '@/components/BiometricToggle';
@@ -183,7 +182,6 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-dvh bg-background selection:bg-primary/20">
-      <AppHeader />
       <main className="container py-6 px-4 max-w-2xl animate-content-show">
         <button onClick={() => navigate('/dashboard')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground smooth-all mb-4">
           <ArrowLeft className="h-4 w-4" /> Voltar

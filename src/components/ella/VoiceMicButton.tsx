@@ -69,6 +69,7 @@ export function VoiceMicButton({ onTranscript, disabled, className }: VoiceMicBu
       disabled={disabled || !recognition}
       className={className}
       title={isListening ? "Parar de ouvir" : "Falar com a Ella"}
+      aria-label={isListening ? "Parar de ouvir" : "Falar com a Ella"}
     >
       {isListening ? (
         <MicOff className="h-4 w-4 animate-pulse" />
