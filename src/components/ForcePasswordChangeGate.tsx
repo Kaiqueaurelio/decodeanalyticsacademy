@@ -31,7 +31,6 @@ export function ForcePasswordChangeGate() {
     if (pw1.length < 8) return 'Use pelo menos 8 caracteres.';
     if (pw1.length > 72) return 'Máximo de 72 caracteres.';
     if (!/[A-Za-z]/.test(pw1) || !/\d/.test(pw1)) return 'Inclua letras e números.';
-    if (pw1 === 'Vivi@2026') return 'Escolha uma senha diferente da inicial.';
     return null;
   };
 
