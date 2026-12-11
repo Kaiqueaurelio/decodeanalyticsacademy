@@ -103,7 +103,7 @@ function TypewriterWords() {
   return (
     <span className="mt-2 block min-h-[1.2em] text-[#00f0ff]">
       {displayText}
-      <span className="ml-1 animate-pulse border-r-4 border-[#00f0ff]" />
+      <span className="ml-1 border-r-4 border-[#00f0ff]" />
     </span>
   );
 }

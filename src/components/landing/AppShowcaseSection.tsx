@@ -23,7 +23,7 @@ export function AppShowcaseSection() {
         <Reveal from="bottom" distance={40}>
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-cyan-400/30 bg-cyan-400/5 mb-5">
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
               <span className="text-xs tracking-[0.2em] text-cyan-300 font-semibold">VEJA POR DENTRO</span>
             </div>
             <h2 className="text-4xl md:text-6xl font-bold text-white tracking-tight leading-[1.05]">
