@@ -23,7 +23,7 @@ import type { Tables } from '@/integrations/supabase/types';
 
 /** Limpa título de arquivo só na exibição (sem alterar o dado salvo). */
 function cleanDisplayTitle(raw: string | null | undefined): string {
-  if (!raw) return 'Sem título';
+  if (!raw) return 'Material de estudo';
   let t = raw;
   try { t = decodeURIComponent(t); } catch { /* mantém original */ }
   t = t
@@ -33,7 +33,7 @@ function cleanDisplayTitle(raw: string | null | undefined): string {
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return t || 'Sem título';
+  return t || 'Material de estudo';
 }
 
 type Material = Tables<'materials'>;
@@ -127,7 +127,7 @@ export default function BibliotecaPage() {
   };
 
   const categoryName = (id: string | null) =>
-    categories.find(c => c.id === id)?.name ?? 'Sem disciplina';
+    categories.find(c => c.id === id)?.name ?? 'Geral';
 
   return (
     <div className="min-h-dvh bg-background selection:bg-primary/20">
