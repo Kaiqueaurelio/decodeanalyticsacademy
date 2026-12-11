@@ -140,3 +140,12 @@ root.render(
 window.setTimeout(() => {
   void checkAndCleanOldCaches().finally(() => registerServiceWorker());
 }, 5000);
+
+// Pré-carrega telas principais em tempo ocioso para reduzir skeleton na navegação.
+if ('requestIdleCallback' in window) {
+  requestIdleCallback(() => {
+    void import('./pages/DashboardPage');
+    void import('./pages/BibliotecaPage');
+    void import('./pages/ExercisesPage');
+  }, { timeout: 4000 });
+}
