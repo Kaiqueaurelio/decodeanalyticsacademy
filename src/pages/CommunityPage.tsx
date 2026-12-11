@@ -368,7 +368,7 @@ export default function CommunityPage() {
               <div className="flex items-center justify-center py-10">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
-            ) : posts.length === 0 ? (
+            ) : posts.length === 0 && activeChannel ? (
               <Card className="p-10 text-center">
                 <MessageCircle className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
                 <p className="text-sm text-muted-foreground">
