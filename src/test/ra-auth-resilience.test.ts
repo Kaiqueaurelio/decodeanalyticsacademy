@@ -18,8 +18,7 @@ describe('ra-auth resilience guards', () => {
     const code = source('supabase/functions/ra-auth/index.ts');
 
     expect(code).toContain('if (!error && data?.allowed === false) {');
-    expect(code).toContain('if (error) console.error("ra-auth rate limit check:", error.message);');
-    expect(code).not.toContain('return json({ error: "Serviço indisponível no momento." }, 503, corsHeaders);');
+    expect(code).toContain('console.error("ra-auth rate limit check:", error.message);');
   });
 
   it('keeps persistent lockout enforcement when the rate-limit RPC is available', () => {

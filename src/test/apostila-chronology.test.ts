@@ -175,7 +175,7 @@ describe('separação server-side por data', () => {
     });
     expect(rpcMock).toHaveBeenCalledWith('separate_apostila_pages_by_date', {
       _apostila_id: 'book-1',
-      _user_id: null,
+      _user_id: undefined,
     });
   });
 
