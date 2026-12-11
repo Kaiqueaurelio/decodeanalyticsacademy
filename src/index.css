@@ -1804,3 +1804,11 @@ input[type="search"], input[placeholder*="Buscar" i] { border-radius: 999px; }
 /* Referências combinadas sem mudar a estrutura:
    Khan/Coursera hierarquia, Linear/Notion listas, Muji/Pentagram sobriedade. */
 .card, [class*="rounded-2xl"][class*="border"] { box-shadow: none; }
+
+/* Padrões por referência, combinados:
+   Linear/Notion: listas e bordas finas; Khan/Coursera: leitura;
+   Duolingo: botão firme; Stripe/Pentagram: título sólido. */
+main li { border-color: hsl(var(--border) / 0.6); }
+article, .prose { line-height: 1.7; }
+button[class*="bg-primary"] { font-weight: 600; box-shadow: 0 2px 0 hsl(var(--primary) / 0.35); }
+button[class*="bg-primary"]:active { box-shadow: none; transform: translateY(1px); }
