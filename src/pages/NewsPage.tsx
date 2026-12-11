@@ -203,7 +203,7 @@ export default function NewsPage() {
 
         {/* Filters */}
         <div className="max-w-5xl mx-auto px-4 pb-3 -mt-1">
-          <div className="flex gap-2 overflow-x-auto scrollbar-none">
+          <div className="flex flex-wrap gap-2 scrollbar-none">
             {FILTERS.map((f) => {
               const active = f === filter;
               return (

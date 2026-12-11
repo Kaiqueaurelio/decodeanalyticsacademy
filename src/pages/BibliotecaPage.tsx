@@ -162,7 +162,7 @@ export default function BibliotecaPage() {
         </div>
 
         {/* Type chips */}
-        <div className="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-hide">
+        <div className="flex flex-wrap gap-2 pb-2 mb-3 scrollbar-hide">
           {TYPE_GROUPS.map(g => {
             const active = typeFilter === g.key;
             const n = counts[g.key] ?? 0;
@@ -184,7 +184,7 @@ export default function BibliotecaPage() {
 
         {/* Category chips */}
         {categories.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto pb-3 mb-5 scrollbar-hide">
+          <div className="flex flex-wrap gap-2 pb-3 mb-5 scrollbar-hide">
             <button
               onClick={() => { setCategoryFilter('all'); setVisibleCount(24); }}
               className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border transition-all ${
