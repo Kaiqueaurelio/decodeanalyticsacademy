@@ -295,7 +295,7 @@ export default function ExercisesPage() {
               <BookOpen className="h-4 w-4 text-primary shrink-0" />
               <h1 className="text-base font-bold truncate sm:text-lg">Exercícios</h1>
             </div>
-            <p className="text-muted-foreground text-xs truncate mt-0.5">{title}</p>
+            <p className="text-muted-foreground text-xs mt-0.5">{title}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {exercises.length > 0 && (
