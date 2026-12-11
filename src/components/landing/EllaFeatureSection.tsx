@@ -115,7 +115,7 @@ function CapabilityCard({
         ease: [0.22, 1, 0.36, 1],
       }}
       className={cn(
-        'group rounded-xl border border-border/60 bg-card/50 p-4 backdrop-blur-sm',
+        'group rounded-xl border border-border/60 bg-card/50 p-4',
         'transition-all duration-200',
         'hover:border-primary/30 hover:bg-card/70 hover:-translate-y-0.5',
         'focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background',
@@ -169,7 +169,7 @@ export function EllaFeatureSection() {
           >
             <div
               className={cn(
-                'relative mx-auto w-fit rounded-3xl border border-border/60 bg-card/60 p-6 backdrop-blur-sm',
+                'relative mx-auto w-fit rounded-3xl border border-border/60 bg-card/60 p-6',
                 'sm:p-8',
               )}
             >
@@ -271,7 +271,7 @@ export function EllaFeatureSection() {
                 {HOW_IT_WORKS.map((s) => (
                   <li
                     key={s.step}
-                    className="flex gap-4 rounded-xl border border-border/50 bg-card/40 p-4 backdrop-blur-sm"
+                    className="flex gap-4 rounded-xl border border-border/50 bg-card/40 p-4"
                   >
                     <span className="font-mono-label text-sm font-semibold text-primary">{s.step}</span>
                     <div className="min-w-0">
@@ -318,7 +318,7 @@ export function EllaFeatureSection() {
               {TRUST_POINTS.map((t) => (
                 <div
                   key={t.title}
-                  className="rounded-xl border border-border/50 bg-card/40 p-4 backdrop-blur-sm"
+                  className="rounded-xl border border-border/50 bg-card/40 p-4"
                 >
                   <t.icon className="h-4 w-4 text-primary" aria-hidden="true" />
                   <p className="mt-2.5 text-sm font-semibold leading-tight text-foreground">{t.title}</p>
@@ -333,7 +333,7 @@ export function EllaFeatureSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-40px' }}
               transition={{ duration: 0.5, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-8 rounded-xl border-l-2 border-primary bg-card/40 p-5 backdrop-blur-sm"
+              className="mt-8 rounded-xl border-l-2 border-primary bg-card/40 p-5"
             >
               <Quote className="h-4 w-4 text-primary/70" aria-hidden="true" />
               <p className="mt-2 text-sm leading-relaxed text-foreground">

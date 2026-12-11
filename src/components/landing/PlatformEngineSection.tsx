@@ -99,7 +99,7 @@ function Panel({ children, className }: { children: React.ReactNode; className?:
   return (
     <div
       className={cn(
-        'rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-5 sm:p-6',
+        'rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6',
         'transition-all duration-200',
         className,
       )}

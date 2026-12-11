@@ -28,7 +28,7 @@ export function AppShowcaseSection() {
             </div>
             <h2 className="text-4xl md:text-6xl font-bold text-white tracking-tight leading-[1.05]">
               Tudo que você precisa para<br />
-              <span className="bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">dominar sua graduação</span>
+              <span className="text-primary">dominar sua graduação</span>
             </h2>
             <p className="mt-5 text-base md:text-lg text-white/55 max-w-2xl mx-auto">
               Um tour rápido pelo dia a dia na Academy: do dashboard ao ranking semanal.

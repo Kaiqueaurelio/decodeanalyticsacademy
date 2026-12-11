@@ -118,7 +118,7 @@ export function SponsorsSection() {
           {WHY.map((item) => (
             <div
               key={item.title}
-              className="rounded-2xl border border-border/60 bg-card/40 p-5 backdrop-blur-sm sm:p-6"
+              className="rounded-2xl border border-border/60 bg-card/40 p-5 sm:p-6"
             >
               <item.icon className="mb-3 h-5 w-5 text-primary" strokeWidth={1.75} />
               <h3 className="font-display text-lg leading-tight">{item.title}</h3>
@@ -135,7 +135,7 @@ export function SponsorsSection() {
             {PLANS.map((plan) => (
               <div
                 key={plan.name}
-                className={`flex flex-col rounded-2xl border p-5 backdrop-blur-sm sm:p-6 ${
+                className={`flex flex-col rounded-2xl border p-5 sm:p-6 ${
                   plan.featured
                     ? 'border-primary/50 bg-primary/5'
                     : 'border-border/60 bg-card/40'
@@ -185,7 +185,7 @@ export function SponsorsSection() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border/60 bg-card/40 p-6 text-center backdrop-blur-sm sm:p-8">
+        <div className="rounded-2xl border border-border/60 bg-card/40 p-6 text-center sm:p-8">
           <Handshake className="mx-auto mb-3 h-6 w-6 text-primary" strokeWidth={1.75} />
           <h3 className="font-display text-2xl leading-tight sm:text-3xl">
             Coloque sua marca onde ela faz diferença

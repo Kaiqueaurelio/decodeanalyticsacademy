@@ -369,7 +369,7 @@ export default function LandingPage() {
           type="button"
           onClick={handleManualPlay}
           aria-label="Reproduzir vídeo de fundo"
-          className="fixed bottom-20 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-primary/40 bg-background/80 text-primary backdrop-blur-sm transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5"
+          className="fixed bottom-20 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-primary/40 bg-background/80 text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5"
         >
           <Play className="h-5 w-5" fill="currentColor" />
         </button>
@@ -410,7 +410,7 @@ export default function LandingPage() {
               <Button
                 size="sm"
                 onClick={() => navigate('/login')}
-                className="rounded-full border border-white/15 bg-white/10 px-5 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-sm hover:bg-white/20"
+                className="rounded-full border border-white/15 bg-white/10 px-5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-white/20"
               >
                 Entrar <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
               </Button>
@@ -428,7 +428,7 @@ export default function LandingPage() {
                   <Target className="h-3.5 w-3.5" />
                   Preparação para o ENEM 2026
                 </div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-purple-400/20 bg-purple-500/5 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-200 backdrop-blur-sm">
+                <div className="inline-flex items-center gap-2 rounded-full border border-purple-400/20 bg-purple-500/5 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-200">
                   <Brain className="h-3.5 w-3.5 text-[#a855f7]" />
                   Assistente Ella Ribeiro
                 </div>
@@ -472,7 +472,7 @@ export default function LandingPage() {
                   <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">Computador e celular</p>
                 </div>
               </div>
-              <div className="hero-signal mx-auto mt-7 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs text-white/70 backdrop-blur-sm">
+              <div className="hero-signal mx-auto mt-7 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs text-white/70">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#00f0ff]" />
                 Conteúdo organizado por semestre e disciplina
               </div>
@@ -830,7 +830,7 @@ export default function LandingPage() {
       {/* ═══ CTA FIXO (mobile) — em portal para escapar de transforms de ancestrais ═══ */}
       {typeof document !== 'undefined' && createPortal(
         <div
-          className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#050508]/92 px-4 py-3 backdrop-blur-md transition-transform duration-300 md:hidden ${showStickyCta ? 'translate-y-0' : 'translate-y-full'}`}
+          className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#050508]/92 px-4 py-3 transition-transform duration-300 md:hidden ${showStickyCta ? 'translate-y-0' : 'translate-y-full'}`}
           style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
         >
           <div className="flex items-center gap-3">

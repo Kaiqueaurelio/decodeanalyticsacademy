@@ -506,7 +506,7 @@ export default function DashboardPage() {
               </Reveal>
               
               <Reveal from="bottom" delay={45}>
-                <div className="rounded-2xl border border-border bg-gradient-to-br from-card to-accent/5 p-5">
+                <div className="rounded-2xl border border-border bg-card p-5">
                   <header className="flex items-center gap-2 mb-4">
                     <div className="h-8 w-8 rounded-lg bg-accent/20 text-accent flex items-center justify-center">
                       <Search className="h-4 w-4" />
@@ -546,7 +546,7 @@ export default function DashboardPage() {
             />
           </Reveal>
 
-          <section id="minhas-disciplinas" className="scroll-mt-24 rounded-2xl border border-border bg-card/40 backdrop-blur-sm p-4 sm:p-6 transition-all duration-500">
+          <section id="minhas-disciplinas" className="scroll-mt-24 rounded-2xl border border-border bg-card/40 p-4 sm:p-6 transition-all duration-500">
             <header className="flex flex-col gap-4 mb-6 md:flex-row md:items-center md:justify-between">
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2">
