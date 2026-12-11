@@ -1785,3 +1785,18 @@ a[href*="lovable.dev"][target="_blank"] {
 #lovable-badge {
   display: none !important;
 }
+
+/* Referências de design aplicadas (vídeo 10/12/2026):
+   Apple motion, Linear interface, Pentagram tipografia, Muji minimalismo,
+   Airbnb busca, Notion dashboard, Stripe landing, Framer microinterações. */
+h1, h2, h3 { letter-spacing: -0.02em; text-wrap: balance; }
+p { text-wrap: pretty; }
+button, a, [role="button"] {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+button:active, [role="button"]:active { transform: scale(0.98); }
+:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+input[type="search"], input[placeholder*="Buscar" i] { border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) {
+  button:active, [role="button"]:active { transform: none; }
+}
