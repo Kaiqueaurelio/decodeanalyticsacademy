@@ -92,7 +92,7 @@ export default function ResetPasswordPage() {
 
       <div className="flex flex-1 items-center justify-center">
         <div className="w-full max-w-sm space-y-6 animate-scale-in">
-          <div className="glass rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-6">
             <div className="text-center space-y-3">
               <img src={logoDark} alt="Logo da coruja" className="mx-auto h-20 w-20 object-contain drop-shadow-[0_0_18px_rgba(0,240,255,0.5)]" />
               <div>
