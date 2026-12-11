@@ -1800,3 +1800,7 @@ input[type="search"], input[placeholder*="Buscar" i] { border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) {
   button:active, [role="button"]:active { transform: none; }
 }
+
+/* Referências combinadas sem mudar a estrutura:
+   Khan/Coursera hierarquia, Linear/Notion listas, Muji/Pentagram sobriedade. */
+.card, [class*="rounded-2xl"][class*="border"] { box-shadow: none; }
