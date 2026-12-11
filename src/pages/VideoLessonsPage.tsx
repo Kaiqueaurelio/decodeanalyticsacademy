@@ -28,7 +28,7 @@ export default function VideoLessonsPage() {
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
       ]);
       if (cancelled) return;
-      setLessons((lessonsRes.data || []).filter((l) => !isAudioFile(l.file_path)));
+      setLessons((lessonsRes.data || []).filter((l) => !isAudioFile(l.file_path) && !isAudioFile(l.title)));
       setCategories(categoriesRes.data || []);
       setLoading(false);
     })();
