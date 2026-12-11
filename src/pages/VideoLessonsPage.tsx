@@ -167,7 +167,7 @@ export default function VideoLessonsPage() {
                 </div>
                 <div className="space-y-1 p-4">
                   {cat && <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">{cat}</p>}
-                  <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">{lesson.title}</h2>
+                  <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">{(() => { try { return decodeURIComponent(lesson.title); } catch { return lesson.title; } })()}</h2>
                   {lesson.description && (
                     <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">{lesson.description}</p>
                   )}
