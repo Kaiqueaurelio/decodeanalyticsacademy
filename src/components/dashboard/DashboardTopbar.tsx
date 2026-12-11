@@ -181,7 +181,7 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
             onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }}
             onFocus={() => { if (query.trim()) setSearchOpen(true); }}
             onKeyDown={(e) => { if (e.key === 'Escape') setSearchOpen(false); }}
-            placeholder="Buscar por título de apostila ou disciplina"
+            placeholder="Buscar apostila ou disciplina"
             aria-label="Buscar por título de apostila ou disciplina"
             aria-expanded={searchOpen && query.trim().length > 0}
             className="w-full h-10 md:h-11 pl-10 pr-3 md:pr-4 rounded-xl md:rounded-2xl bg-card/60 border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:bg-card transition-all"
