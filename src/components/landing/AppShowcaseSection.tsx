@@ -13,10 +13,10 @@ const chips = [
 
 export function AppShowcaseSection() {
   return (
-    <section className="relative py-28 md:py-36" style={{ background: 'linear-gradient(180deg, rgba(5,5,8,0.45) 0%, rgba(10,10,20,0.6) 50%, rgba(5,5,8,0.45) 100%)' }}>
+    <section className="relative py-28 md:py-36">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[800px] h-[800px] rounded-full blur-[140px] opacity-20" style={{ background: 'radial-gradient(circle, #00f0ff, transparent 60%)' }} />
-        <div className="absolute -bottom-40 right-0 w-[600px] h-[600px] rounded-full blur-[140px] opacity-20" style={{ background: 'radial-gradient(circle, #a855f7, transparent 60%)' }} />
+        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[800px] h-[800px] rounded-full blur-[140px] opacity-20" />
+        <div className="absolute -bottom-40 right-0 w-[600px] h-[600px] rounded-full blur-[140px] opacity-20" />
       </div>
 
       <div className="relative max-w-6xl mx-auto px-6">
@@ -45,7 +45,7 @@ export function AppShowcaseSection() {
             className="relative mx-auto max-w-5xl"
           >
             {/* glow */}
-            <div className="absolute -inset-6 rounded-3xl opacity-60 blur-2xl" style={{ background: 'linear-gradient(135deg, rgba(0,240,255,0.4), rgba(168,85,247,0.4))' }} />
+            <div className="absolute -inset-6 rounded-3xl opacity-60 blur-2xl" />
 
             {/* device frame */}
             <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#08080f] shadow-2xl">
@@ -63,7 +63,7 @@ export function AppShowcaseSection() {
             </div>
 
             {/* bottom shadow */}
-            <div className="absolute -bottom-10 left-10 right-10 h-10 rounded-full blur-2xl opacity-50" style={{ background: 'radial-gradient(ellipse, rgba(0,240,255,0.5), transparent 70%)' }} />
+            <div className="absolute -bottom-10 left-10 right-10 h-10 rounded-full blur-2xl opacity-50" />
           </motion.div>
         </Reveal>
 

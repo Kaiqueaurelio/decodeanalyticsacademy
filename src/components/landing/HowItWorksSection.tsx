@@ -70,7 +70,7 @@ export function HowItWorksSection() {
     <section id="como-funciona" className="py-16 sm:py-24 px-4 relative overflow-hidden">
       <div
         className="absolute -top-24 right-0 h-[360px] w-[360px] rounded-full blur-[140px] opacity-25 pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #a855f7, transparent 60%)' }}
+       
       />
       <div className="container mx-auto max-w-5xl relative">
         <div className="text-center mb-10 sm:mb-14">

@@ -140,20 +140,17 @@ export function EllaFeatureSection() {
     <section
       id="ella"
       className="relative overflow-hidden px-5 py-24 md:py-32"
-      style={{
-        background:
-          'linear-gradient(180deg, hsl(var(--background) / 0.45) 0%, hsl(var(--card) / 0.25) 50%, hsl(var(--background) / 0.45) 100%)',
-      }}
+     
     >
       {/* Ambient glow — usando primary/accent do tema, sem cores hardcoded */}
       <div
         className="pointer-events-none absolute -left-32 top-1/2 h-[420px] w-[420px] -translate-y-1/2 rounded-full blur-[140px] opacity-20"
-        style={{ background: 'radial-gradient(circle, hsl(var(--primary)), transparent 60%)' }}
+       
         aria-hidden="true"
       />
       <div
         className="pointer-events-none absolute -right-32 top-1/3 h-[360px] w-[360px] rounded-full blur-[140px] opacity-16"
-        style={{ background: 'radial-gradient(circle, hsl(var(--accent)), transparent 60%)' }}
+       
         aria-hidden="true"
       />
 
@@ -177,7 +174,7 @@ export function EllaFeatureSection() {
               <div className="relative mx-auto h-40 w-40 sm:h-48 sm:w-48">
                 <div
                   className="absolute -inset-3 rounded-full opacity-40 blur-xl"
-                  style={{ background: 'radial-gradient(circle, hsl(var(--primary)), transparent 70%)' }}
+                 
                   aria-hidden="true"
                 />
                 <div className="relative h-full w-full overflow-hidden rounded-full border-2 border-primary/30 bg-card">

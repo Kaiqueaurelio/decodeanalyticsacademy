@@ -530,7 +530,7 @@ export default function LandingPage() {
             <ScrollReveal className="lg:col-span-2 lg:row-span-2" delay={0.1}>
               <div
                 className="h-full rounded-xl p-8 md:p-10 relative overflow-hidden group transition-all duration-500 hover:shadow-[0_0_40px_rgba(0,240,255,0.1)]"
-                style={{ background: 'linear-gradient(135deg, #0a0a14, #0f0f1a)', border: '1px solid rgba(0,240,255,0.1)' }}
+                style={{ background: '#0a0a14', border: '1px solid rgba(0,240,255,0.1)' }}
               >
                 <div className="absolute top-0 right-0 w-60 h-60 rounded-full blur-[100px] opacity-20" style={{ background: '#00f0ff' }} />
                 <div className="relative">
@@ -585,7 +585,7 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ ROADMAP / TRILHA ACADÊMICA ═══ */}
-      <section id="roadmap" className="relative py-28 md:py-36" style={{ background: 'linear-gradient(180deg, rgba(5,5,8,0.4) 0%, rgba(10,10,20,0.55) 50%, rgba(5,5,8,0.4) 100%)' }}>
+      <section id="roadmap" className="relative py-28 md:py-36" style={{ background: '#0a0a14' }}>
         <div className="max-w-7xl mx-auto px-5">
           <div className="grid lg:grid-cols-2 gap-16 items-start">
             {/* Left — sticky text */}
@@ -710,7 +710,7 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ POR QUE DECODE ═══ */}
-      <section className="relative py-28 md:py-36" style={{ background: 'linear-gradient(180deg, rgba(5,5,8,0.4) 0%, rgba(13,13,22,0.55) 50%, rgba(5,5,8,0.4) 100%)' }}>
+      <section className="relative py-28 md:py-36" style={{ background: '#0d0d16' }}>
         <div className="max-w-7xl mx-auto px-5">
           <ScrollReveal className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold">
@@ -724,7 +724,7 @@ export default function LandingPage() {
             <ScrollReveal delay={0.1}>
               <div
                 className="rounded-xl p-8 relative overflow-hidden group transition-all duration-500 hover:shadow-[0_0_40px_rgba(0,240,255,0.1)]"
-                style={{ background: 'linear-gradient(135deg, #0a0a12, #0a0f14)', border: '1px solid rgba(0,240,255,0.1)' }}
+                style={{ background: '#0a0a12', border: '1px solid rgba(0,240,255,0.1)' }}
               >
                 <div className="absolute top-0 right-0 w-40 h-40 rounded-full blur-[80px] opacity-10" style={{ background: '#00f0ff' }} />
                 <div className="relative">
@@ -750,7 +750,7 @@ export default function LandingPage() {
             <ScrollReveal delay={0.2}>
               <div
                 className="rounded-xl p-8 relative overflow-hidden group transition-all duration-500 hover:shadow-[0_0_40px_rgba(168,85,247,0.1)]"
-                style={{ background: 'linear-gradient(135deg, #0a0a12, #0f0a14)', border: '1px solid rgba(168,85,247,0.1)' }}
+                style={{ background: '#0a0a12', border: '1px solid rgba(168,85,247,0.1)' }}
               >
                 <div className="absolute top-0 right-0 w-40 h-40 rounded-full blur-[80px] opacity-10" style={{ background: '#a855f7' }} />
                 <div className="relative">

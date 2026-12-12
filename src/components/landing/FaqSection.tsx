@@ -35,7 +35,7 @@ export function FaqSection() {
     <section id="faq" className="py-16 sm:py-24 px-4 relative overflow-hidden">
       <div
         className="absolute -bottom-24 left-0 h-[360px] w-[360px] rounded-full blur-[140px] opacity-20 pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #00f0ff, transparent 60%)' }}
+       
       />
       <div className="container mx-auto max-w-3xl relative">
         <div className="text-center mb-10">
