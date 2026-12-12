@@ -20,6 +20,7 @@ export default function RevisaoPage() {
   const { isAdmin } = useAuth();
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
   const [denied, setDenied] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
   const [detail, setDetail] = useState<Detail | null>(null);
   const [target, setTarget] = useState<string>('main');
@@ -31,7 +32,23 @@ export default function RevisaoPage() {
 
   const loadQueue = async () => {
     const { data, error } = await rpc('get_review_queue');
-    if (error) { setDenied(true); setQueue([]); return; }
+    if (error) {
+      const message = String(error.message || '');
+      const notAuthorized = /not authorized|permission denied|unauthorized/i.test(message);
+      // Admin nunca deve ver "só revisores convidados": se a função falhar
+      // para ele, é indisponibilidade/migração, não falta de convite.
+      if (notAuthorized && !isAdmin) {
+        setDenied(true);
+        setLoadError(null);
+      } else {
+        setDenied(false);
+        setLoadError('A fila de revisão não pôde ser consultada agora. Tente novamente; se continuar, a função de revisão precisa ser verificada no servidor.');
+      }
+      setQueue([]);
+      return;
+    }
+    setDenied(false);
+    setLoadError(null);
     setQueue((data as QueueItem[]) || []);
   };
   const loadReviewers = async () => {
@@ -96,6 +113,14 @@ export default function RevisaoPage() {
     <div className="mx-auto max-w-xl p-6 text-center">
       <h1 className="text-xl font-bold text-foreground">Revisão de apostilas</h1>
       <p className="mt-2 text-sm text-muted-foreground">Esta área é só para revisores convidados pelo administrador.</p>
+    </div>
+  );
+
+  if (loadError) return (
+    <div className="mx-auto max-w-xl space-y-4 p-6 text-center" role="alert">
+      <h1 className="text-xl font-bold text-foreground">Revisão de apostilas</h1>
+      <p className="text-sm text-muted-foreground">{loadError}</p>
+      <Button onClick={() => { setQueue(null); void loadQueue(); }}>Tentar novamente</Button>
     </div>
   );
 

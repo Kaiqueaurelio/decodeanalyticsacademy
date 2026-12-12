@@ -1338,9 +1338,9 @@ function SidebarInner({
         </div>
         <div className="mt-3">
           <div className="mb-1.5 flex items-center justify-between text-[11px] tabular-nums text-muted-foreground">
-            <span>Progresso</span>
+            <span>Progresso das partes</span>
             <span>
-              {completedLessons}/{totalLessons} · {progressPct}%
+              {completedLessons} de {totalLessons} {totalLessons === 1 ? 'parte' : 'partes'} · {progressPct}%
             </span>
           </div>
           <Progress value={progressPct} className="h-1.5" />

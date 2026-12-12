@@ -155,6 +155,13 @@ function renderInline(input: string): { __html: string } {
       return `${pre}${MATH_TOKEN_PREFIX}${mathPlaceholders.length - 1}__`;
     });
 
+  // Expoentes e índices escritos em texto puro, fora de delimitadores LaTeX.
+  safe = safe
+    .replace(/([A-Za-z0-9)\]])(?:\^\{([^{}]{1,24})\}|\^(-?\d+|[A-Za-z]))/g,
+      (_m, base: string, braced?: string, plain?: string) => `${base}<sup>${braced || plain}</sup>`)
+    .replace(/([A-Za-z])(?:_\{([^{}]{1,24})\}|_(\d+|[A-Za-z]))(?![A-Za-z0-9_])/g,
+      (_m, base: string, braced?: string, plain?: string) => `${base}<sub>${braced || plain}</sub>`);
+
   // 1. Markdown inline → HTML
   safe = safe
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, text: string, href: string) =>

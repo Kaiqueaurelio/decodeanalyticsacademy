@@ -3,6 +3,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApostilaContentRenderer } from './ApostilaContentRenderer';
 
 describe('ApostilaContentRenderer', () => {
+  it('renderiza expoentes e índices escritos em texto puro', () => {
+    const { container } = render(
+      <ApostilaContentRenderer content={'A função f(x) = x^2 cresce como 2^10, o termo a_n e x^{n+1} também aparecem.'} />,
+    );
+
+    expect([...container.querySelectorAll('sup')].map((node) => node.textContent)).toEqual(['2', '10', 'n+1']);
+    expect(container.querySelector('sub')?.textContent).toBe('n');
+    expect(container.textContent).not.toContain('x^2');
+  });
+
   it('mantém tabelas HTML como blocos válidos fora de parágrafos', () => {
     const { container } = render(
       <ApostilaContentRenderer

@@ -1,0 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const read = (path: string) => readFileSync(path, 'utf8');
+
+describe('melhorias da Academy', () => {
+  it('renderiza a aba Verificar Apostilas em vez de deixar a tela em branco', () => {
+    const admin = read('src/pages/AdminPage.tsx');
+    expect(admin).toContain("{tab === 'apostila-validation' && <ApostilaValidationDashboard />}");
+  });
+
+  it('não mostra mensagem de revisor convidado quando a fila falha para o admin', () => {
+    const review = read('src/pages/RevisaoPage.tsx');
+    expect(review).toContain('if (notAuthorized && !isAdmin)');
+    expect(review).toContain('Tentar novamente');
+    expect(review).toContain('função de revisão precisa ser verificada no servidor');
+  });
+
+  it('explica que o progresso do leitor conta partes, não seções internas', () => {
+    const reader = read('src/pages/ApostilaReaderPage.tsx');
+    expect(reader).toContain('Progresso das partes');
+    expect(reader).toContain("{totalLessons === 1 ? 'parte' : 'partes'}");
+  });
+});

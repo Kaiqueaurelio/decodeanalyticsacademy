@@ -2138,6 +2138,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                 setFilterSemester={setFilterSemester}
               />
             )}
+            {tab === 'apostila-validation' && <ApostilaValidationDashboard />}
             {tab === 'health-dashboard' && <ApostilaHealthDashboard />}
             {tab === 'cloning-dashboard' && <ApostilaCloningDashboard />}
 
