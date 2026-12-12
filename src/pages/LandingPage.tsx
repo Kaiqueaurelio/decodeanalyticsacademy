@@ -545,7 +545,7 @@ export default function LandingPage() {
                   <h3 className="text-2xl md:text-3xl font-bold mb-3">Apostilas Completas</h3>
                   <p className="text-sm md:text-base leading-relaxed max-w-md" style={{ color: '#94a3b8' }}>
                     Conteúdo estruturado e organizado por semestre e disciplina.
-                    48 disciplinas do 1º ao 8º semestre — com exercícios, resumos e material de apoio.
+                    Disciplinas do 1º ao 8º semestre — com exercícios, resumos e material de apoio.
                   </p>
                   <div className="flex flex-wrap gap-2 mt-6">
                     {['CC', 'SI', 'EC', '1º-8º Sem.', '48 Disciplinas'].map(tag => (
