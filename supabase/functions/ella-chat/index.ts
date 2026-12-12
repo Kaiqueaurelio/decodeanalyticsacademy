@@ -983,7 +983,7 @@ async function runToolBody(name: string, args: any, admin: ReturnType<typeof cre
         const query = String(args.query ?? "").trim().slice(0, 400);
         if (!query) return { ok: false, error: "Informe o que pesquisar." };
         const key = Deno.env.get("GOOGLE_AI_API_KEY");
-        if (!key) return { ok: false, error: "Pesquisa indisponível: chave do provedor não configurada." };
+        if (!key) return { ok: false, error: "Pesquisa indisponível no momento." };
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`,
           {
@@ -1292,7 +1292,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
 
     const friendlyError = (status: number, text: string) => {
       if (status === 429) return "Muitas solicitações agora há pouco. Tente novamente em alguns segundos.";
-      if (status === 401 || status === 403) return "Chave do provedor inválida ou sem permissão. Atualize em Admin → Provedor do Assistente.";
+      if (status === 401 || status === 403) return "A Ella está indisponível no momento. Tente novamente em alguns minutos.";
       return `Assistente indisponível (${status}): ${text.slice(0, 200)}`;
     };
 
