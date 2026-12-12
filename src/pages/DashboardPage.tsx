@@ -87,9 +87,7 @@ export default function DashboardPage() {
 
   // Sincroniza o semestre inicial com o perfil do aluno
   useEffect(() => {
-    if (profile?.semester && selectedSemester === null && !localStorage.getItem('selectedSemestre')) {
-      setSelectedSemester(profile.semester);
-    } else if (selectedSemester === null && !localStorage.getItem('selectedSemestre')) {
+    if (selectedSemester === null && !localStorage.getItem('selectedSemestre')) {
       // Se não houver preferência salva nem semestre no perfil, não filtramos por padrão para mostrar tudo
       setSelectedSemester(null); 
     }
