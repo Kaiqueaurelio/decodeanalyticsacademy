@@ -150,11 +150,3 @@ if ('requestIdleCallback' in window) {
   }, { timeout: 4000 });
 }
 
-// Microsoft Clarity (vídeo 11/12/2026): só carrega se o ID do projeto estiver configurado.
-const clarityId = (import.meta.env.VITE_CLARITY_PROJECT_ID as string | undefined) || 'zrnyz59h78';
-if (clarityId) {
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = `https://www.clarity.ms/tag/${clarityId}`;
-  document.head.appendChild(script);
-}
