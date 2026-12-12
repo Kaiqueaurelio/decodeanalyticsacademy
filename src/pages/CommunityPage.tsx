@@ -61,7 +61,7 @@ const formatTime = (d: string) => {
 };
 
 export default function CommunityPage() {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const [channels, setChannels] = useState<Channel[]>([]);
   const [activeChannel, setActiveChannel] = useState<Channel | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -394,7 +394,7 @@ export default function CommunityPage() {
                     key={post.id}
                     post={post}
                     isOwner={user?.id === post.user_id}
-                    isAdmin={isAdmin}
+                    isAdmin={false}
                     onLike={() => handleLike(post)}
                     onToggleReplies={() => toggleReplies(post.id)}
                     onDelete={() => handleDeletePost(post.id)}

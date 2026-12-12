@@ -26,7 +26,7 @@ export function AppHeader() {
   const activeClass = (path: string) => (isActive(path) ? ' bg-primary/10 hover:bg-primary/20 text-primary' : '');
   const { unreadCount } = useMentionNotifications();
   const badge = unreadCount > 9 ? '9+' : String(unreadCount);
-  const showAdmin = isAdmin;
+  const showAdmin = isAdmin && !location.pathname.startsWith('/admin');
 
   const nav = (path: string) => { navigate(path); setOpen(false); };
 
@@ -86,7 +86,7 @@ export function AppHeader() {
               </Button>
               {showAdmin && (
                 <Button variant="ghost" size="sm" onClick={() => navigate('/admin')} className={`text-xs h-8 px-3 font-sans normal-case tracking-normal${activeClass('/admin')}`}>
-                  <Shield className="mr-1.5 h-3.5 w-3.5" /> Admin
+                  <Shield className="mr-1.5 h-3.5 w-3.5" /> Entrar na Administração
                 </Button>
               )}
               <Button variant="ghost" size="sm" onClick={signOut} className="text-xs h-8 px-3 text-muted-foreground font-sans normal-case tracking-normal">
@@ -145,7 +145,7 @@ export function AppHeader() {
                   </Button>
                   {showAdmin && (
                     <Button variant="ghost" size="sm" className={`min-h-11 justify-start text-sm font-sans normal-case tracking-normal${activeClass('/admin')}`} onClick={() => nav('/admin')}>
-                      <Shield className="mr-2 h-4 w-4" /> Admin
+                      <Shield className="mr-2 h-4 w-4" /> Entrar na Administração
                     </Button>
                   )}
                   <Button variant="ghost" size="sm" className="min-h-11 justify-start text-sm text-destructive font-sans normal-case tracking-normal" onClick={() => { signOut(); setOpen(false); }}>

@@ -35,7 +35,7 @@ import { useUserProfile } from '@/hooks/queries/useUserProfile';
 import { useApostilaProgressMap } from '@/hooks/useApostilaProgressMap';
 import { BY_SEMESTER, canonicalSubjectKey } from '@/lib/subject-semester-map';
 import { CANONICAL_GROUPS, groupByCanonical, type CanonicalGroup } from '@/lib/subjectGroups';
-import { BookOpen, Search, X, ShieldCheck, Clock, Sparkles } from 'lucide-react';
+import { BookOpen, Search, X, Clock, Sparkles } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -48,7 +48,7 @@ import { FeaturedJobsWidget } from '@/components/dashboard/FeaturedJobsWidget';
 const EMPTY_FIXED_APOSTILAS: Record<string, string> = {};
 
 export default function DashboardPage() {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const dashboardSearch = searchParams.get('search') || '';
@@ -266,7 +266,7 @@ export default function DashboardPage() {
     gamification.updateStreak();
     gamification.checkAndAwardBadge('first_login');
 
-  }, [user, isAdmin, profile?.full_name]);
+  }, [user, profile?.full_name]);
 
   const handleOnboardingComplete = () => {
     localStorage.setItem('decode_onboarding_done', 'true');
@@ -340,14 +340,6 @@ export default function DashboardPage() {
           transition={prefersReducedMotion ? undefined : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto w-full max-w-[1440px] flex-1 animate-content-show space-y-6 px-4 py-6 pb-20 sm:px-6 lg:px-8 lg:py-8"
         >
-          {isAdmin && (
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 border border-accent/20">
-              <ShieldCheck className="h-3 w-3 text-accent" />
-              <span className="text-[9px] font-black uppercase tracking-wider text-accent">Modo Administrador Ativo</span>
-              <div className="h-1 w-1 rounded-full bg-accent ml-1" />
-            </div>
-          )}
-
           {profile && !profile.full_name?.trim() && (
             <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>

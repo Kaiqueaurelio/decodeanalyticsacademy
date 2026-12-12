@@ -1131,13 +1131,17 @@ Deno.serve(async (req) => {
     ]);
     const firstName = String((prof as any)?.full_name ?? "").split(" ")[0] || "";
 
+    const body = await req.json();
+
     // Identificador da requisição — usado na auditoria e nos logs.
     const requestId = crypto.randomUUID();
-    // Contexto de autorização derivado apenas de fontes confiáveis (token + banco).
+    // O papel vem do banco. O ambiente do cliente só separa a experiência:
+    // fora da Administração, até uma conta admin recebe apenas tools de aluno.
     const authzCtx: AuthzCtx = buildAuthzCtx({
       userId,
       authHeader,
       isAdminFromDb: isAdminData === true,
+      environment: body?.environment,
       profile: prof as { content_scope?: unknown } | null,
       requestId,
     });
@@ -1166,7 +1170,6 @@ Deno.serve(async (req) => {
     // Mesmo assim, cada execução passa novamente pelo gate em executeTool.
     const availableTools = filterToolCatalog(tools as any[], authzCtx);
 
-    const body = await req.json();
     const incoming: { role: string; content: string }[] = Array.isArray(body.messages) ? body.messages : [];
     const routeCtx: string = body.context ?? "";
     const confirmedAction: ConfirmedAction = body.confirmed_action && typeof body.confirmed_action === "object"

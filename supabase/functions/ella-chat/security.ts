@@ -280,19 +280,22 @@ export function sanitizeRouteContext(routeCtx: unknown): string {
 
 /**
  * Deriva o contexto de autorização a partir de fontes confiáveis (token + banco).
- * Recebe os dados já lidos do servidor; nada vindo do corpo da requisição entra aqui.
+ * O ambiente pedido pelo cliente nunca concede privilégio: ele só pode
+ * rebaixar uma conta administradora para as ferramentas de aluno quando a
+ * conversa acontece fora da Administração.
  */
 export function buildAuthzCtx(input: {
   userId: string;
   authHeader: string;
   isAdminFromDb: unknown;
+  environment?: unknown;
   profile: { content_scope?: unknown } | null;
   requestId: string;
 }): AuthzCtx {
   return {
     userId: input.userId,
     authHeader: input.authHeader,
-    isAdmin: input.isAdminFromDb === true,
+    isAdmin: input.isAdminFromDb === true && input.environment === "admin",
     contentScope: typeof input.profile?.content_scope === "string" ? input.profile.content_scope : "full",
     requestId: input.requestId,
   };

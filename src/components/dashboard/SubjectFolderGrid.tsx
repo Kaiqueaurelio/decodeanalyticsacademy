@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
-import { ChevronRight, PenTool, Plus, LayoutGrid } from 'lucide-react';
+import { ChevronRight, LayoutGrid } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getSubjectColor } from '@/lib/subject-colors';
 import { formatApostilaDate } from '@/lib/apostila-pages';
 import type { ApostilaSummary } from '@/hooks/queries/useDashboardData';
-import { useAuth } from '@/hooks/useAuth';
 import { buildCoverDataUri } from '@/lib/cover-render';
 import { useCoverTheme } from '@/lib/cover-theme';
 
@@ -17,7 +16,6 @@ interface Props {
 
 export function SubjectFolderGrid({ apostilas, exerciseCounts, stats, query = '' }: Props) {
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
   const theme = useCoverTheme();
 
   const groups = useMemo(() => {
@@ -80,17 +78,6 @@ export function SubjectFolderGrid({ apostilas, exerciseCounts, stats, query = ''
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {isAdmin && (
-                  <div className="flex items-center gap-2 mr-2 bg-accent/5 p-1 rounded-full border border-accent/10 shadow-sm">
-                    <button onClick={() => navigate('/admin', { state: { tab: 'apostilas', filter: category, action: 'new' } })} className="flex items-center gap-1.5 text-[10px] font-bold text-primary hover:bg-primary/10 transition-all px-3 py-1.5 rounded-full" title="Adicionar novo material nesta disciplina">
-                      <Plus className="h-3 w-3" />Novo Material
-                    </button>
-                    <div className="h-3 w-px bg-accent/20" />
-                    <button onClick={() => navigate('/admin', { state: { tab: 'apostilas', filter: category } })} className="flex items-center gap-1.5 text-[10px] font-bold text-accent hover:bg-accent/10 transition-all px-3 py-1.5 rounded-full" title="Gerenciar disciplina no painel administrativo">
-                      <PenTool className="h-3 w-3" />Gerenciar Matéria
-                    </button>
-                  </div>
-                )}
                 <button onClick={() => openSubject(category)} className="group flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary/80 transition-all bg-primary/5 px-3 py-1.5 rounded-full border border-primary/10">
                   Ver tudo<ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </button>

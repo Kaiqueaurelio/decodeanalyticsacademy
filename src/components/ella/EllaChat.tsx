@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import { Send, Loader2, MessageCircle, CheckCircle2, AlertCircle, ClipboardList, Volume2, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,10 @@ interface EllaChatProps {
 
 export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }: EllaChatProps) {
   const { user, isAdmin } = useAuth();
+  const location = useLocation();
+  // A conta pode ser administradora, mas a Ella só usa poderes administrativos
+  // dentro da Administração. Na área do aluno ela é tutora, como para qualquer aluno.
+  const adminEnvironment = isAdmin && location.pathname.startsWith('/admin');
   const [avatarUrl, setAvatarUrl] = useState(() => getEllaAvatarUrl());
   const [contentScope, setContentScope] = useState<string>("full");
   const { data: apostilas = [] } = useApostilasList();
@@ -54,7 +58,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
   }, [user]);
 
   const suggestions = useMemo(() => {
-    if (isAdmin) return [
+    if (adminEnvironment) return [
       "Crie uma apostila sobre Estruturas de Dados",
       "Liste minhas últimas apostilas",
       "Publique um aviso de prova amanhã",
@@ -74,7 +78,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
       "Me dê 3 exercícios sobre listas encadeadas",
       "Vire isso em um plano de estudos com gabarito comentado",
     ];
-  }, [isAdmin, contentScope]);
+  }, [adminEnvironment, contentScope]);
 
   const [messages, setMessages] = useState<Msg[]>(() => {
     try {
@@ -82,7 +86,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
       if (raw) return JSON.parse(raw);
       
       // Mensagem de boas-vindas para novos alunos
-      if (!isAdmin) {
+      if (!adminEnvironment) {
         return [{ 
           role: "assistant", 
           content: "Sistema operacional. Sou a **Ella**, sua interface de suporte acadêmico. Como posso auxiliar nos seus estudos hoje?" 
@@ -145,6 +149,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
       {
         messages: history.map((m) => ({ role: m.role, content: m.content })),
         context: `Notion Gallery (v3.63.0), Notification Filter (v3.63.1), Cover Redundancy (v3.63.1). Ella Real-Time Feedback Active. Context: ${contextHint || ""}`,
+        environment: adminEnvironment ? 'admin' : 'student',
         stream: true,
       },
       {
@@ -157,7 +162,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
           else setStatusHint("Consultando o app…");
         },
         onConfirmationRequired: (payload) => {
-          if (!isAdmin) return;
+          if (!adminEnvironment) return;
           setPendingConfirmation(payload);
           setStatusHint("Aguardando sua confirmação…");
         },
@@ -177,7 +182,10 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
             return next;
           });
           const nav = actions?.find((a) => a.name === "navigate_to" && a.result?.navigate);
-          if (nav) setTimeout(() => navigate(nav.result.navigate), 400);
+          const destination = nav?.result?.navigate;
+          if (destination && (adminEnvironment || !destination.startsWith('/admin'))) {
+            setTimeout(() => navigate(destination), 400);
+          }
           if (actions?.some((a) => a.result?.ok && a.name !== "search_app" && a.name !== "get_apostila")) {
             onAfterAction?.();
           }
@@ -196,7 +204,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
 
     setLoading(false);
     setTimeout(() => taRef.current?.focus(), 50);
-  }, [input, loading, messages, contextHint, navigate, onAfterAction]);
+  }, [input, loading, messages, contextHint, navigate, onAfterAction, adminEnvironment]);
 
   useEffect(() => {
     if (!initialPrompt || !user || initialPromptSentRef.current === initialPrompt) return;
@@ -234,7 +242,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
 
   const confirmPendingAction = useCallback(async () => {
     const pending = pendingConfirmation;
-    if (!pending || loading || !isAdmin) return;
+    if (!pending || loading || !adminEnvironment) return;
     setPendingConfirmation(null);
     setStatusHint("Executando ação confirmada…");
     setLoading(true);
@@ -244,6 +252,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
       {
         messages: messages.map((m) => ({ role: m.role, content: m.content })),
         context: "Execução de ação previamente aprovada pelo administrador.",
+        environment: 'admin',
         stream: true,
         confirmed_action: {
           token: pending.confirmation_token,
@@ -270,7 +279,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
     if (error) {
       setMessages((m) => [...m, { role: "assistant", content: error }]);
     }
-  }, [pendingConfirmation, loading, isAdmin, messages]);
+  }, [pendingConfirmation, loading, adminEnvironment, messages]);
 
   const clearChat = () => {
     setMessages([]);
@@ -289,7 +298,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
           </Avatar>
           <div>
             <p className="text-sm font-semibold leading-tight">Ella Ribeiro</p>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{isAdmin ? "Copiloto executiva" : contentScope === "enem_only" ? "Tutora ENEM" : "Tutora de estudos"}</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{adminEnvironment ? "Copiloto executiva" : contentScope === "enem_only" ? "Tutora ENEM" : "Tutora de estudos"}</p>
           </div>
         </div>
         {messages.length > 0 && (
@@ -303,7 +312,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
             <div className="text-center py-8 space-y-3">
               <MessageCircle className="h-8 w-8 mx-auto text-muted-foreground" strokeWidth={1.5} />
               <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-                {isAdmin
+                {adminEnvironment
                   ? "Posso criar apostilas, gerar exercícios, publicar avisos e abrir páginas."
                   : contentScope === "enem_only"
                     ? "Pergunte sobre qualquer matéria do ENEM — resumo, exemplos, exercícios e redação."
@@ -411,7 +420,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
         </div>
       </ScrollArea>
 
-          {pendingConfirmation && isAdmin && (
+          {pendingConfirmation && adminEnvironment && (
             <div className="mx-4 mb-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 space-y-3" role="alertdialog" aria-label="Confirmação de ação administrativa">
               <div>
                 <p className="font-semibold text-sm">Confirmação necessária</p>
@@ -452,7 +461,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={isAdmin ? "Fale ou digite para a Ella..." : "Tire uma dúvida por voz ou texto..."}
+            placeholder={adminEnvironment ? "Fale ou digite para a Ella..." : "Tire uma dúvida por voz ou texto..."}
             rows={1}
             className="min-h-[44px] max-h-32 resize-none pr-12 rounded-xl"
             disabled={loading}

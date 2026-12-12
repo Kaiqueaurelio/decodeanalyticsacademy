@@ -418,8 +418,8 @@ function AdminSidebar({ tab, setTab, stats, sidebarOpen, setSidebarOpen, collaps
         {/* Footer */}
         <div className={`p-4 border-t border-border space-y-2 ${isCollapsed ? 'lg:hidden' : ''}`}>
           <ThemeToggleButton />
-          <Button variant="outline" size="sm" className="w-full text-xs gap-2" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="h-3.5 w-3.5" /> Voltar à Área do Aluno
+          <Button variant="outline" size="sm" className="w-full text-xs gap-2" onClick={() => navigate('/revisao')}>
+            <CheckSquare className="h-3.5 w-3.5" /> Revisão de apostilas
           </Button>
         </div>
       </aside>
@@ -2110,9 +2110,9 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                   }
                 />
               </div>
-              <div className="border-t border-border p-3">
-                <Button variant="outline" size="sm" className="w-full text-xs gap-2" onClick={() => { setSidebarOpen(false); navigate('/dashboard'); }}>
-                  <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao Dashboard
+              <div className="space-y-2 border-t border-border p-3">
+                <Button variant="outline" size="sm" className="w-full text-xs gap-2" onClick={() => { setSidebarOpen(false); navigate('/revisao'); }}>
+                  <CheckSquare className="h-3.5 w-3.5" /> Revisão de apostilas
                 </Button>
               </div>
             </SheetContent>

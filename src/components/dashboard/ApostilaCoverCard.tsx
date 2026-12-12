@@ -1,16 +1,13 @@
-import { FileText, Lock, PenTool, Edit3, Settings, CheckCircle2, Circle, ShieldAlert, Clock } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { FileText, Lock, CheckCircle2, Circle, Clock } from 'lucide-react';
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { getSubjectColor } from '@/lib/subject-colors';
 import { getApostilaCover } from '@/lib/apostila-covers';
 import { useCoverTheme } from '@/lib/cover-theme';
 import { buildCoverDataUri } from '@/lib/cover-render';
-import { useAuth } from '@/hooks/useAuth';
 import type { ApostilaSummary } from '@/hooks/queries/useDashboardData';
 
-import { ensureApostilaExists } from '@/lib/create-placeholder-apostila';
-import { NewApostilaPageButton } from '@/components/NewApostilaPageButton';
 import { Badge } from '@/components/ui/badge';
 
 
@@ -30,7 +27,6 @@ interface Props {
  */
 export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress }: Props) {
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
   const color = getSubjectColor(apostila.category || 'Geral');
   const theme = useCoverTheme();
   const uploaded = (apostila as any).cover_url as string | undefined;
@@ -80,7 +76,7 @@ export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress 
       return;
     }
     
-    if (statusApostila === 'bloqueada' && !isAdmin) {
+    if (statusApostila === 'bloqueada') {
       e.preventDefault();
       toast.error("Conteúdo Bloqueado", {
         description: "Este material foi bloqueado temporariamente para revisão de integridade.",
@@ -141,47 +137,6 @@ export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress 
           </div>
         )}
         <div className="absolute inset-x-0 bottom-0 h-1 bg-border" />
-
-        {isAdmin && (
-          <div className="absolute top-2 right-2 z-20 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-[10px] group-hover:translate-x-0">
-            <NewApostilaPageButton
-              apostilaId={apostila.id}
-              compact
-              className="z-30 !h-10 !w-10 rounded-full !border-emerald-500/50 !bg-emerald-500 text-white shadow-none hover:scale-110 hover:!bg-emerald-500 active:scale-95"
-            />
-            <button
-              onClick={async (e) => {
-                e.stopPropagation();
-                try {
-                  const realId = await ensureApostilaExists(apostila as any);
-                  navigate(`/admin/apostilas/${realId}`);
-                } catch (err: any) {
-                  toast.error('Erro ao abrir apostila: ' + (err?.message || 'Tente novamente.'));
-                }
-              }}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary border border-primary/50 text-white hover:scale-110 active:scale-95 transition-all shadow-none"
-              title="Editar Conteúdo (Somente Administrador)"
-            >
-              <PenTool className="h-4.5 w-4.5" />
-            </button>
-            <button
-              onClick={async (e) => {
-                e.stopPropagation();
-                try {
-                  const realId = await ensureApostilaExists(apostila as any);
-                  navigate(`/admin/apostilas/${realId}`, { state: { editMetadata: true } });
-                } catch (err: any) {
-                  toast.error('Erro ao abrir configurações: ' + (err?.message || 'Tente novamente.'));
-                }
-              }}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-black/60 backdrop-blur-md border border-white/20 text-white hover:bg-accent hover:border-accent hover:scale-110 active:scale-95 transition-all shadow-none"
-              title="Configurações do Material (Somente Administrador)"
-            >
-              <Settings className="h-4.5 w-4.5" />
-            </button>
-          </div>
-        )}
-
 
       </div>
 

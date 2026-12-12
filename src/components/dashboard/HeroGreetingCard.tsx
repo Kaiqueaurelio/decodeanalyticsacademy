@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
-import { Sparkles, Trophy, Target, Zap, PenLine, Settings, Users, Layout, ArrowRight, MessageCircle } from 'lucide-react';
+import { Sparkles, Trophy, Target, Zap, PenLine, ArrowRight, MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
 
 interface HeroGreetingCardProps {
   name: string;
@@ -14,7 +13,6 @@ interface HeroGreetingCardProps {
 
 export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalAnswered, loading = false }: HeroGreetingCardProps) {
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
   const firstName = loading ? 'Carregando…' : name.trim().split(' ')[0] || 'estudante';
   const hour = new Date().getHours();
   
@@ -101,31 +99,6 @@ export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalA
             </button>
           </div>
         </div>
-
-        {isAdmin && (
-          <div className="flex flex-col gap-3 rounded-2xl border border-accent/20 bg-accent/5 p-4 backdrop-blur-sm self-start md:self-center">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-accent mb-1 flex items-center gap-2">
-              <Settings className="h-3 w-3" />
-              Painel de Gestão Rápida
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              <button 
-                onClick={() => navigate('/admin', { state: { tab: 'apostilas' } })}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-background/50 hover:bg-accent hover:text-accent-foreground border border-border/50 transition-all group/btn shadow-sm"
-              >
-                <Layout className="h-3.5 w-3.5 group-hover/btn:scale-110" />
-                <span className="text-xs font-bold">Conteúdo</span>
-              </button>
-              <button 
-                onClick={() => navigate('/admin', { state: { tab: 'users' } })}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-background/50 hover:bg-accent hover:text-accent-foreground border border-border/50 transition-all group/btn shadow-sm"
-              >
-                <Users className="h-3.5 w-3.5 group-hover/btn:scale-110" />
-                <span className="text-xs font-bold">Alunos</span>
-              </button>
-            </div>
-          </div>
-        )}
 
         <div className="flex flex-row md:flex-col gap-4">
           <Card className="flex flex-col items-center justify-center p-4 bg-muted/20 border-primary/20 min-w-[120px] rounded-lg shadow-none">

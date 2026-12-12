@@ -508,7 +508,7 @@ function OfficeViewer({ url, title, typeLabel, canDownload }: { url: string; tit
 }
 
 export default function MaterialsPage() {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [materials, setMaterials] = useState<Material[]>([]);
   const [filter, setFilter] = useState<string>('all');
@@ -590,13 +590,13 @@ export default function MaterialsPage() {
       case 'gif':
         return <ImageViewer key={m.id} url={m.file_url} title={m.title} />;
       case 'pdf':
-        return <PdfViewer key={m.id} url={m.file_url} title={m.title} canDownload={isAdmin} />;
+        return <PdfViewer key={m.id} url={m.file_url} title={m.title} canDownload={false} />;
       case 'powerpoint':
-        return <OfficeViewer key={m.id} url={m.file_url} title={m.title} typeLabel="PowerPoint" canDownload={isAdmin} />;
+        return <OfficeViewer key={m.id} url={m.file_url} title={m.title} typeLabel="PowerPoint" canDownload={false} />;
       case 'word':
-        return <OfficeViewer key={m.id} url={m.file_url} title={m.title} typeLabel="Word" canDownload={isAdmin} />;
+        return <OfficeViewer key={m.id} url={m.file_url} title={m.title} typeLabel="Word" canDownload={false} />;
       case 'excel':
-        return <OfficeViewer key={m.id} url={m.file_url} title={m.title} typeLabel="Excel" canDownload={isAdmin} />;
+        return <OfficeViewer key={m.id} url={m.file_url} title={m.title} typeLabel="Excel" canDownload={false} />;
       case 'link':
         return (
           <Card key={m.id} className="p-4 bg-card border border-border/50 hover:border-primary/30 transition-colors">
@@ -629,13 +629,6 @@ export default function MaterialsPage() {
                 {m.description && <p className="text-xs text-muted-foreground mt-0.5">{m.description}</p>}
                 <Badge className="text-[10px] mt-1">{m.type.toUpperCase()}</Badge>
               </div>
-              {isAdmin && (
-                <Button size="sm" variant="outline" asChild>
-                  <a href={m.file_url} target="_blank" rel="noopener noreferrer">
-                    <Download className="h-3.5 w-3.5" />
-                  </a>
-                </Button>
-              )}
             </div>
           </Card>
         );

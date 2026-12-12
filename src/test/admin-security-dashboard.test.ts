@@ -38,9 +38,9 @@ describe('admin security copy and dashboard contract guards', () => {
 
   it('keeps every administrative route behind the admin-only guard', () => {
     const app = source('src/App.tsx');
-    expect(app).toContain('<Route path="/admin" element={<ProtectedRoute adminOnly><AdminPage /></ProtectedRoute>} />');
-    expect(app).toContain('<Route path="/admin/apostilas/:id" element={<ProtectedRoute adminOnly><AdminApostilaWorkbench /></ProtectedRoute>} />');
-    expect(app).toContain('<Route path="/admin/biblioteca" element={<ProtectedRoute adminOnly><AdminBibliotecaPage /></ProtectedRoute>} />');
+    expect(app).toContain('<Route path="/admin" element={<ProtectedRoute adminOnly><AdminEnvironmentShell><AdminPage /></AdminEnvironmentShell></ProtectedRoute>} />');
+    expect(app).toContain('<Route path="/admin/apostilas/:id" element={<ProtectedRoute adminOnly><AdminEnvironmentShell><AdminApostilaWorkbench /></AdminEnvironmentShell></ProtectedRoute>} />');
+    expect(app).toContain('<Route path="/admin/biblioteca" element={<ProtectedRoute adminOnly><AdminEnvironmentShell><AdminBibliotecaPage /></AdminEnvironmentShell></ProtectedRoute>} />');
   });
 
   it('waits for role verification only on administrative routes and redirects non-admin users', () => {

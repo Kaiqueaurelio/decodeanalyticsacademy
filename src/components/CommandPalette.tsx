@@ -25,7 +25,7 @@ export function CommandPalette() {
   const [apostilas, setApostilas] = useState<ApostilaRow[]>([]);
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-  const { user, signOut } = useAuth();
+  const { user, signOut, isAdmin } = useAuth();
 
   // Toggle com Cmd+K / Ctrl+K
   useEffect(() => {
@@ -63,8 +63,8 @@ export function CommandPalette() {
     { icon: Library, label: 'Biblioteca', path: '/biblioteca' },
     { icon: Users, label: 'Comunidade', path: '/comunidade' },
     { icon: User, label: 'Perfil', path: '/profile' },
-    { icon: Shield, label: 'Admin', path: '/admin' },
-  ]), []);
+    ...(isAdmin ? [{ icon: Shield, label: 'Entrar na Administração', path: '/admin' }] : []),
+  ]), [isAdmin]);
 
   if (!user) return null;
 

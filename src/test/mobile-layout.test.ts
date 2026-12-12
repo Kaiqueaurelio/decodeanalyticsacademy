@@ -97,8 +97,10 @@ describe('navegação mobile', () => {
 describe('identidade da sessão no menu lateral', () => {
   const sidebar = read('src/components/dashboard/StudentSidebar.tsx');
 
-  it('distingue visualmente administrador de aluno', () => {
-    expect(sidebar).toContain("isAdmin ? 'Administrador conectado' : 'Aluno conectado'");
+  it('identifica o ambiente atual como área do aluno', () => {
+    expect(sidebar).toContain('Área do aluno');
+    expect(sidebar).toContain('Entrar na Administração');
+    expect(sidebar).not.toContain('Administrador conectado');
   });
 });
 
@@ -128,13 +130,11 @@ describe('páginas de estudo no mobile', () => {
 describe('topbar desktop com sidebar expandida', () => {
   const topbar = read('src/components/dashboard/DashboardTopbar.tsx');
 
-  it('não exibe o bloco de atalhos administrativos no espaço intermediário', () => {
-    expect(topbar).toContain('hidden min-[1500px]:flex items-center gap-1');
-  });
-
-  it('reduz Painel Admin para ícone antes da faixa larga', () => {
-    expect(topbar).toContain('hidden min-[1400px]:flex h-9');
-    expect(topbar).toContain('min-[1400px]:hidden h-9 w-9');
+  it('não exibe atalhos administrativos na área do aluno', () => {
+    expect(topbar).not.toContain("navigate('/admin'");
+    expect(topbar).not.toContain('Painel Admin');
+    expect(topbar).not.toContain('Gerenciar Apostilas');
+    expect(topbar).not.toContain('Gerenciar Alunos');
   });
 
   it('permite que a busca encolha sem esmagar os controles laterais', () => {

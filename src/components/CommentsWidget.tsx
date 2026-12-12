@@ -27,7 +27,7 @@ interface CommentsWidgetProps {
 }
 
 export function CommentsWidget({ contextType, contextId, compact = false }: CommentsWidgetProps) {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [loading, setLoading] = useState(true);
@@ -182,7 +182,7 @@ export function CommentsWidget({ contextType, contextId, compact = false }: Comm
                     )}
 
                     {/* Actions */}
-                    {!editingId && user && (user.id === comment.user_id || isAdmin) && (
+                    {!editingId && user && user.id === comment.user_id && (
                       <div className="flex gap-1 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                         {user.id === comment.user_id && (
                           <Button size="sm" variant="ghost" className="h-5 px-1.5 text-[10px] gap-1 text-muted-foreground hover:text-foreground"

@@ -63,13 +63,13 @@ export interface ApostilasListOptions {
  */
 export function useApostilasList(options: ApostilasListOptions = {}) {
   const { semester = null, course = null, enabled = true } = options;
-  const { user, isAdmin, isSessionHydrated, roleChecked } = useAuth();
+  const { user, isSessionHydrated, roleChecked } = useAuth();
   const { data: profile } = useUserProfile(user?.id);
   const scope = profile?.content_scope ?? 'full';
   const canLoadApostilas = enabled && isSessionHydrated && roleChecked;
 
   return useQuery({
-    queryKey: ['apostilas', 'list', semester, course, canLoadApostilas, isAdmin, scope],
+    queryKey: ['apostilas', 'list', semester, course, canLoadApostilas, scope],
     enabled: canLoadApostilas,
     // A lista não deve oscilar a cada 15s enquanto o mapeamento de semestre é carregado.
     // A atualização continua ocorrendo ao voltar o foco para a aplicação.
@@ -80,16 +80,15 @@ export function useApostilasList(options: ApostilasListOptions = {}) {
         .from('apostilas')
         .select(APOSTILA_LIST_COLUMNS);
 
-      if (!isAdmin) {
-        // Alunos veem apenas publicadas
-        q = q.eq('published', true);
-      }
+      // Esta é a lista da área do aluno: mesmo uma conta administradora vê
+      // aqui somente o que um aluno veria. Rascunhos ficam na Administração.
+      q = q.eq('published', true);
 
-      if (!isAdmin && scope === 'enem_only') {
+      if (scope === 'enem_only') {
         q = q.in('category', ['ENEM']);
       }
 
-      if (!isAdmin && scope === 'no_enem') {
+      if (scope === 'no_enem') {
         q = q.neq('category', 'ENEM');
       }
 

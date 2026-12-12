@@ -264,19 +264,17 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
 
         {(isAdmin || isReviewer) && (
           <section className="mt-6 border-t border-border dark:border-white/[0.08] pt-4">
-            {!collapsed && <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-700 dark:text-violet-300/60">Administração</p>}
-            {isAdmin && <SidebarIconButton label="Painel administrativo" collapsed={collapsed} active={location.pathname === '/admin'} onClick={() => handleNav('/admin')}>
-              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-600 dark:text-violet-300" />
-              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-800 dark:text-violet-100'}>Painel administrativo</span>
-            </SidebarIconButton>}
-            {isAdmin && <SidebarIconButton label="Alunos e acessos" collapsed={collapsed} active={location.pathname === '/admin/alunos'} onClick={() => handleNav('/admin/alunos')}>
-              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-600 dark:text-violet-300" />
-              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-800 dark:text-violet-100'}>Alunos e acessos</span>
-            </SidebarIconButton>}
-            <SidebarIconButton label="Revisão de apostilas" collapsed={collapsed} active={location.pathname === '/revisao'} onClick={() => handleNav('/revisao')}>
-              <CheckSquare className="h-[18px] w-[18px] shrink-0 text-violet-600 dark:text-violet-300" />
-              <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-800 dark:text-violet-100'}>Revisão de apostilas</span>
-            </SidebarIconButton>
+            {isAdmin ? (
+              <SidebarIconButton label="Entrar na Administração" collapsed={collapsed} onClick={() => handleNav('/admin')}>
+                <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-600 dark:text-violet-300" />
+                <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-800 dark:text-violet-100'}>Entrar na Administração</span>
+              </SidebarIconButton>
+            ) : (
+              <SidebarIconButton label="Revisão de apostilas" collapsed={collapsed} active={location.pathname === '/revisao'} onClick={() => handleNav('/revisao')}>
+                <CheckSquare className="h-[18px] w-[18px] shrink-0 text-violet-600 dark:text-violet-300" />
+                <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-800 dark:text-violet-100'}>Revisão de apostilas</span>
+              </SidebarIconButton>
+            )}
           </section>
         )}
       </nav>
@@ -290,8 +288,8 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
             {!collapsed && (
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-foreground dark:text-white">{loadingProfile ? 'Carregando…' : profile?.full_name || user?.email || 'Aluno'}</p>
-                <p className={`mt-0.5 text-[10px] uppercase tracking-[0.12em] ${isAdmin ? 'font-semibold text-primary' : 'text-muted-foreground dark:text-slate-500'}`}>
-                  {isAdmin ? 'Administrador conectado' : 'Aluno conectado'}
+                <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground dark:text-slate-500">
+                  Área do aluno
                 </p>
               </div>
             )}

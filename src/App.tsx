@@ -15,6 +15,7 @@ import { AdDraftPreviewOverlay } from '@/components/admin/AdDraftPreviewOverlay'
 import { EllaSidebar } from '@/components/ella/EllaSidebar';
 import { PersistentAdSpot } from '@/components/PersistentAdSpot';
 import { StudentAppShell } from '@/components/dashboard/StudentAppShell';
+import { AdminEnvironmentShell } from '@/components/admin/AdminEnvironmentShell';
 import { useBMCWidget } from '@/hooks/useBMCWidget';
 
 // Lazy load pages
@@ -129,6 +130,16 @@ function LegacyApostilaRedirect() {
   return <Navigate to={`/reader/${id || ''}${location.search}${location.hash}`} replace />;
 }
 
+function ReviewEnvironment() {
+  const { isAdmin, roleChecked } = useAuth();
+  if (!roleChecked) return <PageSkeleton title="Revisão de apostilas" />;
+  return isAdmin ? (
+    <AdminEnvironmentShell><RevisaoPage /></AdminEnvironmentShell>
+  ) : (
+    <StudentAppShell><RevisaoPage /></StudentAppShell>
+  );
+}
+
 function useAdminCopyPatch() {
   const { user } = useAuth();
   React.useEffect(() => {
@@ -183,7 +194,7 @@ const AppContent = () => {
                 <Route path="/simulado/:id" element={<ProtectedRoute><StudentAppShell><SimuladoPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/exercises/:id" element={<ProtectedRoute><StudentAppShell><ExercisesPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/exercicios" element={<ProtectedRoute><StudentAppShell><ExerciciosIndexPage /></StudentAppShell></ProtectedRoute>} />
-                <Route path="/revisao" element={<ProtectedRoute><StudentAppShell><RevisaoPage /></StudentAppShell></ProtectedRoute>} />
+                <Route path="/revisao" element={<ProtectedRoute><ReviewEnvironment /></ProtectedRoute>} />
                 <Route path="/gabaritos" element={<ProtectedRoute><StudentAppShell><GabaritosPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/eventos" element={<ProtectedRoute><StudentAppShell><EventsPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/profile" element={<ProtectedRoute><StudentAppShell><ProfilePage /></StudentAppShell></ProtectedRoute>} />
@@ -223,11 +234,11 @@ const AppContent = () => {
                 <Route path="/transparency" element={<Navigate to="/transparencia" replace />} />
                 
                 {/* Admin Routes (Protected) */}
-                <Route path="/admin" element={<ProtectedRoute adminOnly><AdminPage /></ProtectedRoute>} />
-                <Route path="/admin/apostilas/:id" element={<ProtectedRoute adminOnly><AdminApostilaWorkbench /></ProtectedRoute>} />
-                <Route path="/admin/alunos" element={<ProtectedRoute adminOnly><AdminAlunosPage /></ProtectedRoute>} />
-                <Route path="/admin/biblioteca" element={<ProtectedRoute adminOnly><AdminBibliotecaPage /></ProtectedRoute>} />
-                <Route path="/admin/conteudo" element={<ProtectedRoute adminOnly><AdminContentCenterPage /></ProtectedRoute>} />
+                <Route path="/admin" element={<ProtectedRoute adminOnly><AdminEnvironmentShell><AdminPage /></AdminEnvironmentShell></ProtectedRoute>} />
+                <Route path="/admin/apostilas/:id" element={<ProtectedRoute adminOnly><AdminEnvironmentShell><AdminApostilaWorkbench /></AdminEnvironmentShell></ProtectedRoute>} />
+                <Route path="/admin/alunos" element={<ProtectedRoute adminOnly><AdminEnvironmentShell><AdminAlunosPage /></AdminEnvironmentShell></ProtectedRoute>} />
+                <Route path="/admin/biblioteca" element={<ProtectedRoute adminOnly><AdminEnvironmentShell><AdminBibliotecaPage /></AdminEnvironmentShell></ProtectedRoute>} />
+                <Route path="/admin/conteudo" element={<ProtectedRoute adminOnly><AdminEnvironmentShell><AdminContentCenterPage /></AdminEnvironmentShell></ProtectedRoute>} />
                 <Route path="/admin/financeiro" element={<Navigate to="/admin?tab=overview" replace />} />
                 <Route path="/admin/relatorios" element={<Navigate to="/admin?tab=overview" replace />} />
 

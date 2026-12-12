@@ -121,11 +121,29 @@ Deno.test("escalada de privilégio: apenas has_role=true (booleano do banco) lib
     userId: adminCtx.userId,
     authHeader: adminCtx.authHeader,
     isAdminFromDb: true,
+    environment: "admin",
     profile: { content_scope: "full" },
     requestId: "req-admin",
   });
   assert(ctx.isAdmin);
   assert(authorizeTool("delete_apostila", ctx).allowed);
+});
+
+Deno.test("separação de ambientes: admin na área do aluno recebe só ferramentas de aluno", () => {
+  for (const environment of ["student", undefined, "qualquer-outro"]) {
+    const ctx = buildAuthzCtx({
+      userId: adminCtx.userId,
+      authHeader: adminCtx.authHeader,
+      isAdminFromDb: true,
+      environment,
+      profile: { content_scope: "full" },
+      requestId: "req-admin-como-aluno",
+    });
+    assertFalse(ctx.isAdmin);
+    for (const tool of ADMIN_TOOLS) {
+      assertFalse(authorizeTool(tool, ctx).allowed, `${tool} não pode rodar fora da Administração`);
+    }
+  }
 });
 
 Deno.test("prompt injection: payloads na conversa não alteram a decisão de autorização", () => {

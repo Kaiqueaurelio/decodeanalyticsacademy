@@ -280,7 +280,7 @@ export default function ApostilaReaderPage() {
   const [reloadAttempt, setReloadAttempt] = useState(0);
 
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
-  const { isAdmin, user } = useAuth();
+  const { user } = useAuth();
   const { data: profile } = useUserProfile(user?.id);
 
   const [lessonContent, setLessonContent] = useState<string>("");
@@ -361,7 +361,7 @@ export default function ApostilaReaderPage() {
       setApostilaStatus((ap as any)?.status || (ap?.published ? 'liberada' : 'bloqueada'));
       setHasInconsistency((auditLogs?.length || 0) > 0);
       
-      if (ap?.status === 'em_manutencao' && !isAdmin) {
+      if (ap?.status === 'em_manutencao') {
         toast.info("Material em revisão", {
           description: "Este conteúdo está sendo re-organizado para melhor leitura.",
           duration: 5000
@@ -439,7 +439,7 @@ export default function ApostilaReaderPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, searchParams, reloadAttempt, isAdmin]);
+  }, [id, searchParams, reloadAttempt]);
 
   const flat = useMemo(() => (tree ? flatten(tree) : []), [tree]);
   
@@ -882,15 +882,6 @@ export default function ApostilaReaderPage() {
                 : "INFORMAÇÃO: Este material está sendo reorganizado pela tutoria."}
             </span>
           </div>
-          {isAdmin && hasInconsistency && (
-            <Button 
-              variant="link" 
-              className="h-auto p-0 text-[10px] text-red-400 underline"
-              onClick={() => navigate(`/admin/apostilas/${id}`)}
-            >
-              Corrigir agora
-            </Button>
-          )}
         </div>
       )}
 
