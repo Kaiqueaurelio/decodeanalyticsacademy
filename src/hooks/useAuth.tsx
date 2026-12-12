@@ -126,17 +126,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return adminValue;
     } catch (error) {
       if (!mountedRef.current) return false;
-      // Timeout transitório não pode expulsar o admin de um link direto
-      // /admin para o dashboard: tenta de novo e, persistindo a falha, usa
-      // o último papel confirmado deste mesmo usuário só para a interface.
-      // O servidor continua sendo a autoridade para qualquer ação.
+      // Timeout transitório merece uma nova tentativa antes de concluir
+      // que o usuário não é admin.
       if (attempt < 1) {
         return await new Promise<boolean>((resolve) => {
           setTimeout(() => resolve(checkRoles(userId, attempt + 1)), 500);
         });
       }
-      const cached = readRoleCache();
-      if (cached?.userId === userId) setIsAdmin(cached.isAdmin);
       setRoleChecked(true);
       logAuthFlow('role_resolution_error', {
         userId,
@@ -179,18 +175,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Nunca usamos o cache local como autorização. LocalStorage é controlável
         // pelo cliente e uma role antiga não pode liberar uma rota administrativa.
         // A fonte de verdade é o checkRoles() no servidor.
-        setIsAdmin(false);
-        setIsBlocked(false);
-        setRoleChecked(false);
-
-        if (lastRoleUserIdRef.current !== nextUser.id || authEvent === 'SIGNED_IN') {
-          lastRoleUserIdRef.current = nextUser.id;
+        //
+        // O mesmo usuário chega duas vezes na abertura (listener + bootstrap).
+        // Na segunda chegada não podemos zerar isAdmin nem marcar roleChecked:
+        // isso fazia o ProtectedRoute expulsar o admin de um link direto
+        // /admin para o dashboard antes de o checkRoles() terminar.
+        const sameUserAlreadyChecking =
+          lastRoleUserIdRef.current === nextUser.id && authEvent !== 'SIGNED_IN';
+        if (!sameUserAlreadyChecking) {
+          setIsAdmin(false);
+          setIsBlocked(false);
           setRoleChecked(false);
+          lastRoleUserIdRef.current = nextUser.id;
           queueMicrotask(() => {
             void checkRoles(nextUser.id);
           });
-        } else {
-          setRoleChecked(true);
         }
       } else {
         lastRoleUserIdRef.current = null;

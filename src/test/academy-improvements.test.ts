@@ -16,10 +16,10 @@ describe('melhorias da Academy', () => {
     expect(review).toContain('função de revisão precisa ser verificada no servidor');
   });
 
-  it('não expulsa o admin de link direto /admin por timeout transitório de papel', () => {
+  it('não expulsa o admin de link direto /admin na dupla chegada da sessão', () => {
     const auth = read('src/hooks/useAuth.tsx');
-    expect(auth).toContain('readRoleCache()');
-    expect(auth).toContain('cached?.userId === userId');
+    expect(auth).toContain('sameUserAlreadyChecking');
+    expect(auth).not.toContain('cached?.userId === userId');
   });
 
   it('explica que o progresso do leitor conta partes, não seções internas', () => {
