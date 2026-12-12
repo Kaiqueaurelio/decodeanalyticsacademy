@@ -398,7 +398,7 @@ export default function LandingPage() {
                   height={36}
                   decoding="async"
                   {...{ fetchpriority: 'high' } as any}
-                  className="h-9 w-9 object-contain drop-shadow-[0_0_12px_rgba(0,240,255,0.5)]"
+                  className="h-9 w-9 object-contain"
                 />
                 <span className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-[#00f0ff] xs:block sm:text-sm">Decode Analytics Academy</span>
               </a>
@@ -529,7 +529,7 @@ export default function LandingPage() {
             {/* Featured card */}
             <ScrollReveal className="lg:col-span-2 lg:row-span-2" delay={0.1}>
               <div
-                className="h-full rounded-xl p-8 md:p-10 relative overflow-hidden group transition-all duration-500 hover:shadow-[0_0_40px_rgba(0,240,255,0.1)]"
+                className="h-full rounded-xl p-8 md:p-10 relative overflow-hidden group transition-all duration-500"
                 style={{ background: '#0a0a14', border: '1px solid rgba(0,240,255,0.1)' }}
               >
                 <div className="absolute top-0 right-0 w-60 h-60 rounded-full blur-[100px] opacity-20" style={{ background: '#00f0ff' }} />
@@ -605,7 +605,7 @@ export default function LandingPage() {
                 </p>
                 <button
                   onClick={() => navigate('/login')}
-                  className="mt-8 inline-flex items-center gap-3 px-6 py-3 rounded-lg text-sm font-bold uppercase tracking-wider transition-all duration-300 hover:shadow-[0_0_30px_rgba(168,85,247,0.25)]"
+                  className="mt-8 inline-flex items-center gap-3 px-6 py-3 rounded-lg text-sm font-bold uppercase tracking-wider transition-all duration-300"
                   style={{ background: '#a855f7', color: '#fff' }}
                 >
                   Iniciar trilha <ArrowRight className="h-4 w-4" />
@@ -723,7 +723,7 @@ export default function LandingPage() {
           <div className="grid md:grid-cols-2 gap-4 max-w-4xl mx-auto">
             <ScrollReveal delay={0.1}>
               <div
-                className="rounded-xl p-8 relative overflow-hidden group transition-all duration-500 hover:shadow-[0_0_40px_rgba(0,240,255,0.1)]"
+                className="rounded-xl p-8 relative overflow-hidden group transition-all duration-500"
                 style={{ background: '#0a0a12', border: '1px solid rgba(0,240,255,0.1)' }}
               >
                 <div className="absolute top-0 right-0 w-40 h-40 rounded-full blur-[80px] opacity-10" style={{ background: '#00f0ff' }} />
@@ -749,7 +749,7 @@ export default function LandingPage() {
 
             <ScrollReveal delay={0.2}>
               <div
-                className="rounded-xl p-8 relative overflow-hidden group transition-all duration-500 hover:shadow-[0_0_40px_rgba(168,85,247,0.1)]"
+                className="rounded-xl p-8 relative overflow-hidden group transition-all duration-500"
                 style={{ background: '#0a0a12', border: '1px solid rgba(168,85,247,0.1)' }}
               >
                 <div className="absolute top-0 right-0 w-40 h-40 rounded-full blur-[80px] opacity-10" style={{ background: '#a855f7' }} />
@@ -795,7 +795,7 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10">
             <button
               onClick={() => navigate('/login')}
-              className="inline-flex items-center gap-3 px-8 py-4 rounded-lg text-sm font-bold uppercase tracking-wider transition-all duration-300 hover:shadow-[0_0_40px_rgba(0,240,255,0.3)]"
+              className="inline-flex items-center gap-3 px-8 py-4 rounded-lg text-sm font-bold uppercase tracking-wider transition-all duration-300"
               style={{ background: '#00f0ff', color: '#050508' }}
             >
               <GraduationCap className="h-4 w-4" /> Acessar plataforma
@@ -865,7 +865,7 @@ export default function LandingPage() {
               height={32}
               loading="lazy"
               decoding="async"
-              className="h-8 w-8 object-contain drop-shadow-[0_0_10px_rgba(0,240,255,0.45)]"
+              className="h-8 w-8 object-contain"
             />
             <span className="text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: '#00f0ff' }}>Decode Analytics</span>
           </div>
