@@ -23,6 +23,11 @@ import {
   Library,
   Users,
   Hash,
+  Layers,
+  GraduationCap,
+  Calculator,
+  Camera,
+  HeartHandshake,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserProfile } from '@/hooks/queries/useUserProfile';
@@ -48,6 +53,11 @@ const menuGroups = [
       { to: '/aulas-em-video', icon: MonitorPlay, label: 'Aulas em vídeo' },
       { to: '/plano-de-estudos', icon: NotebookPen, label: 'Plano de estudos' },
       { to: '/biblioteca', icon: Library, label: 'Biblioteca' },
+      { to: '/livros', icon: BookOpen, label: 'Livros' },
+      { to: '/flashcards', icon: Layers, label: 'Flashcards' },
+      { to: '/cursos', icon: GraduationCap, label: 'Cursos' },
+      { to: '/calculadora', icon: Calculator, label: 'Calculadora' },
+      { to: '/tira-duvida', icon: Camera, label: 'Tira-dúvida por foto' },
     ],
   },
   {
@@ -59,6 +69,7 @@ const menuGroups = [
       { to: '/noticias', icon: Newspaper, label: 'News Tech' },
       { to: '/eventos', icon: CalendarRange, label: 'Eventos' },
       { to: '/comunidade', icon: Users, label: 'Comunidade' },
+      { to: '/apoie', icon: HeartHandshake, label: 'Apoie o projeto' },
     ],
   },
 ];
