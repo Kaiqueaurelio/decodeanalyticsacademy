@@ -26,7 +26,7 @@ DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.get_apostila_difficulty_heatmap() 
 -- Busca semântica (estava com SQL quebrado)
 CREATE OR REPLACE FUNCTION public.match_semantic_content(query_embedding vector, match_threshold double precision, match_count integer)
 RETURNS TABLE(id uuid, apostila_id uuid, title text, content text, similarity double precision, type text)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
   SELECT * FROM (
     SELECT a.id, a.id, a.title, COALESCE(a.content,''), 1 - (a.embedding <=> query_embedding), 'apostila'::text
     FROM public.apostilas a
@@ -42,7 +42,7 @@ $$;
 
 -- Exercícios (admin)
 CREATE OR REPLACE FUNCTION public.admin_create_exercise(_payload jsonb)
-RETURNS public.exercises LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS public.exercises LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE r public.exercises;
 BEGIN
   IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'not authorized'; END IF;
@@ -56,14 +56,14 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.admin_delete_exercise(_exercise_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 BEGIN
   IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'not authorized'; END IF;
   DELETE FROM public.exercises WHERE id = _exercise_id;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.admin_delete_exercises_for_apostila(_apostila_id uuid)
-RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE n int;
 BEGIN
   IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'not authorized'; END IF;
@@ -73,7 +73,7 @@ END $$;
 
 -- Rate limit de login (usado só pelo servidor)
 CREATE OR REPLACE FUNCTION public.auth_rate_limit_check(_identifier text, _ip_address text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE r public.auth_attempts;
 BEGIN
   SELECT * INTO r FROM public.auth_attempts WHERE identifier = _identifier ORDER BY last_attempt DESC NULLS LAST LIMIT 1;
@@ -84,7 +84,7 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.auth_rate_limit_record(_identifier text, _ip_address text, _success boolean)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE r public.auth_attempts;
 BEGIN
   SELECT * INTO r FROM public.auth_attempts WHERE identifier = _identifier ORDER BY last_attempt DESC NULLS LAST LIMIT 1;
@@ -105,13 +105,13 @@ DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.auth_rate_limit_record(text,text,b
 
 -- Simulado semanal
 CREATE OR REPLACE FUNCTION public.get_simulado_answer_reveals(_simulado_id uuid)
-RETURNS TABLE(id uuid, correct_answer text, explanation text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS TABLE(id uuid, correct_answer text, explanation text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
   SELECT a.id, a.correct_answer, a.explanation FROM public.weekly_simulado_answers a
   WHERE a.simulado_id = _simulado_id AND a.user_id = auth.uid() AND a.selected_answer IS NOT NULL;
 $$;
 
 CREATE OR REPLACE FUNCTION public.finish_weekly_simulado(_simulado_id uuid)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE _total int; _correct int; _owner uuid;
 BEGIN
   SELECT user_id INTO _owner FROM public.weekly_simulados WHERE id = _simulado_id;
@@ -125,7 +125,7 @@ END $$;
 
 -- Streak
 CREATE OR REPLACE FUNCTION public.record_study_streak(_user_id uuid)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE r public.study_streaks; _today date := (now() AT TIME ZONE 'America/Sao_Paulo')::date; _cur int;
 BEGIN
   IF _user_id IS NULL OR _user_id <> auth.uid() THEN RAISE EXCEPTION 'Permission denied'; END IF;
@@ -143,7 +143,7 @@ END $$;
 -- Vagas públicas (sem link de candidatura)
 CREATE OR REPLACE FUNCTION public.get_public_jobs()
 RETURNS TABLE(id uuid, title text, company_name text, company_logo_url text, description text, requirements text, location text, type job_type, salary_range text, is_active boolean, published_at timestamptz)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
   SELECT id,title,company_name,company_logo_url,description,requirements,location,type,salary_range,is_active,published_at
   FROM public.jobs WHERE is_active = true ORDER BY published_at DESC NULLS LAST;
 $$;
@@ -151,7 +151,7 @@ GRANT EXECUTE ON FUNCTION public.get_public_jobs() TO anon, authenticated;
 
 -- Relatório do aluno (admin)
 CREATE OR REPLACE FUNCTION public.get_student_performance_report(_user_id uuid)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE base jsonb;
 BEGIN
   IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'Permission denied: admin only'; END IF;
@@ -164,7 +164,7 @@ END $$;
 
 -- Nova página de apostila
 CREATE OR REPLACE FUNCTION public.create_apostila_page(_apostila_id uuid, _user_id uuid DEFAULT NULL)
-RETURNS public.apostila_pages LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS public.apostila_pages LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE r public.apostila_pages; _pos int; _today date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
 BEGIN
   IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'not authorized'; END IF;
@@ -177,7 +177,7 @@ END $$;
 
 -- Separar apostila por data
 CREATE OR REPLACE FUNCTION public.separate_apostila_pages_by_date(_apostila_id uuid, _user_id uuid DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE _content text; _line text; _cur_title text; _cur_body text := ''; _cur_date date; _pos int;
   _ids uuid[] := '{}'; _dates text[] := '{}'; _m text[]; _new uuid;
 BEGIN
@@ -211,7 +211,7 @@ END $$;
 
 -- Validação cronológica (relatório leve)
 CREATE OR REPLACE FUNCTION public.run_apostila_chronology_validation(_apostila_id uuid, _trigger_source text DEFAULT 'save')
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE _dups int;
 BEGIN
   IF NOT public.can_view_apostila(_apostila_id) THEN RAISE EXCEPTION 'not authorized'; END IF;
@@ -260,7 +260,7 @@ GRANT ALL ON public.apostila_reviews TO service_role;
 ALTER TABLE public.apostila_reviews ENABLE ROW LEVEL SECURITY;
 
 CREATE OR REPLACE FUNCTION public.is_reviewer(_user_id uuid) RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
   SELECT public.has_role(_user_id,'admin') OR EXISTS (SELECT 1 FROM public.apostila_reviewers WHERE user_id=_user_id)
 $$;
 
@@ -269,7 +269,7 @@ CREATE POLICY "Reviewers read reviews" ON public.apostila_reviews FOR SELECT TO 
   USING (public.is_reviewer(auth.uid()));
 
 CREATE OR REPLACE FUNCTION public.get_review_queue() RETURNS jsonb
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 BEGIN
   IF NOT public.is_reviewer(auth.uid()) THEN RAISE EXCEPTION 'not authorized'; END IF;
   RETURN COALESCE((SELECT jsonb_agg(row_to_json(q) ORDER BY q.category NULLS LAST, q.title) FROM (
@@ -285,7 +285,7 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.get_review_apostila(_apostila_id uuid) RETURNS jsonb
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 BEGIN
   IF NOT public.is_reviewer(auth.uid()) THEN RAISE EXCEPTION 'not authorized'; END IF;
   RETURN (SELECT jsonb_build_object('id',a.id,'title',a.title,'category',a.category,'content',a.content,'published',a.published,'status',a.status::text,
@@ -294,7 +294,7 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.submit_apostila_review(_apostila_id uuid, _verdict text, _notes text DEFAULT NULL, _content text DEFAULT NULL, _page_id uuid DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE _pub boolean;
 BEGIN
   IF NOT public.is_reviewer(auth.uid()) THEN RAISE EXCEPTION 'not authorized'; END IF;
@@ -314,14 +314,14 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.admin_release_apostila(_apostila_id uuid) RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 BEGIN
   IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'not authorized'; END IF;
   UPDATE public.apostilas SET published=true, status='liberada', updated_at=now() WHERE id=_apostila_id;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.admin_set_reviewer(_email text, _enabled boolean) RETURNS jsonb
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE _uid uuid;
 BEGIN
   IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'not authorized'; END IF;
@@ -333,7 +333,7 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_reviewers() RETURNS TABLE(user_id uuid, full_name text, email text, ra text, created_at timestamptz)
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 BEGIN
   IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'not authorized'; END IF;
   RETURN QUERY SELECT r.user_id, p.full_name, p.email, p.ra, r.created_at FROM public.apostila_reviewers r JOIN public.profiles p ON p.user_id=r.user_id ORDER BY r.created_at DESC;
@@ -357,7 +357,7 @@ CREATE POLICY "Own access or admin" ON public.student_access FOR SELECT TO authe
   USING (user_id = auth.uid() OR public.has_role(auth.uid(),'admin'));
 
 CREATE OR REPLACE FUNCTION public.admin_list_students() RETURNS jsonb
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 BEGIN
   IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'not authorized'; END IF;
   RETURN COALESCE((SELECT jsonb_agg(jsonb_build_object(
@@ -369,7 +369,7 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_student_access(_user_id uuid, _semesters smallint[], _subjects text[], _ra text DEFAULT NULL)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions' AS $$
 DECLARE _r text := NULLIF(upper(trim(COALESCE(_ra,''))),'');
 BEGIN
   IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'not authorized'; END IF;

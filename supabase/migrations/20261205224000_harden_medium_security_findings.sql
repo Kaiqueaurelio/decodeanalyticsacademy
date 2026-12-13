@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.update_materials_order(payload jsonb)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   item jsonb;
@@ -29,7 +29,7 @@ CREATE OR REPLACE FUNCTION public.snapshot_apostila_version(_apostila_id UUID)
 RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
     v_id UUID;
