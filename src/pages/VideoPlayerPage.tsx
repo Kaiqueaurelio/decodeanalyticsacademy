@@ -332,7 +332,7 @@ export default function VideoPlayerPage() {
                 />
                 )}
                 {/* Play overlay when paused */}
-                {!playing && !buffering && !error && (
+                {!playing && !buffering && !error && !videoUrl.includes('youtube-nocookie.com/embed') && (
                   <div
                     className="absolute inset-0 flex items-center justify-center cursor-pointer"
                     onClick={togglePlay}
@@ -347,7 +347,7 @@ export default function VideoPlayerPage() {
           </div>
 
           {/* Custom Controls Bar */}
-          {!error && (
+          {!error && !videoUrl.includes('youtube-nocookie.com/embed') && (
             <div className="bg-card/95 backdrop-blur-sm px-3 py-2 space-y-2">
               {/* Progress bar */}
               <div
