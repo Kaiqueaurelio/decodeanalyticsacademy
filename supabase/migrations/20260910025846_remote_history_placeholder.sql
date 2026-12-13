@@ -1,0 +1,1 @@
+-- Placeholder de reconciliação de histórico (13/12/2026): esta versão já foi aplicada no banco remoto via Lovable; o conteúdo original não está no repositório. Não executar alterações aqui.
