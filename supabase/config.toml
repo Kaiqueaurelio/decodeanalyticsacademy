@@ -9,8 +9,8 @@ verify_jwt = false
 [functions.send-push]
 verify_jwt = true
 
-[experimental]
-pgdelta = true
+[experimental.pgdelta]
+enabled = true
 
 [functions.admin-create-user]
 verify_jwt = true
