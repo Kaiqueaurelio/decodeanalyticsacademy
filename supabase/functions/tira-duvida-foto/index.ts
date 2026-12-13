@@ -268,13 +268,78 @@ Deno.serve(async (req) => {
 
     const { topic, concept, hint, search_query } = args;
 
-    // Step 2: Embed search query (NVIDIA, input_type query)
+    // Step 2: Embed search query (NVIDIA, input_type query) e buscar a
+    // apostila relacionada. Diagnóstico 13/12/2026: related vinha sempre
+    // vazio mesmo com 54/56 apostilas reindexadas. A RPC match_apostila
+    // NÃO tem threshold (LIMIT 1, published + embedding not null), então
+    // vazio = erro da RPC engolido (o código antigo ignorava `error`) ou
+    // embedding da consulta nulo — nunca "nada parecido o bastante".
+    // Causas prováveis do erro: EXECUTE revogado de authenticated numa
+    // migration de redução de SECURITY DEFINER (service_role pode não ter
+    // grant) e/ou o tipo extensions.vector não aceitar o array JSON no
+    // PostgREST (o tipo gerado declara _embedding: string).
+    // Correção: logar o erro, tentar o formato string do pgvector e, se
+    // a RPC continuar falhando, calcular o cosseno aqui com service role.
+    // Piso de similaridade honesto: abaixo dele, nenhuma apostila é
+    // linkada (a RPC sozinha linkaria a "menos pior" sempre).
+    const MIN_SIMILARITY = 0.2;
     let relatedApostila: { id: string; title: string; category: string; similarity: number } | null = null;
     try {
       const vec = await embedNvidia(NVIDIA_API_KEY, `${topic}\n${search_query}`);
-      if (vec) {
-        const { data: matches } = await admin.rpc("match_apostila", { _embedding: vec as any });
-        if (matches && matches.length > 0) relatedApostila = matches[0] as any;
+      if (!vec) {
+        console.warn("related: embedding da consulta falhou, sem apostila relacionada");
+      } else {
+        let best: { id: string; title: string; category: string; similarity: number } | null = null;
+
+        const rpcArray = await admin.rpc("match_apostila", { _embedding: vec as any });
+        if (rpcArray.error) {
+          console.warn("match_apostila (array) erro", rpcArray.error.code, rpcArray.error.message);
+          const rpcString = await admin.rpc("match_apostila", { _embedding: `[${vec.join(",")}]` as any });
+          if (rpcString.error) {
+            console.warn("match_apostila (string) erro", rpcString.error.code, rpcString.error.message);
+          } else if (rpcString.data?.length) {
+            best = rpcString.data[0] as any;
+          }
+        } else if (rpcArray.data?.length) {
+          best = rpcArray.data[0] as any;
+        }
+
+        if (!best) {
+          // Fallback sem RPC: cosseno local sobre as publicadas com
+          // embedding (service role lê a coluna; embedding volta como
+          // string "[...]" do PostgREST).
+          const { data: rows, error: rowsErr } = await admin
+            .from("apostilas")
+            .select("id, title, category, embedding")
+            .eq("published", true)
+            .not("embedding", "is", null)
+            .limit(200);
+          if (rowsErr) {
+            console.warn("related fallback: leitura de embeddings falhou", rowsErr.code, rowsErr.message);
+          } else {
+            const queryNorm = Math.sqrt(vec.reduce((s, v) => s + v * v, 0)) || 1;
+            for (const row of rows ?? []) {
+              let emb: number[] | null = null;
+              try {
+                emb = typeof row.embedding === "string" ? JSON.parse(row.embedding) : row.embedding;
+              } catch { /* vetor ilegível: pula */ }
+              if (!Array.isArray(emb) || emb.length !== vec.length) continue;
+              let dot = 0, norm = 0;
+              for (let i = 0; i < vec.length; i++) { dot += vec[i] * emb[i]; norm += emb[i] * emb[i]; }
+              const similarity = dot / (queryNorm * (Math.sqrt(norm) || 1));
+              if (!best || similarity > best.similarity) {
+                best = { id: row.id, title: row.title, category: row.category, similarity };
+              }
+            }
+            console.log("related fallback: candidatas", rows?.length ?? 0, "melhor similaridade", best?.similarity ?? null);
+          }
+        }
+
+        if (best && Number(best.similarity) >= MIN_SIMILARITY) {
+          relatedApostila = { ...best, similarity: Number(best.similarity) };
+        } else if (best) {
+          console.log("related: melhor similaridade abaixo do piso", best.similarity, "<", MIN_SIMILARITY);
+        }
       }
     } catch (e) {
       console.error("embed/match err", e);
