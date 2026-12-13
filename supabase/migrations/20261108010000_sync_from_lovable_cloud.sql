@@ -1,3 +1,5 @@
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
 -- Lovable sync (2026-11-08): changes that were applied only to the Lovable Cloud database.
 -- Apply to the production project (wxkkpjpqyrygglbuogsd) with: supabase db push  (or paste in its SQL editor).
 
