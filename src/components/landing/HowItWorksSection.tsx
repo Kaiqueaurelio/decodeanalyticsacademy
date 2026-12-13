@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { UserPlus, BookOpenCheck, LineChart } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { countDistinctDisciplines } from '@/lib/platform-counts';
 
 const STEPS = [
   {
@@ -34,10 +35,10 @@ function useRealStats() {
         .select('category, semester')
         .eq('published', true);
       if (!alive || error || !data?.length) return;
-      const disciplines = new Set(data.map((a) => (a.category || '').trim()).filter(Boolean));
+      const disciplineCount = countDistinctDisciplines(data.map((a) => a.category));
       const semesters = new Set(data.map((a) => a.semester).filter((s): s is number => typeof s === 'number' && s > 0));
       setStats([
-        { value: disciplines.size, suffix: '', label: 'Disciplinas' },
+        { value: disciplineCount, suffix: '', label: 'Disciplinas' },
         { value: data.length, suffix: '', label: 'Apostilas publicadas' },
         { value: semesters.size, suffix: '', label: 'Semestres cobertos' },
       ]);

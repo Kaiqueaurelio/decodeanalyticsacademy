@@ -144,21 +144,11 @@ export function ApostilaChat({ apostilaId, apostilaTitle, variant = 'panel' }: P
         if (j?.fallback || j?.error) {
           toast.error(j?.error || 'IA temporariamente indisponível', {
             duration: 8000,
-            description: j?.provider === 'google-direct'
-              ? 'Verifique sua chave em Admin → IA ou em aistudio.google.com/apikey'
-              : 'Ative sua chave Google em Admin → IA para evitar limites de créditos.',
+            description: 'A IA usa a NVIDIA; se persistir, verifique o segredo NVIDIA_API_KEY no Supabase.',
           });
           setLoading(false);
           return;
         }
-      }
-
-      // Aviso quando o admin esperava a chave própria mas caiu no provedor padrão
-      const usedProvider = resp.headers.get('X-AI-Provider') || '';
-      if (usedProvider && usedProvider !== 'google-direct' && localStorage.getItem('ai_prefer_google_hint') === '1') {
-        toast.message('Resposta veio do provedor padrão', {
-          description: 'O toggle em Admin → Provedor do Assistente pode estar desligado.',
-        });
       }
 
       if (!resp.body) {

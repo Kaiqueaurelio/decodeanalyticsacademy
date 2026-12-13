@@ -42,6 +42,7 @@ import {
 import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
 import { downloadStudentPerformancePdf } from '@/lib/student-performance-report';
+import { fetchPlatformCounts, formatCount } from '@/lib/platform-counts';
 
 
 interface Props { 
@@ -102,9 +103,11 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
   };
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [stats, setStats] = useState({
-    apostilas: 0, exercises: 0, users: 0, comments: 0, likes: 0, ads: 0,
-  });
+  // null = ainda não carregou ou a consulta falhou (mostra "—", nunca zero falso).
+  const [stats, setStats] = useState<{
+    apostilas: number | null; exercises: number | null; users: number | null;
+    comments: number | null; likes: number | null; ads: number | null;
+  }>({ apostilas: null, exercises: null, users: null, comments: null, likes: null, ads: null });
   const [fixedApostilas, setFixedApostilas] = useState<Record<string, string>>({});
   const [apostilas, setApostilas] = useState<ApostilaRow[]>([]);
   const [validationSummary, setValidationSummary] = useState<{ open_alerts: number; open_errors: number; apostilas_with_open_alerts: number } | null>(null);
@@ -179,13 +182,10 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
     try {
       const since = new Date(Date.now() - 6 * 86400000);
       since.setHours(0, 0, 0, 0);
-      const [a, e, u, c, l, ad, list, rank, views, answers, fixedData, validation] = await Promise.all([
-        supabase.from('apostilas').select('id', { count: 'exact', head: true }),
-        supabase.from('exercises').select('id', { count: 'exact', head: true }),
-        supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      const [counts, c, l, list, rank, views, answers, fixedData, validation] = await Promise.all([
+        fetchPlatformCounts(supabase),
         supabase.from('apostila_comments').select('id', { count: 'exact', head: true }),
         supabase.from('apostila_likes').select('id', { count: 'exact', head: true }),
-        supabase.from('ads').select('id', { count: 'exact', head: true }),
         supabase.from('apostilas')
           .select('id,title,category,published,created_at,updated_at,semester,course,cover_url,teacher,content,status')
           .order('semester', { ascending: true }) // Ordenado por semestre primeiro
@@ -200,7 +200,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
         (supabase.rpc as any)('get_apostila_validation_dashboard', { _limit: 1 }),
       ]);
 
-      const failed = [a, e, u, c, l, ad, list, rank, views, answers, fixedData]
+      const failed = [c, l, list, rank, views, answers, fixedData]
         .filter((result) => result.error);
       if (failed.length > 0) {
         console.error('[AdminDashboard] falha parcial ao sincronizar:', failed.map((result) => result.error));
@@ -215,12 +215,12 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
         setFixedApostilas(fixedMap);
       }
       setStats((previous) => ({
-        apostilas: a.error ? previous.apostilas : (a.count || 0),
-        exercises: e.error ? previous.exercises : (e.count || 0),
-        users: u.error ? previous.users : (u.count || 0),
-        comments: c.error ? previous.comments : (c.count || 0),
-        likes: l.error ? previous.likes : (l.count || 0),
-        ads: ad.error ? previous.ads : (ad.count || 0),
+        apostilas: counts.apostilasTotal ?? previous.apostilas,
+        exercises: counts.exercicios ?? previous.exercises,
+        users: counts.usuarios ?? previous.users,
+        comments: c.error ? previous.comments : (c.count ?? null),
+        likes: l.error ? previous.likes : (l.count ?? null),
+        ads: counts.anuncios ?? previous.ads,
       }));
       if (!list.error) setApostilas(list.data || []);
       if (!validation.error && validation.data?.summary) setValidationSummary(validation.data.summary);
@@ -712,7 +712,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
     || !!dateFrom || !!dateUntil || sortKey !== 'created_desc';
 
   const cards = [
-    { label: 'Apostilas', value: stats.apostilas, icon: BookOpen, tone: 'primary' as const, tab: 'apostilas' },
+    { label: 'Apostilas (total)', value: stats.apostilas, icon: BookOpen, tone: 'primary' as const, tab: 'apostilas' },
     { label: 'Exercícios', value: stats.exercises, icon: PenLine, tone: 'accent' as const, tab: 'exercises' },
     { label: 'Usuários', value: stats.users, icon: Users, tone: 'primary' as const, tab: 'users' },
     { label: 'Anúncios', value: stats.ads, icon: Megaphone, tone: 'accent' as const, tab: 'ads' },
@@ -763,7 +763,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
     );
   }
 
-  if (loadError && apostilas.length === 0 && stats.apostilas === 0) {
+  if (loadError && apostilas.length === 0 && stats.apostilas === null) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-24 text-center" role="alert">
         <AlertTriangle className="h-8 w-8 text-destructive" />
@@ -774,19 +774,18 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
   }
 
   return (
-    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+    <div className="space-y-6 animate-in fade-in duration-300 pb-20">
       {/* Cabeçalho da Central Operacional - Design Refinado e Hierárquico */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 px-2">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <div className="h-8 w-1 bg-primary rounded-full shadow-[0_0_12px_rgba(var(--primary-rgb),0.5)]" />
-            <h1 className="text-3xl font-black tracking-tighter bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent uppercase">
+            <div className="h-8 w-1 bg-primary rounded-full" />
+            <h1 className="text-3xl font-black tracking-tighter uppercase">
               Central de Comando
             </h1>
           </div>
           <p className="text-muted-foreground max-w-2xl leading-relaxed">
-            Gestão estratégica de conteúdos, alunos e métricas da <span className="text-primary font-bold">DECODE ACADEMY</span>.
-            Monitore o pulso da plataforma em tempo real.
+            Primeiro o que precisa de atenção, depois os números. Clique numa pendência para resolver.
           </p>
         </div>
         
@@ -810,6 +809,67 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
           </Button>
         </div>
       </div>
+
+      {/* 1) Atenção primeiro: pendências clicáveis, antes de qualquer número. */}
+      <section className="space-y-3 px-2" aria-label="Pendências que precisam de atenção">
+        <h2 className="text-base font-bold">Precisa de atenção</h2>
+        {(() => {
+          const items = [
+            (validationSummary?.open_errors ?? 0) > 0 && {
+              key: 'erros', tone: 'border-red-500/30 bg-red-500/5',
+              title: `${validationSummary!.open_errors} erro(s) crítico(s) no diagnóstico`,
+              desc: `${validationSummary!.open_alerts} alerta(s) aberto(s) nas apostilas`,
+              action: 'Verificar apostilas', tab: 'apostila-validation',
+            },
+            contentHealth.publishedEmpty.length > 0 && {
+              key: 'vazias', tone: 'border-red-500/30 bg-red-500/5',
+              title: `${contentHealth.publishedEmpty.length} apostila(s) publicada(s) sem conteúdo`,
+              desc: 'O aluno abre e não encontra material',
+              action: 'Corrigir agora', tab: 'apostila-validation',
+            },
+            contentHealth.withoutCategory.length > 0 && {
+              key: 'categoria', tone: 'border-amber-500/30 bg-amber-500/5',
+              title: `${contentHealth.withoutCategory.length} apostila(s) sem categoria`,
+              desc: 'Ficam fora da organização por disciplina',
+              action: 'Organizar', tab: 'apostilas',
+            },
+            contentHealth.staleDrafts.length > 0 && {
+              key: 'rascunhos', tone: 'border-border bg-card',
+              title: `${contentHealth.staleDrafts.length} rascunho(s) parado(s) há mais de 30 dias`,
+              desc: 'Publicar, continuar ou descartar',
+              action: 'Revisar rascunhos', tab: 'apostilas',
+            },
+          ].filter(Boolean) as Array<{ key: string; tone: string; title: string; desc: string; action: string; tab: string }>;
+          if (items.length === 0) {
+            return (
+              <p className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                Nenhuma pendência crítica agora. Saúde das apostilas em {contentHealth.score}%.
+              </p>
+            );
+          }
+          return (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {items.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => onNavigate(item.tab)}
+                  className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${item.tone}`}
+                >
+                  <span>
+                    <span className="block text-sm font-bold">{item.title}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{item.desc}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-primary">
+                    {item.action} <ChevronRight className="h-3.5 w-3.5" />
+                  </span>
+                </button>
+              ))}
+            </div>
+          );
+        })()}
+      </section>
 
       {/* Fluxos principais: linguagem clara, poucos ícones e acesso em um clique. */}
       <section className="space-y-3 px-2" aria-label="Ações rápidas da administração">
@@ -856,6 +916,12 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
             <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Pesquise, filtre, publique, oculte ou organize as apostilas.</span>
           </button>
 
+        </div>
+        <details className="group">
+          <summary className="cursor-pointer list-none py-1 text-xs font-semibold text-muted-foreground hover:text-foreground">
+            Mais ações (alunos, anúncios, exercícios, mídia, avisos, calendário)
+          </summary>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           <button type="button" className="min-h-20 rounded-xl border border-border/70 bg-card/30 px-4 py-3 text-left transition hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => onNavigate('users')}>
             <span className="block text-sm font-bold">Gerenciar alunos</span>
             <span className="mt-1 block text-xs text-muted-foreground">Cadastrar, localizar e ajustar acessos.</span>
@@ -885,7 +951,8 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
             <span className="block text-sm font-bold">Agendar prova ou evento</span>
             <span className="mt-1 block text-xs text-muted-foreground">Cadastrar uma data no calendário acadêmico.</span>
           </button>
-        </div>
+          </div>
+        </details>
       </section>
 
       {/* Grid de Métricas Principais - Mais Limpo e Profissional */}
@@ -913,7 +980,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                 </div>
                 <div className="flex items-end justify-between">
                   <div className="text-3xl font-bold tracking-tighter">
-                    {card.value}
+                    {formatCount(card.value)}
                   </div>
                   <div className="text-[10px] font-bold text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
                     GERENCIAR <ChevronRight className="h-3 w-3" />
@@ -1395,8 +1462,12 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
         </DialogContent>
       </Dialog>
 
-      {/* Seção de Gráficos e Ranking unificada */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {/* Gráficos e ranking: secundário, recolhido para a Central abrir enxuta. */}
+      <details className="px-2">
+        <summary className="cursor-pointer list-none py-1 text-sm font-bold hover:text-primary">
+          Engajamento semanal e ranking de alunos
+        </summary>
+      <div className="mt-3 grid grid-cols-1 lg:grid-cols-3 gap-8">
 
 
         <Card className="lg:col-span-2 border-primary/10 bg-card/20 backdrop-blur-md">
@@ -1456,6 +1527,8 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       </div>
 
 
+
+      </details>
 
       {/* Confirm individual delete */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>

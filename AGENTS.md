@@ -1,5 +1,5 @@
 # AGENTS.md
 
 - Apostila review access lives in `public.apostila_reviewers` (checked via `is_reviewer()`), never in `app_role`; why: adding enum values can't be used in the same migration and reviewers must stay distinct from admins.
-- Ella's AI providers are an ordered fallback list in `ella-chat` (NVIDIA → Google → Lovable AI Gateway); why: any single provider/model can retire or rate-limit without taking Ella down.
+- Ella chat (`ella-chat`) is NVIDIA-only (GLM 5.3 Flash → Nemotron 3.5 Lightning, key in the `NVIDIA_API_KEY` secret); the other text AI functions share `supabase/functions/_shared/ai-provider.ts` (NVIDIA first, then Google/Lovable only if their keys exist). The old `ai_provider`/`preferGoogle` app setting is no longer read by any function.
 - Answer keys (`correct_answer`, `explanation`) are never column-readable by students; reveal only through SECURITY DEFINER RPCs; why: prevents gabarito leaks.
