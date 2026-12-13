@@ -114,7 +114,8 @@ export function QuickCreateApostilaDialog({
         .insert({
           title: title.trim(),
           category: category.trim(),
-          semester: semester === 'none' ? guessSemesterFromCategory(category.trim()) : parseInt(semester),
+          // ENEM (0) e Grade Livre não têm semestre: o banco exige 1–12 ou nulo.
+          semester: semester === 'none' || semester === '0' ? null : parseInt(semester),
           published: false,
           status: 'bloqueada',
           content: initialContent,
