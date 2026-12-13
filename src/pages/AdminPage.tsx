@@ -2585,13 +2585,13 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                         className="h-8 text-xs"
                         onClick={async () => {
                           toast.loading('Gerando embeddings...', { id: 'embed' });
-                          const { data, error } = await supabase.functions.invoke('embed-apostilas', { body: {} });
+                          const { data, error } = await supabase.functions.invoke('embed-apostilas', { body: { force: true } });
                           if (error) { toast.error('Erro: ' + error.message, { id: 'embed' }); return; }
                           toast.success(`Embeddings: ${data.processed} ok, ${data.failed} falhas`, { id: 'embed' });
                         }}
-                        title="Gera embeddings das apostilas para o Tira-dúvida com foto"
+                        title="Regera os embeddings de todas as apostilas publicadas (NVIDIA) para o Tira-dúvida com foto e a busca"
                       >
-                        <PenTool className="h-3.5 w-3.5 mr-1" /> Indexar p/ Tira-dúvida
+                        <PenTool className="h-3.5 w-3.5 mr-1" /> Reindexar p/ Tira-dúvida
                       </Button>
                     </div>
                   </div>
