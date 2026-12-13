@@ -3,10 +3,56 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth-guard.ts";
 
-const GEMINI_API_KEY = Deno.env.get("GOOGLE_AI_API_KEY");
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+// Provedor único: NVIDIA (chave NVIDIA_API_KEY, a mesma da Ella),
+// modelo nvidia/nemotron-3.5-embed-1b com dimensions:768 — a coluna
+// apostilas.embedding já é vector(768), então o schema não muda.
+//
+// ATENÇÃO (migração de modelo): vetores de modelos diferentes NÃO são
+// comparáveis. Depois do deploy desta versão é preciso re-embeddar TODAS
+// as apostilas (embed-apostilas com { "force": true }) antes de confiar
+// nos resultados desta busca.
+const NVIDIA_EMBED_URL = "https://integrate.api.nvidia.com/v1/embeddings";
+const NVIDIA_EMBED_MODEL = "nvidia/nemotron-3.5-embed-1b";
+const EMBED_DIMENSIONS = 768;
+
+async function embedQueryNvidia(apiKey: string, text: string): Promise<number[] | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const resp = await fetch(NVIDIA_EMBED_URL, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: NVIDIA_EMBED_MODEL,
+        input: text,
+        dimensions: EMBED_DIMENSIONS,
+        // Busca usa "query"; a indexação (embed-apostilas) usa "passage"
+        // com o mesmo modelo/dimensões.
+        input_type: "query",
+      }),
+      signal: ctrl.signal,
+    });
+    if (!resp.ok) {
+      console.error("nvidia-embed query", resp.status, (await resp.text().catch(() => "")).slice(0, 200));
+      return null;
+    }
+    const data = await resp.json().catch(() => null);
+    const vec = data?.data?.[0]?.embedding;
+    if (!Array.isArray(vec) || vec.length !== EMBED_DIMENSIONS) {
+      console.error("nvidia-embed query: vetor inesperado", Array.isArray(vec) ? vec.length : typeof vec);
+      return null;
+    }
+    return vec;
+  } catch (e) {
+    console.error("nvidia-embed query erro", e);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -17,6 +63,10 @@ serve(async (req) => {
   if (!auth.ok) return auth.response;
 
   try {
+    const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+
     const { query } = await req.json();
     if (typeof query !== "string" || query.trim().length < 2 || query.trim().length > 1000) {
       return new Response(JSON.stringify({ error: "Query must contain between 2 and 1000 characters" }), {
@@ -27,40 +77,10 @@ serve(async (req) => {
     const normalizedQuery = query.trim();
     const authorization = req.headers.get("Authorization") || req.headers.get("authorization");
 
-    // 1. Generate embedding for the query
-    let embedding: number[] | null = null;
-    
-    if (GEMINI_API_KEY) {
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            content: { parts: [{ text: normalizedQuery }] },
-          }),
-        }
-      );
-      const data = await resp.json();
-      embedding = data?.embedding?.values;
-    }
-
-    // Fallback to Lovable AI Gateway if needed (assuming it supports embeddings)
-    if (!embedding && LOVABLE_API_KEY) {
-      const resp = await fetch("https://ai.gateway.lovable.dev/v1/embeddings", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "google/text-embedding-004",
-          input: normalizedQuery,
-        }),
-      });
-      const data = await resp.json();
-      embedding = data?.data?.[0]?.embedding;
-    }
+    // 1. Generate embedding for the query (NVIDIA, input_type query)
+    const embedding = NVIDIA_API_KEY
+      ? await embedQueryNvidia(NVIDIA_API_KEY, normalizedQuery)
+      : null;
 
     if (!embedding) {
       throw new Error("Failed to generate embedding");

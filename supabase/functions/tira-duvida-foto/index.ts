@@ -1,10 +1,23 @@
 import { getCorsHeaders } from "../_shared/cors.ts";
 // Receives a photo of an exercise, returns concept + hint + related apostila.
-// Suporta dual provider: Google AI Studio direto (chave do user) ou Lovable AI Gateway (fallback).
+// Provedor único: NVIDIA (chave NVIDIA_API_KEY, a mesma da Ella).
+// Visão: nvidia/nemotron-3.5-super-vl-120b-a12b, reserva
+// nvidia/nemotron-3-nano-omni-30b-a3b-reasoning (ambos testados na conta).
+// São modelos de raciocínio: max_tokens >= 4096, senão o content vem null.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 
 const DAILY_LIMIT = 10;
+
+const NVIDIA_CHAT_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
+const NVIDIA_VISION_MODELS = [
+  "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+];
+const NVIDIA_EMBED_URL = "https://integrate.api.nvidia.com/v1/embeddings";
+const NVIDIA_EMBED_MODEL = "nvidia/nemotron-3.5-embed-1b";
+// A coluna apostilas.embedding é vector(768); dimensions:768 mantém o schema.
+const EMBED_DIMENSIONS = 768;
 
 const TOOL_SCHEMA = {
   type: "object",
@@ -19,6 +32,10 @@ const TOOL_SCHEMA = {
 
 const SYSTEM_PROMPT = `Você é um tutor acadêmico de Computação. O aluno enviou a foto de um exercício e precisa de ajuda PARA ENTENDER o tema, não receber a resposta pronta. Responda SEMPRE em português, de forma didática e amigável.`;
 const USER_PROMPT = "Analise o exercício na imagem. Identifique o conceito principal envolvido, dê uma dica do caminho de raciocínio (sem resolver) e gere uma consulta curta para buscar material de apoio.";
+// Reserva caso o modelo responda texto em vez de tool call.
+const JSON_FALLBACK_PROMPT = 'Responda chamando a ferramenta tira_duvida. Se não for possível, responda somente com JSON válido no formato {"topic":"...","concept":"...","hint":"...","search_query":"..."}, sem texto fora do JSON.';
+
+type VisionArgs = { topic: string; concept: string; hint: string; search_query: string };
 
 function dataUrlToBase64(dataUrl: string): { mimeType: string; data: string } {
   const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -54,54 +71,57 @@ async function saveImageWithServiceRole(admin: any, userId: string, imageDataUrl
   }
 }
 
-async function visionGoogle(apiKey: string, imageDataUrl: string) {
-  const { mimeType, data } = dataUrlToBase64(imageDataUrl);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{
-        role: "user",
-        parts: [
-          { text: USER_PROMPT },
-          { inlineData: { mimeType, data } },
-        ],
-      }],
-      tools: [{
-        functionDeclarations: [{
-          name: "tira_duvida",
-          description: "Retorna a explicação didática estruturada",
-          parameters: TOOL_SCHEMA,
-        }],
-      }],
-      toolConfig: { functionCallingConfig: { mode: "ANY", allowedFunctionNames: ["tira_duvida"] } },
-      generationConfig: { temperature: 0.5 },
-    }),
-  });
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`google-vision-${res.status}:${txt.slice(0, 200)}`);
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
   }
-  const json = await res.json();
-  const fnCall = json?.candidates?.[0]?.content?.parts?.find((p: any) => p.functionCall)?.functionCall;
-  if (!fnCall?.args) throw new Error("google-vision: sem functionCall");
-  return fnCall.args as { topic: string; concept: string; hint: string; search_query: string };
 }
 
-async function visionLovable(apiKey: string, imageDataUrl: string) {
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+/** Extrai o objeto estruturado de tool call ou de JSON em texto. */
+function parseVisionArgs(message: any): VisionArgs | null {
+  let raw: any = null;
+  const argStr = message?.tool_calls?.[0]?.function?.arguments;
+  if (typeof argStr === "string" && argStr.trim()) {
+    try { raw = JSON.parse(argStr); } catch { /* tenta o content abaixo */ }
+  }
+  if (!raw && typeof message?.content === "string" && message.content.trim()) {
+    const cleaned = message.content.replace(/```(?:json)?/gi, "").trim();
+    try {
+      raw = JSON.parse(cleaned);
+    } catch {
+      const start = cleaned.indexOf("{");
+      const end = cleaned.lastIndexOf("}");
+      if (start >= 0 && end > start) {
+        try { raw = JSON.parse(cleaned.slice(start, end + 1)); } catch { /* sem JSON utilizável */ }
+      }
+    }
+  }
+  if (!raw || typeof raw !== "object") return null;
+  const topic = typeof raw.topic === "string" ? raw.topic.trim() : "";
+  const concept = typeof raw.concept === "string" ? raw.concept.trim() : "";
+  const hint = typeof raw.hint === "string" ? raw.hint.trim() : "";
+  const searchQuery = typeof raw.search_query === "string" ? raw.search_query.trim() : "";
+  if (!topic || !concept || !hint) return null;
+  return { topic, concept, hint, search_query: searchQuery || topic };
+}
+
+async function visionNvidiaModel(apiKey: string, model: string, imageDataUrl: string): Promise<VisionArgs> {
+  const res = await fetchWithTimeout(NVIDIA_CHAT_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "google/gemini-2.5-flash",
+      model,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         {
           role: "user",
           content: [
             { type: "text", text: USER_PROMPT },
+            { type: "text", text: JSON_FALLBACK_PROMPT },
             { type: "image_url", image_url: { url: imageDataUrl } },
           ],
         },
@@ -115,56 +135,82 @@ async function visionLovable(apiKey: string, imageDataUrl: string) {
         },
       }],
       tool_choice: { type: "function", function: { name: "tira_duvida" } },
+      temperature: 0.5,
+      // Modelo de raciocínio: abaixo de 4096 o content pode vir null.
+      max_tokens: 4096,
     }),
-  });
+  }, 60000);
   if (!res.ok) {
-    const txt = await res.text();
-    const err: any = new Error(`lovable-vision-${res.status}`);
+    const txt = await res.text().catch(() => "");
+    const err: any = new Error(`nvidia-vision-${res.status}`);
     err.status = res.status;
-    err.body = txt;
+    err.body = txt.slice(0, 300);
     throw err;
   }
-  const json = await res.json();
-  const toolCall = json.choices?.[0]?.message?.tool_calls?.[0];
-  if (!toolCall) throw new Error("lovable-vision: sem tool_call");
-  return JSON.parse(toolCall.function.arguments) as { topic: string; concept: string; hint: string; search_query: string };
+  const json = await res.json().catch(() => null);
+  const args = parseVisionArgs(json?.choices?.[0]?.message);
+  if (!args) {
+    const err: any = new Error("nvidia-vision: resposta sem estrutura utilizável");
+    err.status = 502;
+    throw err;
+  }
+  return args;
 }
 
-async function embedGoogle(apiKey: string, text: string): Promise<number[] | null> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content: { parts: [{ text }] } }),
-  });
-  if (!res.ok) {
-    console.warn("google-embed falhou", res.status, (await res.text()).slice(0, 200));
-    return null;
+/** Visão NVIDIA: modelo principal, depois o reserva. Lança o último erro. */
+async function visionNvidia(apiKey: string, imageDataUrl: string): Promise<VisionArgs> {
+  let lastError: any = null;
+  for (const model of NVIDIA_VISION_MODELS) {
+    try {
+      return await visionNvidiaModel(apiKey, model, imageDataUrl);
+    } catch (e: any) {
+      console.warn("nvidia vision falhou", model, e?.status, e?.body?.slice?.(0, 200));
+      lastError = e;
+    }
   }
-  const json = await res.json();
-  return json?.embedding?.values ?? null;
+  throw lastError ?? new Error("nvidia-vision: sem resposta");
 }
 
-async function embedLovable(apiKey: string, text: string): Promise<number[] | null> {
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/embeddings", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "google/text-embedding-004", input: text }),
-  });
-  if (!res.ok) {
-    console.warn("lovable-embed falhou", res.status);
+/**
+ * Embedding da consulta (input_type "query"; a indexação usa "passage").
+ * Vetores de modelos diferentes não são comparáveis: depois do deploy desta
+ * migração é preciso re-embeddar todas as apostilas (embed-apostilas com
+ * force) para a apostila relacionada voltar a casar com a consulta.
+ */
+async function embedNvidia(apiKey: string, text: string): Promise<number[] | null> {
+  try {
+    const res = await fetchWithTimeout(NVIDIA_EMBED_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: NVIDIA_EMBED_MODEL,
+        input: text,
+        dimensions: EMBED_DIMENSIONS,
+        input_type: "query",
+      }),
+    }, 30000);
+    if (!res.ok) {
+      console.warn("nvidia-embed falhou", res.status, (await res.text().catch(() => "")).slice(0, 200));
+      return null;
+    }
+    const json = await res.json().catch(() => null);
+    const vec = json?.data?.[0]?.embedding;
+    if (!Array.isArray(vec) || vec.length !== EMBED_DIMENSIONS) {
+      console.warn("nvidia-embed: vetor inesperado", Array.isArray(vec) ? vec.length : typeof vec);
+      return null;
+    }
+    return vec;
+  } catch (e) {
+    console.warn("nvidia-embed erro", e);
     return null;
   }
-  const json = await res.json();
-  return json?.data?.[0]?.embedding ?? null;
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: getCorsHeaders(req) });
 
   try {
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    const GOOGLE_AI_API_KEY = Deno.env.get("GOOGLE_AI_API_KEY");
+    const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -195,75 +241,37 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Read provider preference (admin client to bypass RLS on app_settings if needed)
-    let preferGoogle = false;
+    if (!NVIDIA_API_KEY) {
+      return new Response(JSON.stringify({ error: "Nenhum provedor de IA configurado." }), { status: 200, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
+    }
+
+    // Step 1: Vision (NVIDIA)
+    const provider = "nvidia";
+    let args: VisionArgs;
     try {
-      const { data: setting } = await admin.from("app_settings").select("value").eq("key", "ai_provider").maybeSingle();
-      const v: any = setting?.value;
-      preferGoogle = v === "google" || v?.provider === "google" || v?.preferGoogle === true;
-    } catch (e) {
-      console.warn("app_settings read err", e);
-    }
-
-    // Step 1: Vision
-    let args: { topic: string; concept: string; hint: string; search_query: string } | null = null;
-    let provider: "google-direct" | "lovable-ai" = "lovable-ai";
-
-    if (preferGoogle && GOOGLE_AI_API_KEY) {
-      try {
-        args = await visionGoogle(GOOGLE_AI_API_KEY, imageDataUrl);
-        provider = "google-direct";
-      } catch (e) {
-        console.warn("Google vision falhou, fallback Lovable:", (e as Error).message);
-      }
-    }
-
-    if (!args) {
-      if (!LOVABLE_API_KEY) {
-        if (GOOGLE_AI_API_KEY) {
-          try {
-            args = await visionGoogle(GOOGLE_AI_API_KEY, imageDataUrl);
-            provider = "google-direct";
-          } catch (e) {
-            console.error("google fallback fatal", e);
-            return new Response(JSON.stringify({ error: "Falha na análise da imagem (provedor Google indisponível)." }), { status: 200, headers: { ...getCorsHeaders(req), "Content-Type": "application/json", "X-AI-Provider": "google-direct" } });
-          }
-        } else {
-          return new Response(JSON.stringify({ error: "Nenhum provedor de IA configurado." }), { status: 200, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
-        }
-      } else {
-        try {
-          args = await visionLovable(LOVABLE_API_KEY, imageDataUrl);
-        } catch (e: any) {
-          const status = e?.status;
-          console.error("lovable vision falhou", status, e?.body?.slice?.(0, 300));
-          if (status === 429) return new Response(JSON.stringify({ error: "Muitas requisições. Tente novamente em instantes." }), { status: 200, headers: { ...getCorsHeaders(req), "Content-Type": "application/json", "X-AI-Provider": "lovable-ai" } });
-          if (status === 402) return new Response(JSON.stringify({ error: "Créditos de IA esgotados. Ative sua chave Google AI Studio no Admin ou avise o administrador." }), { status: 200, headers: { ...getCorsHeaders(req), "Content-Type": "application/json", "X-AI-Provider": "lovable-ai" } });
-
-          if (GOOGLE_AI_API_KEY) {
-            try {
-              args = await visionGoogle(GOOGLE_AI_API_KEY, imageDataUrl);
-              provider = "google-direct";
-            } catch (e2) {
-              console.error("google ultimate fallback fatal", e2);
-              return new Response(JSON.stringify({ error: "Falha na análise da imagem. Tente novamente em instantes." }), { status: 200, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
-            }
-          } else {
-            return new Response(JSON.stringify({ error: "Falha na análise da imagem. Tente novamente em instantes." }), { status: 200, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
-          }
-        }
-      }
+      args = await visionNvidia(NVIDIA_API_KEY, imageDataUrl);
+    } catch (e: any) {
+      const status = e?.status;
+      console.error("nvidia vision fatal", status, e?.body?.slice?.(0, 300));
+      // Mesmo formato de erro de antes: HTTP 200 com { error } amigável,
+      // que é o que o TiraDuvidaDialog sabe mostrar.
+      const friendly =
+        status === 422
+          ? "Não consegui ler essa imagem. Envie uma foto maior e mais nítida do exercício."
+          : status === 429
+            ? "Muitas requisições. Tente novamente em instantes."
+            : status === 402
+              ? "Créditos de IA esgotados. Avise o administrador."
+              : "Falha na análise da imagem. Tente novamente em instantes.";
+      return new Response(JSON.stringify({ error: friendly }), { status: 200, headers: { ...getCorsHeaders(req), "Content-Type": "application/json", "X-AI-Provider": provider } });
     }
 
     const { topic, concept, hint, search_query } = args;
 
-    // Step 2: Embed search query
+    // Step 2: Embed search query (NVIDIA, input_type query)
     let relatedApostila: { id: string; title: string; category: string; similarity: number } | null = null;
     try {
-      const text = `${topic}\n${search_query}`;
-      let vec: number[] | null = null;
-      if (preferGoogle && GOOGLE_AI_API_KEY) vec = await embedGoogle(GOOGLE_AI_API_KEY, text);
-      if (!vec && LOVABLE_API_KEY) vec = await embedLovable(LOVABLE_API_KEY, text);
+      const vec = await embedNvidia(NVIDIA_API_KEY, `${topic}\n${search_query}`);
       if (vec) {
         const { data: matches } = await admin.rpc("match_apostila", { _embedding: vec as any });
         if (matches && matches.length > 0) relatedApostila = matches[0] as any;
