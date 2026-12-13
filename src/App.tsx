@@ -187,6 +187,7 @@ const AppContent = () => {
                 {/* App Routes (Protected) */}
                 <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
                 <Route path="/apostila/:id" element={<ProtectedRoute><LegacyApostilaRedirect /></ProtectedRoute>} />
+                <Route path="/apostilas/:id" element={<ProtectedRoute><LegacyApostilaRedirect /></ProtectedRoute>} />
                 <Route path="/reader/:id" element={<ProtectedRoute><StudentAppShell><ApostilaReaderPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/aula-do-dia" element={<ProtectedRoute><StudentAppShell><ApostilaDoDiaPage /></StudentAppShell></ProtectedRoute>} />
                 <Route path="/materia/:id" element={<ProtectedRoute><StudentAppShell><SubjectPage /></StudentAppShell></ProtectedRoute>} />
