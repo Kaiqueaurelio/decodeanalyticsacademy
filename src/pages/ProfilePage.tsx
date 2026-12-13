@@ -100,7 +100,7 @@ export default function ProfilePage() {
   const loadProfile = async () => {
     try {
       const { data } = await supabase.from('profiles').select('*').eq('user_id', user!.id).maybeSingle();
-      if (data) { setFullName(data.full_name || ''); setSavedName(data.full_name || ''); setAvatarUrl(data.avatar_url || ''); }
+      if (data) { const fallback = data.full_name || user.user_metadata?.full_name || user.user_metadata?.name || ''; setFullName(fallback); setSavedName(data.full_name || ''); setAvatarUrl(data.avatar_url || user.user_metadata?.avatar_url || ''); }
     } finally {
       setLoadingProfile(false);
     }

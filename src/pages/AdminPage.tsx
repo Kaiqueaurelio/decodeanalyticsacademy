@@ -3861,6 +3861,8 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                             <Button
                               size="sm"
                               variant="outline"
+                              disabled={u.user_id === user?.id}
+                              title={u.user_id === user?.id ? 'Sua própria conta' : undefined}
                               className="text-xs h-9 gap-1.5"
                               onClick={async () => {
                                 const current = (u as any).content_scope === 'enem_only' ? 'enem_only' : 'full';
@@ -3876,6 +3878,8 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                             {/* Primário: Bloquear/Desbloquear */}
                             <Button
                               size="sm"
+                              disabled={u.user_id === user?.id}
+                              title={u.user_id === user?.id ? 'Você não pode bloquear a própria conta' : undefined}
                               variant={u.is_blocked ? 'outline' : 'destructive'}
                               className="text-xs h-9 gap-1.5"
                               onClick={async () => {
@@ -3893,7 +3897,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                             {/* Secundário: Remover — botão direto no desktop */}
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button size="sm" variant="ghost" className="hidden sm:inline-flex text-xs h-9 gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10">
+                                <Button size="sm" variant="ghost" disabled={u.user_id === user?.id} title={u.user_id === user?.id ? 'Você não pode remover a própria conta' : undefined} className="hidden sm:inline-flex text-xs h-9 gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10">
                                   <Trash2 className="h-3.5 w-3.5" /> Remover
                                 </Button>
                               </AlertDialogTrigger>
