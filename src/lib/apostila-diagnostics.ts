@@ -1,3 +1,4 @@
+import { untypedSupabase } from '@/lib/untyped-supabase';
 const secureRandom = () => { const values = new Uint32Array(1); crypto.getRandomValues(values); return values[0] / 0x100000000; };
 
 import { supabase } from '@/integrations/supabase/client';
@@ -36,7 +37,7 @@ function newOperationId() {
  * migração ainda não chegou ao ambiente conectado.
  */
 export async function recordApostilaOperation(input: ApostilaOperationInput): Promise<void> {
-  const { error } = await supabase.rpc('record_apostila_operation', {
+  const { error } = await untypedSupabase.rpc('record_apostila_operation', {
     _operation_id: input.operationId || newOperationId(),
     _apostila_id: input.apostilaId ?? undefined,
     _page_id: input.pageId ?? undefined,
@@ -59,7 +60,7 @@ export async function runApostilaChronologyValidation(
   apostilaId: string,
   triggerSource: string,
 ): Promise<ChronologyValidationResult | null> {
-  const { data, error } = await supabase.rpc('run_apostila_chronology_validation', {
+  const { data, error } = await untypedSupabase.rpc('run_apostila_chronology_validation', {
     _apostila_id: apostilaId,
     _trigger_source: triggerSource,
   });

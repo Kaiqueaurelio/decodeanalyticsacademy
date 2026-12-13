@@ -1,3 +1,4 @@
+import { untypedSupabase } from '@/lib/untyped-supabase';
 /**
  * useApostilaProgressMap — calcula o progresso real de leitura de cada apostila
  * do aluno (lições concluídas / total de lições) para exibir a marcação
@@ -34,19 +35,19 @@ export function useApostilaProgressMap() {
       setLoading(true);
       try {
         const [lessonsRes, progressRes, pagesRes, pageProgressRes] = await Promise.all([
-          supabase
+          untypedSupabase
             .from('apostila_lessons')
             .select('id, apostila_chapters(apostila_modules(apostila_id))')
             .limit(5000),
-          supabase
+          untypedSupabase
             .from('apostila_lesson_progress')
             .select('lesson_id, status')
             .eq('user_id', user.id)
             .limit(5000),
-          supabase.from('apostila_pages')
+          untypedSupabase.from('apostila_pages')
             .select('id, apostila_id')
             .limit(5000),
-          supabase.from('apostila_page_progress')
+          untypedSupabase.from('apostila_page_progress')
             .select('apostila_id, page_key, status')
             .eq('user_id', user.id)
             .limit(5000),
@@ -59,7 +60,7 @@ export function useApostilaProgressMap() {
 
         for (const row of lessonsRes.data || []) {
           const apostilaId =
-            row?.apostila_chapters?.apostila_modules?.apostila_id ?? null;
+            ((row as unknown as { apostila_chapters?: { apostila_modules?: { apostila_id?: string } } })?.apostila_chapters?.apostila_modules?.apostila_id) ?? null;
           if (!apostilaId) continue;
           lessonToApostila.set(row.id, apostilaId);
           totals[apostilaId] = (totals[apostilaId] || 0) + 1;

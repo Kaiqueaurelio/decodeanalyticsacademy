@@ -1,3 +1,4 @@
+import { untypedSupabase } from '@/lib/untyped-supabase';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface ApostilaPersistenceDraft {
@@ -33,7 +34,7 @@ export async function saveApostilaWithRevision(draft: ApostilaPersistenceDraft) 
     _course: draft.course ?? undefined,
     _saved_date: draft.savedDate ?? undefined,
   };
-  let result = await supabase.rpc('save_apostila', params);
+  let result = await untypedSupabase.rpc('save_apostila', params);
   if (isTransientSaveError(result.error)) {
     // Um timeout do gateway não informa se a transação foi cancelada ou apenas
     // se a resposta chegou tarde. Antes de repetir uma gravação com revisão,
@@ -44,7 +45,7 @@ export async function saveApostilaWithRevision(draft: ApostilaPersistenceDraft) 
     // Uma única repetição com a mesma revisão é segura: se a primeira chamada
     // tiver concluído após o timeout, o banco responderá conflito e faremos a
     // leitura de confirmação; se não concluiu, esta chamada salva o rascunho.
-    result = await supabase.rpc('save_apostila', params);
+    result = await untypedSupabase.rpc('save_apostila', params);
     if (isRevisionConflict(result.error)) {
       const savedAfterRetry = await waitForSavedApostila(draft);
       if (savedAfterRetry) return savedAfterRetry;
@@ -59,7 +60,7 @@ export async function saveApostilaWithRevision(draft: ApostilaPersistenceDraft) 
  * realmente ficaram visíveis antes de a interface anunciar sucesso.
  */
 export async function confirmCreatedApostila(input: { id: string; title: string; content: string }) {
-  const { data, error } = await supabase
+  const { data, error } = await untypedSupabase
     .from('apostilas')
     .select('id, title, content')
     .eq('id', input.id)
@@ -88,11 +89,11 @@ export async function saveApostilaPageWithRevision(draft: ApostilaPagePersistenc
     _content: draft.content,
     _saved_date: draft.savedDate ?? undefined,
   };
-  let result = await supabase.rpc('save_apostila_page', params);
+  let result = await untypedSupabase.rpc('save_apostila_page', params);
   if (isTransientSaveError(result.error)) {
     const confirmed = await waitForSavedPage(draft);
     if (confirmed) return confirmed;
-    result = await supabase.rpc('save_apostila_page', params);
+    result = await untypedSupabase.rpc('save_apostila_page', params);
     if (isRevisionConflict(result.error)) {
       const savedAfterRetry = await waitForSavedPage(draft);
       if (savedAfterRetry) return savedAfterRetry;
@@ -135,7 +136,7 @@ async function waitForSavedPage(draft: ApostilaPagePersistenceDraft) {
 }
 
 async function findSavedApostila(draft: ApostilaPersistenceDraft) {
-  const { data, error } = await supabase
+  const { data, error } = await untypedSupabase
     .from('apostilas')
     .select('id, title, content')
     .eq('id', draft.apostilaId)
@@ -145,7 +146,7 @@ async function findSavedApostila(draft: ApostilaPersistenceDraft) {
 }
 
 async function findSavedPage(draft: ApostilaPagePersistenceDraft) {
-  const { data, error } = await supabase
+  const { data, error } = await untypedSupabase
     .from('apostila_pages')
     .select('id, apostila_id, title, content, position')
     .eq('id', draft.pageId)

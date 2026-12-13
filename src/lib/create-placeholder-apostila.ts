@@ -1,3 +1,4 @@
+import { untypedSupabase } from '@/lib/untyped-supabase';
 import { supabase } from '@/integrations/supabase/client';
 import { BY_SEMESTER } from '@/lib/subject-semester-map';
 
@@ -24,7 +25,7 @@ export async function ensureApostilaExists(item: PlaceholderApostilaItem): Promi
   const cleanTitle = rawTitle.replace(/^\[GRADE\]\s*/i, '').replace(/^Caderno de\s*/i, '').trim();
   if (!cleanTitle) throw new Error('Título da apostila inválido para criação.');
 
-  const { data, error } = await supabase.rpc('create_apostila', {
+  const { data, error } = await untypedSupabase.rpc('create_apostila', {
     _title: cleanTitle,
     _category: item.category || cleanTitle,
     _semester: semester ?? undefined,
@@ -36,7 +37,7 @@ export async function ensureApostilaExists(item: PlaceholderApostilaItem): Promi
 
   // A criação é idempotente do ponto de vista da grade: se outra aba ganhou a corrida,
   // reutilize o registro canônico em vez de criar um segundo caderno.
-  let retry = supabase.from('apostilas').select('id').eq('title', cleanTitle);
+  let retry = untypedSupabase.from('apostilas').select('id').eq('title', cleanTitle);
   if (semester !== null) retry = retry.eq('semester', semester);
   const { data: existing, error: retryError } = await retry.maybeSingle();
   if (!retryError && existing?.id) return existing.id;

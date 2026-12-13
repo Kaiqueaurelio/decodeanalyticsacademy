@@ -1,10 +1,11 @@
+import { untypedSupabase } from '@/lib/untyped-supabase';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, FileText, Save } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 
-type NotebookPageRow = Database['public']['Tables']['notebook_pages']['Row'];
+type NotebookPageRow = { id: string; notebook_id: string; title: string; created_at?: string; updated_at?: string; [key: string]: unknown };
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { NotionBlockEditor, BlockData } from '@/components/notion/NotionBlockEditor';
@@ -30,7 +31,7 @@ export default function NotebookPage() {
 
   const fetchNotebookData = async () => {
     setLoading(true);
-    const { data: notebook } = await supabase
+    const { data: notebook } = await untypedSupabase
       .from('notebooks')
       .select('title')
       .eq('id', notebookId)
@@ -38,7 +39,7 @@ export default function NotebookPage() {
     
     if (notebook) setNotebookTitle(notebook.title);
 
-    const { data: pagesData } = await supabase
+    const { data: pagesData } = await untypedSupabase
       .from('notebook_pages')
       .select('*')
       .eq('notebook_id', notebookId)
@@ -60,7 +61,7 @@ export default function NotebookPage() {
   }, [currentPageId]);
 
   const fetchPageContent = async (pageId: string) => {
-    const { data: contents } = await supabase
+    const { data: contents } = await untypedSupabase
       .from('notebook_page_contents')
       .select('*')
       .eq('page_id', pageId)
@@ -79,7 +80,7 @@ export default function NotebookPage() {
 
   const createPage = async () => {
     if (!notebookId) return;
-    const { data: newPage, error } = await supabase
+    const { data: newPage, error } = await untypedSupabase
       .from('notebook_pages')
       .insert({
         notebook_id: notebookId,
@@ -104,7 +105,7 @@ export default function NotebookPage() {
     if (!currentPageId) return;
     setSaving(true);
     try {
-      const { error: deleteError } = await supabase.from('notebook_page_contents').delete().eq('page_id', currentPageId);
+      const { error: deleteError } = await untypedSupabase.from('notebook_page_contents').delete().eq('page_id', currentPageId);
       if (deleteError) throw deleteError;
       
       const toInsert = pageBlocks.map((b, idx) => ({
@@ -115,7 +116,7 @@ export default function NotebookPage() {
       }));
 
       if (toInsert.length > 0) {
-        const { error: insertError } = await supabase.from('notebook_page_contents').insert(toInsert);
+        const { error: insertError } = await untypedSupabase.from('notebook_page_contents').insert(toInsert);
         if (insertError) throw insertError;
       }
       toast.success('Alterações salvas');

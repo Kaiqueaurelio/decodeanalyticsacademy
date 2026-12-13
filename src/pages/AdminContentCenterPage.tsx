@@ -1,3 +1,4 @@
+import { untypedSupabase } from '@/lib/untyped-supabase';
 /**
  * AdminContentCenterPage — Central de Conteúdo.
  * Lista apostilas, suas páginas salvas (conteúdo + data) e os alunos,
@@ -71,8 +72,8 @@ export default function AdminContentCenterPage() {
     queryKey: ['admin-content-center'],
     queryFn: async () => {
       const [apostilasRes, pagesRes] = await Promise.all([
-        supabase.from('apostilas').select('id,title,category,published,content,updated_at').order('title'),
-        supabase.from('apostila_pages').select('id,apostila_id,title,content,position,saved_date,created_at,updated_at,content_revision').order('position'),
+        untypedSupabase.from('apostilas').select('id,title,category,published,content,updated_at').order('title'),
+        untypedSupabase.from('apostila_pages').select('id,apostila_id,title,content,position,saved_date,created_at,updated_at,content_revision').order('position'),
       ]);
       if (apostilasRes.error) throw apostilasRes.error;
       if (pagesRes.error) throw pagesRes.error;
@@ -86,7 +87,7 @@ export default function AdminContentCenterPage() {
   const { data: students } = useQuery({
     queryKey: ['admin-content-center-students'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await untypedSupabase
         .from('profiles')
         .select('id,user_id,full_name,email,ra,course,semester,is_blocked,content_scope,created_at')
         .order('created_at', { ascending: false });
@@ -118,7 +119,7 @@ export default function AdminContentCenterPage() {
 
   const deletePage = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('apostila_pages').delete().eq('id', id);
+      const { error } = await untypedSupabase.from('apostila_pages').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -130,7 +131,7 @@ export default function AdminContentCenterPage() {
 
   const togglePublished = useMutation({
     mutationFn: async (payload: { id: string; published: boolean }) => {
-      const { error } = await supabase.from('apostilas').update({ published: payload.published }).eq('id', payload.id);
+      const { error } = await untypedSupabase.from('apostilas').update({ published: payload.published }).eq('id', payload.id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-content-center'] }),
@@ -139,7 +140,7 @@ export default function AdminContentCenterPage() {
 
   const deleteApostila = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('apostilas').delete().eq('id', id);
+      const { error } = await untypedSupabase.from('apostilas').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
