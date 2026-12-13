@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { youtubeImmersiveEmbedUrl } from '@/lib/video-lessons';
 import { AdminNavPanel } from '@/components/admin/AdminNavPanel';
 import { AdminCreateUserDialog } from '@/components/admin/AdminCreateUserDialog';
 import { ADMIN_NAV_BY_ID } from '@/config/adminNav';
@@ -3690,7 +3691,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                               const catMatch = dbCategories.find(c => c.name === matCategoryId);
                               const { error } = await supabase.from('materials').insert({
                                 title: matTitle.trim(), description: matDesc || null,
-                                type: 'link' as any,
+                                type: (youtubeImmersiveEmbedUrl(matUrl.trim()) ? 'video' : 'link') as any,
                                 file_url: matUrl.trim(), created_by: user.id,
                                 category_id: catMatch?.id || null,
                               });
