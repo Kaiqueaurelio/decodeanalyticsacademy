@@ -48,6 +48,7 @@ const TransparencyPage = lazy(() => import('@/pages/TransparencyPage'));
 const OAuthConsentPage = lazy(() => import('@/pages/OAuthConsentPage'));
 const OfflinePage = lazy(() => import('@/pages/OfflinePage'));
 import { OfflineIndicator } from '@/components/OfflineIndicator';
+import { InstallAppButton } from '@/components/InstallAppButton';
 const SupportProjectPage = lazy(() => import('@/pages/SupportProjectPage'));
   const ExerciciosIndexPage = lazy(() => import('@/pages/ExerciciosIndexPage'));
 const GabaritosPage = lazy(() => import('@/pages/GabaritosPage'));
@@ -165,6 +166,7 @@ const AppContent = () => {
     <>
       <ScrollToTop />
       <OfflineIndicator />
+      <InstallAppButton />
       <div className="opacity-100" aria-hidden={false}>
             <AdPopup />
             <AdDraftPreviewOverlay />
