@@ -725,8 +725,15 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       return Number.isFinite(updatedAt) && now - updatedAt > 30 * 86400000;
     });
     const withoutCategory = apostilas.filter((item) => !item.category?.trim());
-    const publishedEmpty = apostilas.filter((item) => item.published
-      && String((item as any).content || '').replace(/<[^>]*>/g, '').trim().length < 20);
+    const publishedEmpty = apostilas.filter((item) => {
+      if (!item.published) return false;
+      const text = String((item as any).content || '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/comece a escrever aqui\.?/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return text.length < 20;
+    });
     const issueIds = new Set([...withoutCategory, ...publishedEmpty].map((item) => item.id));
     const healthy = Math.max(0, apostilas.length - issueIds.size);
     const score = apostilas.length > 0 ? Math.round((healthy / apostilas.length) * 100) : 100;
@@ -1035,7 +1042,13 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                   Gerenciar Apostilas
                 </CardTitle>
                 <CardDescription className="text-[10px] text-muted-foreground/60 flex items-center gap-2">
-                  {filtered.filter((a) => !(a as any).isPlaceholder).length} apostilas cadastradas
+                  {(() => {
+                    const real = filtered.filter((a) => !(a as any).isPlaceholder).length;
+                    if (search.trim()) return `${real} apostila(s) · ${folders.length} matéria(s) encontrada(s)`;
+                    return apostilas.length !== real
+                      ? `${real} apostilas nesta grade · ${apostilas.length} no total`
+                      : `${real} apostilas cadastradas`;
+                  })()}
                 </CardDescription>
               </div>
                 <div className="flex items-center gap-2">

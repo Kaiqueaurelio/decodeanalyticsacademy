@@ -24,6 +24,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { SEMESTER_OPTIONS, guessSemesterFromCategory } from '@/lib/subject-semester-map';
 import { confirmCreatedApostila } from '@/lib/apostila-persistence';
+import { IMPORT_ACCEPT, readImportedApostila, type ImportedApostila } from '@/lib/apostila-import';
 
 interface QuickCreateApostilaDialogProps {
   open: boolean;
@@ -47,7 +48,25 @@ export function QuickCreateApostilaDialog({
   const [semester, setSemester] = useState<string>(initialSemester || '1');
   const [category, setCategory] = useState(initialCategory || 'Computação');
   const [template, setTemplate] = useState<'blank' | 'template' | 'import'>('blank');
+  const [imported, setImported] = useState<ImportedApostila | null>(null);
+  const [importFileName, setImportFileName] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const handleImportFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const parsed = await readImportedApostila(file);
+      setImported(parsed);
+      setImportFileName(file.name);
+      setTemplate('import');
+      if (!title.trim()) setTitle(parsed.title);
+      toast.success(`Conteúdo importado: ${parsed.content.length.toLocaleString('pt-BR')} caracteres.`);
+    } catch (error: any) {
+      setImported(null);
+      setImportFileName('');
+      toast.error(error?.message || 'Não foi possível importar o arquivo.');
+    }
+  };
 
   // Sincroniza estados iniciais quando o modal abre
   React.useEffect(() => {
@@ -63,6 +82,8 @@ export function QuickCreateApostilaDialog({
     setSemester(initialSemester || '1');
     setCategory(initialCategory || 'Computação');
     setTemplate('blank');
+    setImported(null);
+    setImportFileName('');
   };
 
   const handleCreate = async () => {
@@ -76,11 +97,18 @@ export function QuickCreateApostilaDialog({
       return;
     }
 
+    if (template === 'import' && !imported) {
+      toast.error('Escolha um arquivo .md, .txt, .html ou .json para importar.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const initialContent = template === 'template'
-        ? '# ' + title.trim() + '\n\nComece a escrever aqui...'
-        : '';
+      const initialContent = template === 'import' && imported
+        ? imported.content
+        : template === 'template'
+          ? '# ' + title.trim() + '\n\nComece a escrever aqui...'
+          : '';
       const { data, error } = await supabase
         .from('apostilas')
         .insert({
@@ -201,11 +229,31 @@ export function QuickCreateApostilaDialog({
                 <RadioGroupItem value="template" id="template" />
                 <Label htmlFor="template" className="flex-1 cursor-pointer text-sm font-medium">Usar template padrão</Label>
               </div>
-              <div className="flex items-center space-x-2 rounded-lg border border-border p-3 opacity-50 cursor-not-allowed">
-                <RadioGroupItem value="import" id="import" disabled />
-                <Label htmlFor="import" className="flex-1 text-sm font-medium">Importar conteúdo (breve)</Label>
+              <div className="flex items-center space-x-2 rounded-lg border border-border p-3 hover:bg-accent/50 transition-colors cursor-pointer" onClick={() => setTemplate('import')}>
+                <RadioGroupItem value="import" id="import" />
+                <Label htmlFor="import" className="flex-1 cursor-pointer text-sm font-medium">Importar conteúdo</Label>
               </div>
             </RadioGroup>
+            {template === 'import' && (
+              <div className="grid gap-2 rounded-lg border border-dashed border-primary/40 p-3">
+                <Label htmlFor="import-file" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Arquivo (.md, .txt, .html ou .json, até 2 MB)
+                </Label>
+                <Input
+                  id="import-file"
+                  type="file"
+                  accept={IMPORT_ACCEPT}
+                  onChange={(e) => void handleImportFile(e.target.files?.[0])}
+                />
+                {imported ? (
+                  <p className="text-xs text-muted-foreground">
+                    {importFileName} · {imported.content.length.toLocaleString('pt-BR')} caracteres prontos para criar o caderno.
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">O título vem do primeiro título do arquivo, se houver.</p>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

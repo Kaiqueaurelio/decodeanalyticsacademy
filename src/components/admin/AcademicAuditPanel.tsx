@@ -269,7 +269,7 @@ export function AcademicAuditPanel() {
                   </div>
                   <div className="flex items-center gap-2 mt-1">
                     <BookOpen className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[10px] text-muted-foreground truncate">Recurso: {l.resource_id || 'N/A'}</span>
+                    <span className="text-[10px] text-muted-foreground truncate">Recurso: {l.resource_id ? 'registrado' : '—'}</span>
                   </div>
                   {safeMetadataSummary(l.metadata) && (
                     <div className="mt-2 text-[11px] text-muted-foreground bg-muted/40 p-2 rounded border border-border/20">
@@ -302,7 +302,7 @@ const EVENT_LABEL: Record<string, string> = {
   apostila_page_created: 'Nova página criada',
 };
 
-const SENSITIVE_KEY = /(ip|token|secret|password|senha|session|cookie|authorization|user_id|request_id|uuid)/i;
+const SENSITIVE_KEY = /(ip|token|secret|password|senha|session|cookie|authorization|user_id|request_id|uuid|identifier|email|e-mail|url|ra$|^ra$|timestamp)/i;
 
 function safeMetadataSummary(metadata: any): string | null {
   if (!metadata || typeof metadata !== 'object') return null;
