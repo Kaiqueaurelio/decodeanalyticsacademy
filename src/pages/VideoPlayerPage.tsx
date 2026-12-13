@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { sameSubject } from '@/lib/subject-semester-map';
 import type { Tables } from '@/integrations/supabase/types';
-import { isAudioFile, isYouTubeUrl } from '@/lib/video-lessons';
+import { isAudioFile, isYouTubeUrl, youtubeImmersiveEmbedUrl } from '@/lib/video-lessons';
 
 type Material = Tables<'materials'>;
 
@@ -89,7 +89,8 @@ export default function VideoPlayerPage() {
       return;
     }
     setMaterial(mat);
-    if (!mat.file_path && isYouTubeUrl(mat.file_url)) { setError('Esta aula era um link externo e foi retirada das aulas em vídeo.'); setLoading(false); return; }
+    const embed = !mat.file_path ? youtubeImmersiveEmbedUrl(mat.file_url) : null;
+    if (embed) { setVideoUrl(embed); setLoading(false); return; }
 
     // Get signed URL
     if (mat.file_path) {
@@ -300,6 +301,15 @@ export default function VideoPlayerPage() {
                     <Loader2 className="h-10 w-10 animate-spin text-white" />
                   </div>
                 )}
+                {videoUrl.includes('youtube-nocookie.com/embed') ? (
+                  <iframe
+                    className="w-full aspect-video"
+                    src={videoUrl}
+                    title={material.title}
+                    allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                  />
+                ) : (
                 <video
                   ref={videoRef}
                   className="w-full aspect-video cursor-pointer"
@@ -314,6 +324,7 @@ export default function VideoPlayerPage() {
                   onError={() => setError('O arquivo do vídeo não carregou. Pode ser a conexão ou o formato do arquivo. Tente novamente.')} 
                   onEnded={() => setPlaying(false)}
                 />
+                )}
                 {/* Play overlay when paused */}
                 {!playing && !buffering && !error && (
                   <div

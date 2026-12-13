@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import type { Tables } from '@/integrations/supabase/types';
-import { isAudioFile } from '@/lib/video-lessons';
+import { isAudioFile, youtubeImmersiveEmbedUrl } from '@/lib/video-lessons';
 
 type Material = Tables<'materials'>;
 type Category = Tables<'categories'>;
@@ -24,11 +24,11 @@ export default function VideoLessonsPage() {
     let cancelled = false;
     (async () => {
       const [lessonsRes, categoriesRes] = await Promise.all([
-        supabase.from('materials').select('*').eq('type', 'video').not('file_path', 'is', null).order('created_at', { ascending: true }),
+        supabase.from('materials').select('*').eq('type', 'video').order('created_at', { ascending: true }),
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
       ]);
       if (cancelled) return;
-      setLessons((lessonsRes.data || []).filter((l) => !isAudioFile(l.file_path) && !isAudioFile(l.title)));
+      setLessons((lessonsRes.data || []).filter((l) => (l.file_path || youtubeImmersiveEmbedUrl(l.file_url)) && !isAudioFile(l.file_path) && !isAudioFile(l.title)));
       setCategories(categoriesRes.data || []);
       setLoading(false);
     })();

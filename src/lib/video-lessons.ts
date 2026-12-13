@@ -1,6 +1,5 @@
-// Aulas em vídeo são só por upload (imersão total na plataforma).
-// Este helper só detecta links externos antigos do YouTube para
-// escondê-los da lista e do player.
+// Aulas em vídeo: upload ou playlist/vídeo do YouTube incorporado,
+// assistindo dentro da plataforma, sem sair para o YouTube.
 
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{6,20}$/;
 
@@ -45,4 +44,33 @@ export function youtubeEmbedUrl(url: string | null | undefined): string | null {
 export function youtubeThumbnailUrl(url: string | null | undefined): string | null {
   const id = youtubeVideoId(url);
   return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+}
+
+const PLAYLIST_ID_RE = /^[A-Za-z0-9_-]{10,60}$/;
+
+/** Extrai o ID da playlist de URLs do YouTube (list=PL...). */
+export function youtubePlaylistId(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url.trim());
+    const host = parsed.hostname.replace(/^www\.|^m\./, '');
+    if (host !== 'youtube.com' && host !== 'youtube-nocookie.com' && host !== 'youtu.be') return null;
+    const list = parsed.searchParams.get('list');
+    return list && PLAYLIST_ID_RE.test(list) ? list : null;
+  } catch { return null; }
+}
+
+export function isYouTubePlaylistUrl(url: string | null | undefined): boolean {
+  return youtubePlaylistId(url) !== null;
+}
+
+/** Player incorporado imersivo: playlist inteira ou vídeo, sem sair da plataforma. */
+export function youtubeImmersiveEmbedUrl(url: string | null | undefined): string | null {
+  const playlist = youtubePlaylistId(url);
+  const video = youtubeVideoId(url);
+  const params = 'rel=0&modestbranding=1&playsinline=1&iv_load_policy=3';
+  if (playlist && video) return `https://www.youtube-nocookie.com/embed/${video}?list=${playlist}&${params}`;
+  if (playlist) return `https://www.youtube-nocookie.com/embed/videoseries?list=${playlist}&${params}`;
+  if (video) return `https://www.youtube-nocookie.com/embed/${video}?${params}`;
+  return null;
 }
