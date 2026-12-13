@@ -8,3 +8,111 @@ verify_jwt = false
 
 [functions.send-push]
 verify_jwt = true
+
+[experimental]
+pgdelta = true
+
+[functions.admin-create-user]
+verify_jwt = true
+
+[functions.admin-set-password]
+verify_jwt = true
+
+[functions.admin-upload-ad-image]
+verify_jwt = true
+
+[functions.apostila-chat]
+verify_jwt = true
+
+[functions.apostila-summary]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.ella-chat]
+verify_jwt = true
+
+[functions.ella-voice]
+verify_jwt = true
+
+[functions.embed-apostilas]
+verify_jwt = true
+
+[functions.enem-simplify]
+verify_jwt = true
+
+[functions.export-user-data]
+verify_jwt = true
+
+[functions.extract-announcement]
+verify_jwt = true
+
+[functions.extract-calendar-events]
+verify_jwt = true
+
+[functions.extract-content]
+verify_jwt = true
+
+[functions.firecrawl-scrape]
+verify_jwt = true
+
+[functions.fix-user-login]
+verify_jwt = true
+
+[functions.gemini-direct]
+verify_jwt = true
+
+[functions.generate-apostila-cover]
+verify_jwt = true
+
+[functions.generate-enem-exercises]
+verify_jwt = true
+
+[functions.generate-exercises]
+verify_jwt = true
+
+[functions.generate-study-plan]
+verify_jwt = true
+
+[functions.generate-weekly-simulado]
+verify_jwt = true
+
+[functions.list-ads]
+verify_jwt = true
+
+[functions.mcp]
+verify_jwt = true
+
+[functions.news-reader]
+verify_jwt = true
+
+[functions.parse-apostila-lessons]
+verify_jwt = true
+
+[functions.photoroom-segment]
+verify_jwt = true
+
+[functions.pre-exam-review]
+verify_jwt = true
+
+[functions.refresh-cover-urls]
+verify_jwt = true
+
+[functions.seed-apostila-exercises]
+verify_jwt = true
+
+[functions.semantic-search]
+verify_jwt = true
+
+[functions.smart-study-plan]
+verify_jwt = true
+
+[functions.tech-news]
+verify_jwt = true
+
+[functions.tira-duvida-foto]
+verify_jwt = true
+
+[functions.validate-rss]
+verify_jwt = true
