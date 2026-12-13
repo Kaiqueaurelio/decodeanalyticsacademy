@@ -329,20 +329,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logAuthFlow('keepalive_refresh_error', {
           message: err instanceof Error ? err.message : 'unknown',
         });
-        // Fallback: sessão não pôde ser renovada — força signOut limpo e avisa.
-        const stayLoggedIn = localStorage.getItem('decode_stay_logged_in') === 'true';
-        if (!stayLoggedIn) {
-          try { localStorage.removeItem(LAST_SESSION_MARKER); } catch { /* best-effort local persistence */ }
-          toast.error(SECURITY_COPY.sessionRefreshTitle, {
-            description: SECURITY_COPY.sessionRefreshDescription,
-          });
-          await supabase.auth.signOut().catch(() => { /* best-effort session cleanup */ });
-        } else {
-          // Se o usuário optou por permanecer logado, tentamos apenas logar o erro
-          // mas evitamos deslogar agressivamente se houver chance de recuperação posterior
-          // ou se for apenas uma falha momentânea de rede.
-          console.warn('[AUTH FLOW] Keepalive refresh failed but stayLoggedIn is active.');
-        }
+        // Sessão permanente: nunca deslogar sozinho. Se a renovação falhar
+        // (rede, servidor), mantém a sessão e tenta de novo no próximo ciclo.
+        // Só sai quem clicar em Sair.
+        console.warn('[AUTH FLOW] Keepalive refresh failed; session kept.');
       } finally {
         setIsRefreshingToken(false);
       }
@@ -368,7 +358,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logAuthFlow('sign_in_attempt', { email });
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (!error && data?.user) {
-      try { localStorage.setItem(LAST_SESSION_MARKER, data.user.id); } catch { /* best-effort local persistence */ }
+      try { localStorage.setItem(LAST_SESSION_MARKER, data.user.id); localStorage.setItem('decode_stay_logged_in', 'true'); } catch { /* best-effort local persistence */ }
     }
     logAuthFlow(error ? 'sign_in_error' : 'sign_in_success', {
       email,
