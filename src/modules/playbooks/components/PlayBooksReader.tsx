@@ -492,9 +492,9 @@ function PdfEngine(props: {
         <Document
           file={fileOption}
           onLoadSuccess={({ numPages: n }) => setNumPages(n)}
-          onLoadError={(e) => setError(e?.message || 'Erro ao carregar PDF')}
+          onLoadError={() => setError('Não foi possível abrir este livro agora. O arquivo pode estar indisponível — tente de novo em alguns minutos ou avise a administração.')}
           loading={<div className="flex flex-col items-center gap-3 text-muted-foreground"><Loader2 className="h-8 w-8 animate-spin" /><p className="text-sm">Carregando livro…</p></div>}
-          error={<div className="text-sm text-destructive">{error || 'Não foi possível abrir este PDF.'}</div>}
+          error={<div className="mx-auto max-w-sm rounded-xl border border-border bg-card p-5 text-center"><p className="text-sm font-semibold text-foreground">Livro indisponível no momento</p><p className="mt-1 text-sm text-muted-foreground">{error || 'Não foi possível abrir este livro.'}</p></div>}
         >
           {mode === 'paged' ? (
             <div style={{ filter: THEME[theme].pdfFilter, boxShadow: THEME[theme].pageShadow, background: '#fff' }}>

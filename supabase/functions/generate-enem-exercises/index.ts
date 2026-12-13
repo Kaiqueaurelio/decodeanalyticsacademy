@@ -5,6 +5,7 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { requireUser } from "../_shared/auth-guard.ts";
+import { aiChatText, hasAiProvider, parseJsonFromText } from "../_shared/ai-provider.ts";
 
 
 const SYSTEM = `Você é um elaborador oficial de questões do ENEM.
@@ -39,9 +40,8 @@ serve(async (req) => {
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      return new Response(JSON.stringify({ error: "LOVABLE_API_KEY missing" }), {
+    if (!hasAiProvider()) {
+      return new Response(JSON.stringify({ error: "AI provider não configurado" }), {
         status: 500,
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
@@ -85,35 +85,23 @@ Gere ${n} questões inéditas no formato ENEM, cobrindo tópicos variados do con
   ]
 }`;
 
-    const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-5.5",
-        messages: [
-          { role: "system", content: SYSTEM },
-          { role: "user", content: user },
-        ],
-        response_format: { type: "json_object" },
-      }),
-    });
+    const result = await aiChatText(
+      [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: user },
+      ],
+      { maxTokens: 16384, timeoutMs: 120000 },
+    );
 
-    if (!aiRes.ok) {
-      const errBody = await aiRes.text();
+    if (!result) {
       return new Response(
-        JSON.stringify({ error: "AI request failed", status: aiRes.status, details: errBody }),
-        { status: aiRes.status, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } },
+        JSON.stringify({ error: "AI request failed", status: 500, details: "Nenhum provedor de IA respondeu" }),
+        { status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } },
       );
     }
-    const aiJson = await aiRes.json();
-    const raw = aiJson?.choices?.[0]?.message?.content ?? "{}";
-    let parsed: any;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
+    const raw = result.text;
+    const parsed: any = parseJsonFromText(raw);
+    if (!parsed) {
       return new Response(
         JSON.stringify({ error: "AI returned invalid JSON", raw }),
         { status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } },

@@ -1,10 +1,9 @@
 import { getCorsHeaders } from "../_shared/cors.ts";
-// Seed exercises for a single apostila via Lovable AI.
+// Seed exercises for a single apostila via provedor de IA compartilhado (NVIDIA principal).
 // Auth: admin user JWT OR service-role bearer (para uso interno/batch).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { aiChatTool, hasAiProvider } from "../_shared/ai-provider.ts";
 
-
-const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
 
 function letterFromOption(correct: string, options: string[]): string {
   const norm = (s: string) => (s || "").trim().toLowerCase();
@@ -21,8 +20,7 @@ Deno.serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
     const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
+    if (!hasAiProvider()) {
       return new Response(JSON.stringify({ error: "AI provider ausente" }), {
         status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
@@ -103,89 +101,47 @@ Deno.serve(async (req) => {
     const system = `Você é um examinador brasileiro estilo ENEM/vestibular. Gere EXATAMENTE ${count} questões objetivas de múltipla escolha (4 alternativas A-D), baseadas RIGOROSAMENTE no conteúdo. Distratores plausíveis, sem pegadinhas baratas. Explicação com 2-3 frases justificando pela apostila. Português-BR.`;
     const userPrompt = `Título: ${apostila.title}\nCategoria: ${apostila.category}\n\nConteúdo:\n${content}\n\nGere ${count} questões objetivas.`;
 
-    const GOOGLE_KEY = Deno.env.get("GOOGLE_AI_API_KEY");
-
-    // Tenta Lovable Gateway; se 402/429/5xx, cai pro Google AI direto.
-    async function callLovable(): Promise<{ items: any[] } | { err: string; status: number }> {
-      const resp = await fetch(GATEWAY, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${LOVABLE_API_KEY}` },
-        body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
-          messages: [{ role: "system", content: system }, { role: "user", content: userPrompt }],
-          temperature: 0.4,
-          tools: [{
-            type: "function",
-            function: {
-              name: "return_exercises",
-              description: "Retorna as questões geradas",
-              parameters: {
-                type: "object",
-                properties: {
-                  exercises: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        question: { type: "string" },
-                        options: { type: "array", items: { type: "string" }, minItems: 4, maxItems: 4 },
-                        correct_answer: { type: "string" },
-                        explanation: { type: "string" },
-                      },
-                      required: ["question", "options", "correct_answer", "explanation"],
-                      additionalProperties: false,
-                    },
+    const result = await aiChatTool(
+      [
+        { role: "system", content: system },
+        { role: "user", content: userPrompt },
+      ],
+      {
+        type: "function",
+        function: {
+          name: "return_exercises",
+          description: "Retorna as questões geradas",
+          parameters: {
+            type: "object",
+            properties: {
+              exercises: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    question: { type: "string" },
+                    options: { type: "array", items: { type: "string" }, minItems: 4, maxItems: 4 },
+                    correct_answer: { type: "string" },
+                    explanation: { type: "string" },
                   },
+                  required: ["question", "options", "correct_answer", "explanation"],
+                  additionalProperties: false,
                 },
-                required: ["exercises"],
-                additionalProperties: false,
               },
             },
-          }],
-          tool_choice: { type: "function", function: { name: "return_exercises" } },
-        }),
-      });
-      if (!resp.ok) return { err: (await resp.text()).slice(0, 300), status: resp.status };
-      const j = await resp.json();
-      const argsStr = j?.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
-      try { const p = JSON.parse(argsStr || "{}"); return { items: Array.isArray(p.exercises) ? p.exercises : [] }; }
-      catch { return { items: [] }; }
-    }
-
-    async function callGoogle(): Promise<{ items: any[] } | { err: string; status: number }> {
-      if (!GOOGLE_KEY) return { err: "no google key", status: 500 };
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GOOGLE_KEY)}`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          systemInstruction: { parts: [{ text: system + '\n\nResponda SOMENTE JSON puro no formato {"exercises":[{"question":"...","options":["...","...","...","..."],"correct_answer":"A","explanation":"..."}]}.' }] },
-          generationConfig: { temperature: 0.4, maxOutputTokens: 8000, responseMimeType: "application/json" },
-        }),
-      });
-      if (!resp.ok) return { err: (await resp.text()).slice(0, 300), status: resp.status };
-      const j = await resp.json();
-      const text = j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
-      const cleaned = text.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-      try { const p = JSON.parse(cleaned); return { items: Array.isArray(p.exercises) ? p.exercises : [] }; }
-      catch { return { items: [] }; }
-    }
-
-    let result = await callLovable();
-    if ("err" in result && (result.status === 402 || result.status === 429 || result.status >= 500)) {
-      const g = await callGoogle();
-      if (!("err" in g)) result = g;
-      else return new Response(JSON.stringify({ error: `AI ${result.status}/${g.status}`, detail: result.err + " | " + g.err }), {
+            required: ["exercises"],
+            additionalProperties: false,
+          },
+        },
+      },
+      { temperature: 0.4, maxTokens: 8192, timeoutMs: 120000 },
+    );
+    if (!result) {
+      return new Response(JSON.stringify({ error: "AI 500", detail: "Nenhum provedor de IA respondeu" }), {
         status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
     }
-    if ("err" in result) {
-      return new Response(JSON.stringify({ error: `AI ${result.status}`, detail: result.err }), {
-        status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
-      });
-    }
-    const items = result.items;
+    const items: any[] = Array.isArray(result.args.exercises) ? result.args.exercises : [];
     if (!items.length) {
       return new Response(JSON.stringify({ error: "IA não retornou questões" }), {
         status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },

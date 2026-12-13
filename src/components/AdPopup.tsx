@@ -10,6 +10,8 @@ import { getSafeNavigationUrl, openSafeExternalUrl } from '@/lib/safe-navigation
 
 // Rotas publicas onde o popup nunca deve aparecer (bloqueia login/landing)
 const PUBLIC_ROUTES = ['/', '/login', '/reset-password', '/termos', '/anuncie', '/patrocine'];
+// Nunca sobrepor leitura/chat: anúncio não interrompe estudo nem conversa.
+const FOCUS_ROUTE_PREFIXES = ['/reader', '/ella', '/video', '/playbooks', '/livros'];
 
 
 const AUTO_CLOSE_SECONDS = 25;
@@ -21,7 +23,7 @@ interface AdPopupProps {
 
 export function AdPopup({ trigger = 'onLoad', delay = 2000 }: AdPopupProps) {
   const location = useLocation();
-  const isPublicRoute = PUBLIC_ROUTES.includes(location.pathname);
+  const isPublicRoute = PUBLIC_ROUTES.includes(location.pathname) || FOCUS_ROUTE_PREFIXES.some((r) => location.pathname.startsWith(r));
   const { ads, loading, recordAdView, recordAdClick } = useAds('popup');
   const [isVisible, setIsVisible] = useState(false);
   const [timeLeft, setTimeLeft] = useState(AUTO_CLOSE_SECONDS);
@@ -120,7 +122,7 @@ export function AdPopup({ trigger = 'onLoad', delay = 2000 }: AdPopupProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto"
           onClick={handleClose}
         >
           <motion.div

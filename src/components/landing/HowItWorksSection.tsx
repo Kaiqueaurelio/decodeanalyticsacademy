@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { UserPlus, BookOpenCheck, LineChart } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 const STEPS = [
   {
@@ -22,11 +23,29 @@ const STEPS = [
   },
 ];
 
-const STATS = [
-  { value: 48, suffix: '', label: 'Disciplinas' },
-  { value: 8, suffix: '', label: 'Semestres cobertos' },
-  { value: 3, suffix: '', label: 'Cursos atendidos' },
-];
+// Contadores reais: lidos das apostilas publicadas; sem dado, não inventa número.
+function useRealStats() {
+  const [stats, setStats] = useState<{ value: number; suffix: string; label: string }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const { data, error } = await supabase
+        .from('apostilas')
+        .select('category, semester')
+        .eq('published', true);
+      if (!alive || error || !data?.length) return;
+      const disciplines = new Set(data.map((a) => (a.category || '').trim()).filter(Boolean));
+      const semesters = new Set(data.map((a) => a.semester).filter((s): s is number => typeof s === 'number' && s > 0));
+      setStats([
+        { value: disciplines.size, suffix: '', label: 'Disciplinas' },
+        { value: data.length, suffix: '', label: 'Apostilas publicadas' },
+        { value: semesters.size, suffix: '', label: 'Semestres cobertos' },
+      ]);
+    })();
+    return () => { alive = false; };
+  }, []);
+  return stats;
+}
 
 function Counter({ to, suffix }: { to: number; suffix: string }) {
   const [n, setN] = useState(0);
@@ -66,6 +85,7 @@ function Counter({ to, suffix }: { to: number; suffix: string }) {
 }
 
 export function HowItWorksSection() {
+  const stats = useRealStats();
   return (
     <section id="como-funciona" className="py-16 sm:py-24 px-4 relative overflow-hidden">
       <div
@@ -119,6 +139,7 @@ export function HowItWorksSection() {
         </div>
 
         {/* Stats */}
+        {stats.length > 0 && (
         <div
           className="rounded-2xl p-5 sm:p-8 grid grid-cols-3 gap-4 sm:gap-6"
           style={{
@@ -126,7 +147,7 @@ export function HowItWorksSection() {
             border: '1px solid rgba(0,240,255,0.15)',
           }}
         >
-          {STATS.map((s) => (
+          {stats.map((s) => (
             <div key={s.label} className="text-center">
               <p
                 className="font-display text-3xl sm:text-4xl md:text-5xl leading-none mb-1.5"
@@ -140,6 +161,7 @@ export function HowItWorksSection() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </section>
   );

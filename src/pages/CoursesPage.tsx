@@ -39,7 +39,14 @@ export default function CoursesPage() {
         .eq('is_active', true)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: false });
-      setRows((data as unknown as Course[]) || []);
+      const all = (data as unknown as Course[]) || [];
+      const seen = new Set<string>();
+      setRows(all.filter((c) => {
+        const key = `${(c.title || '').trim().toLowerCase()}|${(c.provider || '').trim().toLowerCase()}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }));
       setLoading(false);
     })();
   }, []);
@@ -147,7 +154,7 @@ export default function CoursesPage() {
                           <Badge variant="outline" className="h-5 rounded-full px-2 text-[10px]">{course.area}</Badge>
                           {course.featured && <Badge className="h-5 rounded-full px-2 text-[10px]">Destaque</Badge>}
                           <Badge variant={isReady ? 'secondary' : 'outline'} className={cn('h-5 rounded-full px-2 text-[10px]', !isReady && 'text-muted-foreground')}>
-                            {isReady ? 'Disponível' : 'Aguardando link'}
+                            {isReady ? 'Disponível' : 'Em breve'}
                           </Badge>
                         </div>
                         <h2 className="text-sm font-bold leading-snug text-foreground sm:text-lg">{course.title}</h2>
@@ -162,7 +169,7 @@ export default function CoursesPage() {
                           <span className="font-semibold text-foreground">Cert.:</span> sim
                         </div>
                       </div>
-                      {course.validity_note && (
+                      {course.validity_note && !/substituir|TODO|interno/i.test(course.validity_note) && (
                         <div className="hidden sm:block rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-xs leading-5 text-muted-foreground">
                           {course.validity_note}
                         </div>
@@ -184,9 +191,7 @@ export default function CoursesPage() {
                           <ExternalLink className="h-3.5 w-3.5" /> Abrir
                         </Button>
                         {!isReady && (
-                          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs flex-1 sm:flex-none" disabled>
-                            <PlusCircle className="h-3.5 w-3.5" /> Aguardando link
-                          </Button>
+                          <span className="text-[11px] text-muted-foreground">Link oficial em conferência — liberamos assim que estiver validado.</span>
                         )}
                       </div>
                     </div>

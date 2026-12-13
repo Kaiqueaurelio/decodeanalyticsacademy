@@ -29,13 +29,13 @@ export function AchievementsGrid() {
     icon: ICON_MAP[m.icon || 'Award'] || Award,
     color: COLOR_MAP[m.reward_type?.split(':')[1] || 'purple'] || 'text-purple-400',
     unlocked: !!m.achieved_at,
-    reward: m.reward_type?.split(':')[0] || 'XP Reward'
+    reward: m.reward_type?.split(':')[0] || 'Recompensa em XP'
   }));
 
   // Fallback se não houver milestones no banco
   const rewards = displayRewards.length > 0 ? displayRewards : [
-    { id: '1', title: 'Iniciante Tech', level: 'Nível 2', icon: Zap, color: 'text-yellow-400', unlocked: true, reward: 'Badge Neon Bronze' },
-    { id: '2', title: 'Explorador de Dados', level: 'Nível 5', icon: Shield, color: 'text-cyan-400', unlocked: true, reward: 'Avatar Ella Cyberpunk' },
+    { id: '1', title: 'Iniciante Tech', level: 'Nível 2', icon: Zap, color: 'text-yellow-400', unlocked: false, reward: 'Selo Bronze' },
+    { id: '2', title: 'Explorador de Dados', level: 'Nível 5', icon: Shield, color: 'text-cyan-400', unlocked: false, reward: 'Avatar da Ella' },
     { id: '3', title: 'Mestre da Lógica', level: 'Nível 10', icon: Award, color: 'text-purple-400', unlocked: false, reward: 'Tema Industrial Pro' },
   ];
 
@@ -48,7 +48,7 @@ export function AchievementsGrid() {
           </div>
           <div>
             <h3 className="text-sm font-black uppercase tracking-widest text-foreground">Conquistas e Recompensas</h3>
-            <p className="text-[10px] text-muted-foreground font-mono">REWARDS_SYSTEM :: MILESTONES</p>
+            <p className="text-[10px] text-muted-foreground font-mono">Suas metas e recompensas</p>
           </div>
         </div>
       </div>

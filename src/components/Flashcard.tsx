@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,13 +12,15 @@ interface FlashcardProps {
 
 export const Flashcard = ({ question, answer, onRate }: FlashcardProps) => {
   const [isFlipped, setIsFlipped] = useState(false);
+  useEffect(() => { setIsFlipped(false); }, [question, answer]);
 
   const toggleCard = () => setIsFlipped((current) => !current);
 
   return (
-    <div className="mx-auto h-[330px] w-full max-w-md perspective-1000 sm:h-[360px]">
+    <div className="mx-auto h-[330px] w-full max-w-md sm:h-[360px]" style={{ perspective: 1000 }}>
       <motion.div
-        className="relative h-full w-full cursor-pointer rounded-2xl transition-all duration-500 preserve-3d focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+        style={{ transformStyle: 'preserve-3d' }}
+        className="relative h-full w-full cursor-pointer rounded-2xl transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-background"
         animate={{ rotateY: isFlipped ? 180 : 0 }}
         onClick={toggleCard}
         onKeyDown={(event) => {
@@ -33,7 +35,7 @@ export const Flashcard = ({ question, answer, onRate }: FlashcardProps) => {
         aria-pressed={isFlipped}
       >
         {/* Frente do Cartão */}
-        <Card className="absolute inset-0 flex h-full w-full backface-hidden flex-col items-center justify-center border-2 border-primary/10 bg-card p-5 text-center shadow-xl sm:p-8">
+        <Card style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', pointerEvents: isFlipped ? 'none' : 'auto' }} aria-hidden={isFlipped} className="absolute inset-0 flex h-full w-full flex-col items-center justify-center border-2 border-primary/10 bg-card p-5 text-center shadow-xl sm:p-8">
           <div className="absolute top-4 left-4 text-primary/40">
             <Brain size={24} />
           </div>
@@ -43,7 +45,7 @@ export const Flashcard = ({ question, answer, onRate }: FlashcardProps) => {
         </Card>
 
         {/* Verso do Cartão */}
-        <Card className="absolute inset-0 flex h-full w-full backface-hidden flex-col items-center justify-center border-2 border-primary bg-primary/5 p-5 text-center shadow-xl rotate-y-180 sm:p-8">
+        <Card style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'rotateY(180deg)', pointerEvents: isFlipped ? 'auto' : 'none', visibility: isFlipped ? 'visible' : 'hidden' }} aria-hidden={!isFlipped} className="absolute inset-0 flex h-full w-full flex-col items-center justify-center border-2 border-primary bg-primary/5 p-5 text-center shadow-xl sm:p-8">
           <span className="text-sm font-medium text-primary mb-4 uppercase tracking-wider">Resposta</span>
           <div className="flex-1 flex items-center">
             <p className="max-h-[185px] overflow-y-auto break-words whitespace-pre-wrap text-base font-medium leading-relaxed text-foreground sm:text-lg">{answer}</p>

@@ -63,7 +63,7 @@ export function EllaSidebar() {
           dragConstraints={containerRef}
           dragElastic={0.1}
           dragMomentum={false}
-          className="fixed pointer-events-auto right-4 bottom-20 sm:bottom-28 md:bottom-6 touch-none"
+          className={`fixed pointer-events-auto right-4 bottom-20 sm:bottom-28 md:bottom-6 touch-none ${open ? 'hidden' : ''}`}
           whileDrag={{ scale: 1.1 }}
           tabIndex={0}
           role="button"

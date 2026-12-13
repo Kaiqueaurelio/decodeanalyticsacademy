@@ -24,6 +24,7 @@ export function useGamification() {
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [history, setHistory] = useState<StudyHistory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [realCounts, setRealCounts] = useState({ flashcards: 0, annotations: 0, pomodoro: 0 });
 
 
 
@@ -33,15 +34,21 @@ export function useGamification() {
   const loadAll = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
-    const [xpRes, streakRes, badgesRes, ubRes, goalsRes, milestonesRes, historyRes] = await Promise.all([
+    const countOf = async (table: string) => {
+      const { count } = await (supabase as any).from(table).select('id', { count: 'exact', head: true }).eq('user_id', user.id);
+      return count ?? 0;
+    };
+    const [xpRes, streakRes, badgesRes, ubRes, goalsRes, milestonesRes, historyRes, fcCount, annCount, pomCount] = await Promise.all([
       supabase.from('user_xp').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('study_streaks').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('badges').select('*'),
       supabase.from('user_badges').select('*').eq('user_id', user.id),
       supabase.from('study_goals').select('*').eq('user_id', user.id).eq('status', 'active'),
       supabase.from('study_milestones').select('*').eq('user_id', user.id),
-      supabase.from('study_history').select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(30),
+      supabase.from('study_history').select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(365),
+      countOf('flashcards'), countOf('annotations'), countOf('pomodoro_sessions'),
     ]);
+    setRealCounts({ flashcards: fcCount, annotations: annCount, pomodoro: pomCount });
 
     // Nível sempre derivado dos pontos (fonte única): evita divergência
     // entre telas quando a coluna level do banco está desatualizada.
@@ -226,7 +233,25 @@ export function useGamification() {
     }
   }, [user, loadAll]);
 
-  const earnedBadgeIds = userBadges.map(ub => ub.badge_id);
+  // Conquista só aparece se o progresso real sustenta o critério.
+  // Registros semeados em user_badges que contradizem os dados não contam.
+  const totalExercises = history.reduce((sum, h) => sum + (h.exercises_completed || 0), 0);
+  const criteriaMet: Record<string, boolean> = {
+    first_login: true,
+    first_answer: totalExercises >= 1,
+    answers_100: totalExercises >= 100,
+    streak_7: streak.longest_streak >= 7,
+    streak_30: streak.longest_streak >= 30,
+    flashcards_50: realCounts.flashcards >= 50,
+    annotations_20: realCounts.annotations >= 20,
+    pomodoro_10: realCounts.pomodoro >= 10,
+    // Sem fonte real confiável no cliente: não concede por registro semeado.
+    perfect_apostila: false,
+    all_apostilas: false,
+  };
+  const earnedBadgeIds = badges
+    .filter((b) => b.criteria && criteriaMet[b.criteria] === true)
+    .map((b) => b.id);
 
   return {
     xp, streak, goals, badges, userBadges, milestones, history, earnedBadgeIds, loading,

@@ -3,10 +3,10 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 // Admin-only. Idempotent: skips apostilas already containing the marker.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { requireUser } from "../_shared/auth-guard.ts";
+import { aiChatText, hasAiProvider } from "../_shared/ai-provider.ts";
 
 
 const MARKER = "<!-- enem-simplified-v1 -->";
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
@@ -27,23 +27,12 @@ Regras: português BR, tom acolhedor, frases curtas, zero jargão sem explicaç�
 CONTEÚDO DA APOSTILA:
 ${excerpt}`;
 
-  const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${LOVABLE_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: "google/gemini-2.5-flash",
-      messages: [{ role: "user", content: prompt }],
-    }),
-  });
-  if (!r.ok) {
-    const t = await r.text();
-    throw new Error(`AI ${r.status}: ${t.slice(0, 300)}`);
-  }
-  const data = await r.json();
-  const text = data?.choices?.[0]?.message?.content?.trim();
+  if (!hasAiProvider()) throw new Error("AI provider não configurado");
+  const result = await aiChatText(
+    [{ role: "user", content: prompt }],
+    { maxTokens: 8192 },
+  );
+  const text = result?.text?.trim();
   if (!text) throw new Error("Empty AI response");
   return text;
 }

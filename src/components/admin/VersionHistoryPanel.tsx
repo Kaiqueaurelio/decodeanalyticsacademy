@@ -114,10 +114,10 @@ export function VersionHistoryPanel() {
           </div>
           <div>
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold flex items-center gap-1">
-              <Clock className="h-3 w-3" /> Publicado em
+              <Clock className="h-3 w-3" /> Versão registrada em
             </p>
             <p className="text-sm font-medium mt-1">
-              {new Date(build.buildTime).toLocaleString('pt-BR')}
+              {build.buildTime ? formatDate(build.buildTime) : '—'}
             </p>
           </div>
           <div>
@@ -125,7 +125,7 @@ export function VersionHistoryPanel() {
               <GitCommit className="h-3 w-3" /> Identificador
             </p>
             <p className="text-sm font-mono mt-1 truncate" title={build.commitMessage || build.commit}>
-              {build.commit.slice(0, 12)}
+              {build.commit ? build.commit.slice(0, 12) : '—'}
             </p>
           </div>
         </div>

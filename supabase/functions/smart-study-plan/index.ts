@@ -5,6 +5,7 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 // derivado do token (nunca do corpo da requisição). Ao ajustar um plano
 // existente, a propriedade é verificada antes de qualquer escrita.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { aiChatText, hasAiProvider } from "../_shared/ai-provider.ts";
 
 
 const json = (body: unknown, status = 200) =>
@@ -134,30 +135,23 @@ function extractJson(raw: string) {
 }
 
 async function generatePlan(prompt: string) {
-  const key = Deno.env.get("GOOGLE_AI_API_KEY");
-  if (!key) throw new Error("Assistente indisponível: configuração ausente.");
+  // Provedor compartilhado: NVIDIA principal, fallback Google → Lovable
+  // (antes era só Google direto, gemini-2.0-flash em JSON mode; o prompt já
+  // pede "SOMENTE JSON" e o extractJson abaixo continua validando).
+  if (!hasAiProvider()) throw new Error("Assistente indisponível: configuração ausente.");
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.6, maxOutputTokens: 8192, responseMimeType: "application/json" },
-      }),
-    },
+  const result = await aiChatText(
+    [{ role: "user", content: prompt }],
+    { temperature: 0.6, maxTokens: 8192 },
   );
 
-  if (!res.ok) {
-    const detail = await res.text();
-    console.error("[smart-study-plan] falha na geração", res.status, detail.slice(0, 300));
+  if (!result) {
+    console.error("[smart-study-plan] falha na geração: nenhum provedor respondeu");
     throw new Error("Não foi possível gerar o plano agora. Tente novamente em instantes.");
   }
 
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text ?? "").join("") ?? "";
-  return extractJson(text);
+  console.log("[smart-study-plan] provedor:", result.provider);
+  return extractJson(result.text);
 }
 
 // Transforma o cronograma do plano em tarefas marcáveis.

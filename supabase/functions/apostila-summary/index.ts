@@ -1,6 +1,7 @@
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { aiChatTool, hasAiProvider } from "../_shared/ai-provider.ts";
 
 
 /**
@@ -22,8 +23,6 @@ serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    const GOOGLE_AI_API_KEY = Deno.env.get("GOOGLE_AI_API_KEY");
 
     const auth = req.headers.get("Authorization") ?? "";
     const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -91,11 +90,6 @@ serve(async (req) => {
       });
     }
 
-    // Lê preferência preferGoogle
-    const { data: settingRow } = await admin
-      .from("app_settings").select("value").eq("key", "ai_provider").maybeSingle();
-    const preferGoogle = !!(settingRow?.value as any)?.preferGoogle && !!GOOGLE_AI_API_KEY;
-
     const truncated = ap.content.slice(0, 25000);
 
     const systemPrompt = `Você é um professor universitário que cria resumos didáticos enxutos.
@@ -116,91 +110,39 @@ Para a apostila enviada, gere DOIS artefatos:
 
     const userPrompt = `Título: ${ap.title}\nCategoria: ${ap.category}\n\nConteúdo:\n${truncated}`;
 
-    // ===== Google direto =====
-    const callGoogle = async (): Promise<{ summary_md: string; mindmap_mermaid: string } | null> => {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GOOGLE_AI_API_KEY!)}`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          systemInstruction: { parts: [{ text: systemPrompt + "\n\nResponda SOMENTE em JSON puro: { \"summary_md\": \"...\", \"mindmap_mermaid\": \"...\" }" }] },
-          generationConfig: { temperature: 0.4, maxOutputTokens: 4000, responseMimeType: "application/json" },
-        }),
-      });
-      if (!resp.ok) { console.error("Google summary error", resp.status, (await resp.text()).slice(0, 300)); return null; }
-      const data = await resp.json();
-      const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
-      try {
-        const cleaned = text.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-        const j = JSON.parse(cleaned);
-        if (j?.summary_md && j?.mindmap_mermaid) return j;
-      } catch (e) { console.error("parse google summary", e); }
-      return null;
-    };
-
-    // ===== Lovable AI =====
-    const callLovable = async (): Promise<{ summary_md: string; mindmap_mermaid: string } | { __status: number } | null> => {
-      const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-          temperature: 0.4, max_tokens: 4000,
-          tools: [{
-            type: "function",
-            function: {
-              name: "return_summary",
-              description: "Return summary and mindmap",
-              parameters: {
-                type: "object",
-                properties: {
-                  summary_md: { type: "string" },
-                  mindmap_mermaid: { type: "string" },
-                },
-                required: ["summary_md", "mindmap_mermaid"],
-                additionalProperties: false,
-              },
-            },
-          }],
-          tool_choice: { type: "function", function: { name: "return_summary" } },
-        }),
-      });
-      if (!aiResp.ok) return { __status: aiResp.status };
-      const data = await aiResp.json();
-      const args = data.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
-      if (!args) return null;
-      try { return JSON.parse(args); } catch { return null; }
-    };
-
-    let parsed: { summary_md?: string; mindmap_mermaid?: string } | null = null;
-    if (preferGoogle) {
-      parsed = await callGoogle();
-      if (!parsed && LOVABLE_API_KEY) {
-        const r = await callLovable();
-        if (r && !("__status" in r)) parsed = r as any;
-      }
-    } else if (LOVABLE_API_KEY) {
-      const r = await callLovable();
-      if (r && "__status" in r) {
-        if (GOOGLE_AI_API_KEY) parsed = await callGoogle();
-        if (!parsed) {
-          const status = r.__status;
-          let msg = "Erro ao gerar resumo.";
-          if (status === 402) msg = "Créditos de Lovable AI esgotados. Ative sua chave Google AI Studio em Admin → IA.";
-          else if (status === 429) msg = "Limite de IA. Tente em alguns segundos.";
-          return new Response(JSON.stringify({ error: msg }), { status, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
-        }
-      } else {
-        parsed = r as any;
-      }
-    } else if (GOOGLE_AI_API_KEY) {
-      parsed = await callGoogle();
+    // Provedor compartilhado: NVIDIA principal, fallback Google → Lovable
+    // (ordem interna do helper; a preferência preferGoogle não se aplica mais).
+    // Guarda depois do cache: resumo em cache continua servido sem provedor.
+    if (!hasAiProvider()) {
+      return new Response(JSON.stringify({ error: "IA não estruturou resposta" }),
+        { status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
     }
+
+    const result = await aiChatTool(
+      [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      {
+        type: "function",
+        function: {
+          name: "return_summary",
+          description: "Return summary and mindmap",
+          parameters: {
+            type: "object",
+            properties: {
+              summary_md: { type: "string" },
+              mindmap_mermaid: { type: "string" },
+            },
+            required: ["summary_md", "mindmap_mermaid"],
+            additionalProperties: false,
+          },
+        },
+      },
+      { temperature: 0.4, maxTokens: 4000 },
+    );
+    const parsed = (result?.args ?? null) as { summary_md?: string; mindmap_mermaid?: string } | null;
+    const providerUsed = result?.provider;
 
     if (!parsed?.summary_md || !parsed?.mindmap_mermaid) {
       return new Response(JSON.stringify({ error: "IA não estruturou resposta" }),
@@ -224,7 +166,7 @@ Para a apostila enviada, gere DOIS artefatos:
     }, { onConflict: "apostila_id" });
 
     return new Response(JSON.stringify({ summary_md, mindmap_mermaid: mindmap, cached: false }),
-      { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
+      { headers: { ...getCorsHeaders(req), "Content-Type": "application/json", ...(providerUsed ? { "X-AI-Provider": providerUsed } : {}) } });
   } catch (e) {
     console.error("apostila-summary error", e);
     return new Response(JSON.stringify({ error: "Não foi possível gerar o resumo da apostila." }),

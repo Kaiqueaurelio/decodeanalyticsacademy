@@ -2,7 +2,7 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 import { isSafePublicUrl } from "../_shared/ssrf.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { aiChatTool, hasAiProvider } from "../_shared/ai-provider.ts";
 
 
 function isJsRenderedUrl(url: string): boolean {
@@ -332,20 +332,7 @@ serve(async (req) => {
 
     if (!url && !rawText) throw new Error("URL ou texto bruto e obrigatorio");
 
-    const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
-    const googleApiKey = Deno.env.get("GOOGLE_AI_API_KEY");
-    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-    const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-    if (!lovableApiKey && !googleApiKey) throw new Error("Nenhum provedor de IA configurado");
-
-    // Lê preferência preferGoogle
-    let preferGoogle = false;
-    try {
-      const supa = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      const { data: settingRow } = await supa
-        .from("app_settings").select("value").eq("key", "ai_provider").maybeSingle();
-      preferGoogle = !!(settingRow?.value as any)?.preferGoogle && !!googleApiKey;
-    } catch { /* ignore */ }
+    if (!hasAiProvider()) throw new Error("Nenhum provedor de IA configurado");
 
     let userPrompt: string;
     let extractionMethod = "fetch";
@@ -406,129 +393,25 @@ Retorne APENAS chamando a funcao return_apostila.`;
       throw new Error("Entrada invalida");
     }
 
-    // ===== Google AI Studio direto (JSON mode) =====
-    // Retorna { __status } em caso de erro HTTP para permitir fallback inteligente.
-    const callGoogle = async (): Promise<any | { __status: number } | null> => {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro-preview:generateContent?key=${encodeURIComponent(googleApiKey!)}`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          systemInstruction: { parts: [{ text: systemPrompt + "\n\nResponda SOMENTE com JSON puro no formato { \"title\": \"...\", \"category\": \"...\", \"content\": \"...\", \"exercises\": [...] }." }] },
-          generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 16000,
-            responseMimeType: "application/json",
-          },
-        }),
-      });
-      if (!resp.ok) {
-        console.error("Google extract-content error", resp.status, (await resp.text()).slice(0, 300));
-        return { __status: resp.status };
-      }
-      const data = await resp.json();
-      const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
-      try {
-        const cleaned = text.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-        return JSON.parse(cleaned);
-      } catch (e) {
-        console.error("Google JSON parse failed", e, text.slice(0, 300));
-        return null;
-      }
-    };
-
-    // ===== Lovable AI =====
-    const callLovable = async (): Promise<any | { __status: number } | null> => {
-      const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${lovableApiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-          temperature: 0.4,
-          max_tokens: 16000,
-          tools: [apostilaTool],
-          tool_choice: { type: "function", function: { name: "return_apostila" } },
-        }),
-      });
-      if (!aiResponse.ok) {
-        console.error("Lovable AI extract-content error", aiResponse.status, (await aiResponse.text()).slice(0, 300));
-        return { __status: aiResponse.status };
-      }
-      const aiData = await aiResponse.json();
-      const choice = aiData.choices?.[0];
-      const toolCall = choice?.message?.tool_calls?.[0];
-      if (toolCall?.function?.arguments) {
-        try { return JSON.parse(toolCall.function.arguments); } catch { /* ignore */ }
-      }
-      const aiText = choice?.message?.content || "";
-      try {
-        const jsonStr = aiText.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
-        return JSON.parse(jsonStr);
-      } catch { return null; }
-    };
-
-    // ===== Estratégia dual com fallback automático =====
-    let parsed: { title?: string; category?: string; content?: string; exercises?: any[] } | null = null;
-    let providerUsed: "google-direct" | "lovable-ai" | "google-fallback" | "lovable-fallback" = "lovable-ai";
-    let lastStatus: number | null = null;
-
-    if (preferGoogle && googleApiKey) {
-      const g = await callGoogle();
-      if (g && !("__status" in g)) {
-        parsed = g;
-        providerUsed = "google-direct";
-      } else {
-        if (g && "__status" in g) lastStatus = (g as any).__status;
-        // Fallback automático para Lovable AI quando Google falha (ex: 429 quota)
-        if (lovableApiKey) {
-          console.log("Google falhou (status", lastStatus, "). Caindo para Lovable AI...");
-          const r = await callLovable();
-          if (r && typeof r === "object" && !("__status" in r)) {
-            parsed = r as any;
-            providerUsed = "lovable-fallback";
-          } else if (r && "__status" in r) {
-            lastStatus = (r as any).__status;
-          }
-        }
-      }
-    } else if (lovableApiKey) {
-      const r = await callLovable();
-      if (r && typeof r === "object" && "__status" in r) {
-        lastStatus = (r as any).__status;
-        if (googleApiKey) {
-          const g = await callGoogle();
-          if (g && !("__status" in g)) { parsed = g; providerUsed = "google-fallback"; }
-          else if (g && "__status" in g) lastStatus = (g as any).__status;
-        }
-      } else {
-        parsed = r as any;
-      }
-    } else if (googleApiKey) {
-      const g = await callGoogle();
-      if (g && !("__status" in g)) { parsed = g; providerUsed = "google-direct"; }
-      else if (g && "__status" in g) lastStatus = (g as any).__status;
-    }
+    // ===== IA via provedor compartilhado (NVIDIA → Google → Lovable) =====
+    const aiResult = await aiChatTool(
+      [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      apostilaTool,
+      { temperature: 0.4, maxTokens: 16000, timeoutMs: 120000 },
+    );
+    const parsed = (aiResult?.args ?? null) as
+      | { title?: string; category?: string; content?: string; exercises?: any[] }
+      | null;
+    const providerUsed = aiResult?.provider ?? "nvidia";
 
     if (!parsed?.content || parsed.content.length < 100) {
-      let msg = "A IA nao retornou conteudo suficiente. Tente outra URL ou cole o texto manualmente.";
-      let status = 502;
-      if (lastStatus === 429) {
-        msg = "Limite de requisicoes da IA excedido (cota esgotada). Aguarde alguns minutos e tente novamente, ou alterne o provedor de IA em Admin → IA.";
-        status = 429;
-      } else if (lastStatus === 402) {
-        msg = "Creditos de IA esgotados. Configure outra chave em Admin → IA.";
-        status = 402;
-      } else if (lastStatus === 401 || lastStatus === 403) {
-        msg = "Chave de IA invalida ou sem permissao. Verifique em Admin → IA.";
-        status = lastStatus;
-      }
+      // O helper não expõe o status HTTP do provedor; mantém o erro genérico 502.
+      const msg = "A IA nao retornou conteudo suficiente. Tente outra URL ou cole o texto manualmente.";
       return new Response(JSON.stringify({ error: msg }), {
-        status, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+        status: 502, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
     }
 

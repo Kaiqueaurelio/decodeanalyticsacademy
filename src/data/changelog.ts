@@ -34,9 +34,9 @@ export function getBuildInfo() {
     version: CHANGELOG[0]?.version || "0.0.0",
     environment: "production",
     host: typeof window !== 'undefined' ? window.location.hostname : 'unknown',
-    buildTime: new Date().toISOString(),
-    commit: "main",
-    commitMessage: "Automated Build"
+    buildTime: CHANGELOG[0]?.date || "",
+    commit: "",
+    commitMessage: ""
   };
 }
 
