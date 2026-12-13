@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Volume2, Square, Pause, Play, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 interface Props {
   getText: () => string;
@@ -74,14 +75,28 @@ export function SpeakButton({ getText, label = 'Ouvir em voz', className = '', s
     try { audioRef.current?.pause(); audioRef.current = null; } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }
   }, []);
 
-  const playNext = () => {
+  // Voz principal: NVIDIA (função ella-voice, mesma chave da Ella).
+  // Se não responder, cai para a leitura reserva abaixo.
+  const nvidiaAudioUrl = async (chunk: string): Promise<string | null> => {
+    try {
+      const { data, error } = await supabase.functions.invoke('ella-voice', {
+        body: { text: chunk },
+      });
+      if (error || !(data instanceof Blob) || data.size === 0) return null;
+      return URL.createObjectURL(data);
+    } catch {
+      return null;
+    }
+  };
+
+  const playNext = async () => {
     if (cancelledRef.current) return;
     if (indexRef.current >= queueRef.current.length) {
       setState('idle');
       return;
     }
     const chunk = queueRef.current[indexRef.current];
-    const audio = new Audio(googleTtsUrl(chunk));
+    const audio = new Audio((await nvidiaAudioUrl(chunk)) ?? googleTtsUrl(chunk));
     audio.preload = 'auto';
     audio.playbackRate = speed;
     audioRef.current = audio;
