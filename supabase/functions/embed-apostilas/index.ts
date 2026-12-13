@@ -17,7 +17,9 @@ const NVIDIA_EMBED_URL = "https://integrate.api.nvidia.com/v1/embeddings";
 const NVIDIA_EMBED_MODEL = "nvidia/nemotron-3.5-embed-1b";
 const EMBED_DIMENSIONS = 768;
 
-async function embedNvidiaOnce(apiKey: string, text: string): Promise<number[] | null> {
+type EmbedResult = { vec: number[] | null; status: number; safety: boolean; reason: string };
+
+async function embedNvidiaOnce(apiKey: string, text: string): Promise<EmbedResult> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 30000);
   try {
@@ -35,44 +37,82 @@ async function embedNvidiaOnce(apiKey: string, text: string): Promise<number[] |
       signal: ctrl.signal,
     });
     if (!res.ok) {
-      console.warn("nvidia-embed", res.status, (await res.text().catch(() => "")).slice(0, 200));
-      return null;
+      const body = (await res.text().catch(() => "")).slice(0, 300);
+      console.warn("nvidia-embed", res.status, body.slice(0, 200));
+      const safety = res.status === 422 && /safety|screening/i.test(body);
+      return { vec: null, status: res.status, safety, reason: `nvidia-embed ${res.status}${safety ? " safety screening" : ""}: ${body.slice(0, 160)}` };
     }
     const json = await res.json().catch(() => null);
     const vec = json?.data?.[0]?.embedding;
     if (!Array.isArray(vec) || vec.length !== EMBED_DIMENSIONS) {
       console.warn("nvidia-embed: vetor inesperado", Array.isArray(vec) ? vec.length : typeof vec);
-      return null;
+      return { vec: null, status: res.status, safety: false, reason: "vetor inesperado da NVIDIA" };
     }
-    return vec;
+    return { vec, status: res.status, safety: false, reason: "" };
   } catch (e) {
     console.warn("nvidia-embed erro", e);
-    return null;
+    return { vec: null, status: 0, safety: false, reason: `erro de rede/timeout: ${e instanceof Error ? e.message : String(e)}` };
   } finally {
     clearTimeout(timer);
   }
 }
 
 /**
- * Diagnóstico 13/12/2026: reindexação deu 54 ok / 2 falhas. Pelo código,
- * conteúdo vazio/curto NÃO explica: o texto sempre tinha título+categoria.
- * O provável é falha transitória (rate limit/timeout numa rajada de 56
- * chamadas sequenciais) ou texto problemático (caracteres de controle).
- * Correção: limpar caracteres de controle, tentar de novo com espera
- * curta e, se o texto completo continuar falhando, embeddar a versão
- * curta honesta (título + categoria + assunto + início do conteúdo)
- * em vez de deixar a apostila fora do índice.
+ * Causa confirmada nos logs de produção 13/12/2026 (54 ok / 2 falhas):
+ * "nvidia-embed 422 input rejected by content safety screening" — o
+ * corpo completo de 2 apostilas é rejeitado pela triagem da NVIDIA.
+ * Retry com o mesmo texto não resolve. Estratégia:
+ * - falha transitória (rede/5xx/429): tenta de novo com espera curta;
+ * - 422 safety: cai direto para texto reduzido e seguro (título +
+ *   categoria + assunto + só as seções Resumo de estudo/Glossário);
+ * - se ainda der 422: só título + categoria;
+ * - só é falha definitiva se nem isso passar.
  */
-async function embedNvidia(apiKey: string, text: string, shortText: string): Promise<number[] | null> {
-  const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/g, " ").trim();
-  const attempts = [clean(text), clean(text), clean(shortText)];
-  for (let i = 0; i < attempts.length; i++) {
-    if (!attempts[i]) continue;
-    if (i > 0) await new Promise((r) => setTimeout(r, 1500 * i));
-    const vec = await embedNvidiaOnce(apiKey, attempts[i]);
-    if (vec) return vec;
+function extractSafeSections(content: string): string {
+  const wanted = ["resumo de estudo", "glossário", "glossario"];
+  const parts: string[] = [];
+  const lines = content.split("\n");
+  let capturing = false;
+  for (const line of lines) {
+    const heading = line.match(/^#{1,3}\s+(.+?)\s*$/);
+    if (heading) {
+      capturing = wanted.some((w) => heading[1].toLowerCase().includes(w));
+    }
+    if (capturing) parts.push(line);
   }
-  return null;
+  return parts.join("\n").trim().slice(0, 3000);
+}
+
+async function embedNvidia(
+  apiKey: string,
+  text: string,
+  reducedText: string,
+  minimalText: string,
+): Promise<{ vec: number[] | null; reason: string }> {
+  const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/g, " ").trim();
+  const full = clean(text);
+  const reduced = clean(reducedText);
+  const minimal = clean(minimalText);
+  let lastReason = "sem tentativa";
+
+  // Texto completo, com um retry só para falha transitória.
+  for (let i = 0; i < 2; i++) {
+    if (!full) break;
+    if (i > 0) await new Promise((r) => setTimeout(r, 1500));
+    const r = await embedNvidiaOnce(apiKey, full);
+    if (r.vec) return { vec: r.vec, reason: "" };
+    lastReason = r.reason;
+    if (r.safety) break; // mesmo texto, mesmo 422: vai para o reduzido
+  }
+
+  // Reduzido seguro, depois mínimo. Sem repetir texto idêntico.
+  for (const candidate of [reduced, minimal]) {
+    if (!candidate || candidate === full) continue;
+    const r = await embedNvidiaOnce(apiKey, candidate);
+    if (r.vec) return { vec: r.vec, reason: "" };
+    lastReason = r.reason;
+  }
+  return { vec: null, reason: lastReason };
 }
 
 Deno.serve(async (req) => {
@@ -131,24 +171,27 @@ Deno.serve(async (req) => {
         }
         const header = [a.title, a.category, a.subject].filter(Boolean).join("\n");
         const text = `${header}\n${content.slice(0, 6000)}`;
-        const shortText = `${header}\n${content.slice(0, 1200)}`;
-        const vector = await embedNvidia(NVIDIA_API_KEY, text, shortText);
+        const safeSections = extractSafeSections(content);
+        const reducedText = safeSections ? `${header}\n${safeSections}` : header;
+        const minimalText = [a.title, a.category].filter(Boolean).join("\n");
+        const { vec: vector, reason } = await embedNvidia(NVIDIA_API_KEY, text, reducedText, minimalText);
         if (!vector) {
           failed++;
-          failedItems.push({ id: a.id, title: a.title, reason: "embedding NVIDIA falhou após retries" });
+          console.error("embed falhou definitivamente", { id: a.id, title: a.title, reason });
+          failedItems.push({ id: a.id, title: a.title, reason: `embedding NVIDIA falhou: ${reason}` });
           continue;
         }
 
         const { error: upErr } = await admin.from("apostilas").update({ embedding: vector as any }).eq("id", a.id);
         if (upErr) {
-          console.error("update fail", upErr);
+          console.error("update fail", { id: a.id, title: a.title, error: upErr.message });
           failed++;
           failedItems.push({ id: a.id, title: a.title, reason: `update falhou: ${upErr.message}` });
           continue;
         }
         processed++;
       } catch (e: any) {
-        console.error("loop err", e);
+        console.error("loop err", { id: a.id, title: a.title, error: String(e?.message ?? e) });
         failed++;
         failedItems.push({ id: a.id, title: a.title, reason: String(e?.message ?? e) });
       }
