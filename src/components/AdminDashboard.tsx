@@ -314,20 +314,21 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
     const isCcTab = activeTab === 'cc-apostilas';
 
     // Placeholders para o Admin Dashboard
-    if (isCcTab && !q) {
+    if (isCcTab) {
       const activeSemNum = filterSemester && filterSemester !== 'all' && filterSemester !== 'none' ? parseInt(filterSemester, 10) : null;
       
       // Se tiver semestre selecionado, mostra placeholders apenas desse semestre
       // Se não tiver, mostra de TODOS os semestres para garantir visibilidade da grade
       const semestersToDisplay = activeSemNum !== null ? [activeSemNum] : [1, 2, 3, 4, 5, 6, 7, 8];
       
-      const existingCategoriesKeys = new Set(list.map(a => subjectKey(a.category || '')));
+      const existingCategoriesKeys = new Set(apostilas.map(a => subjectKey(a.category || '')));
       let allPlaceholders: any[] = [];
 
       semestersToDisplay.forEach(semNum => {
         const canonicalSubjects = BY_SEMESTER[semNum] || [];
         const placeholders = canonicalSubjects
           .filter((subject: string) => !existingCategoriesKeys.has(subjectKey(subject)))
+          .filter((subject: string) => !q || subject.toLowerCase().includes(q))
           .map((subject: string, idx: number) => ({
             id: `placeholder-admin-dash-${semNum}-${idx}`,
             title: `[GRADE] ${subject}`,
@@ -724,9 +725,12 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       return Number.isFinite(updatedAt) && now - updatedAt > 30 * 86400000;
     });
     const withoutCategory = apostilas.filter((item) => !item.category?.trim());
-    const healthy = Math.max(0, apostilas.length - drafts.length - withoutCategory.length);
+    const publishedEmpty = apostilas.filter((item) => item.published
+      && String((item as any).content || '').replace(/<[^>]*>/g, '').trim().length < 20);
+    const issueIds = new Set([...withoutCategory, ...publishedEmpty].map((item) => item.id));
+    const healthy = Math.max(0, apostilas.length - issueIds.size);
     const score = apostilas.length > 0 ? Math.round((healthy / apostilas.length) * 100) : 100;
-    return { drafts, staleDrafts, withoutCategory, score };
+    return { drafts, staleDrafts, withoutCategory, publishedEmpty, score };
   }, [apostilas]);
 
   const mostRecentlyEdited = useMemo(() => {
@@ -932,7 +936,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                   <div className="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-3">
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-muted-foreground">Integridade Visual</span>
-                      <span className="font-mono text-emerald-500">STATUS: NOMINAL</span>
+                      <span className="font-mono text-emerald-500">{contentHealth.score === 100 ? 'STATUS: NOMINAL' : 'STATUS: REQUER ATENÇÃO'}</span>
                     </div>
                     <Progress value={contentHealth.score} className="h-2" />
                   </div>
@@ -941,6 +945,18 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                   <div className="space-y-1">
                     <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 px-1">Alertas Críticos</h4>
                     
+                    {contentHealth.publishedEmpty.length > 0 && (
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-red-500/5 border border-red-500/10 hover:bg-red-500/10 transition-colors group">
+                        <div className="flex items-center gap-3">
+                          <XCircle className="h-4 w-4 text-red-500" />
+                          <div className="text-sm">
+                            <p className="font-medium">{contentHealth.publishedEmpty.length} Publicada(s) sem conteúdo</p>
+                            <p className="text-[10px] text-muted-foreground">Aluno abre e não encontra material — veja Verificar Apostilas</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     {contentHealth.withoutCategory.length > 0 && (
                       <div className="flex items-center justify-between p-3 rounded-xl bg-amber-500/5 border border-amber-500/10 hover:bg-amber-500/10 transition-colors group">
                         <div className="flex items-center gap-3">
@@ -1019,7 +1035,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                   Gerenciar Apostilas
                 </CardTitle>
                 <CardDescription className="text-[10px] text-muted-foreground/60 flex items-center gap-2">
-                  {filtered.length} apostilas cadastradas · v4.1.0
+                  {filtered.filter((a) => !(a as any).isPlaceholder).length} apostilas cadastradas
                 </CardDescription>
               </div>
                 <div className="flex items-center gap-2">
@@ -1212,7 +1228,8 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                   {folders.map((folder) => {
-                    const published = folder.items.filter((item) => item.published).length;
+                    const realItems = folder.items.filter((item) => !(item as any).isPlaceholder);
+                    const published = realItems.filter((item) => item.published).length;
                     return <div key={folder.name} className="group relative flex min-h-28 items-center gap-3 rounded-xl border border-border/70 bg-card/50 p-4 text-left transition hover:border-primary/50 hover:bg-primary/5 focus-within:ring-2 focus-within:ring-primary">
                       <button 
                         type="button" 
@@ -1223,9 +1240,9 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold" title={folder.name}>{folder.name}</span>
                           <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-                            <span>{published} publicada{published === 1 ? '' : 's'}{folder.semester ? ` · ${folder.semester}º semestre` : ''}</span>
+                            <span>{realItems.length === 0 ? 'Sem apostila ainda — clique para criar' : `${published} publicada${published === 1 ? '' : 's'}`}{folder.semester ? ` · ${folder.semester}º semestre` : ''}</span>
                             <Badge variant="secondary" className="h-5 shrink-0 whitespace-nowrap px-1.5 text-[8px] leading-none">
-                              {folder.items.length} {folder.items.length === 1 ? 'apostila' : 'apostilas'}
+                              {realItems.length} {realItems.length === 1 ? 'apostila' : 'apostilas'}
                             </Badge>
                           </span>
                         </span>

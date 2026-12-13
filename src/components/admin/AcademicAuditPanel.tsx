@@ -220,7 +220,7 @@ export function AcademicAuditPanel() {
         </div>
 
         <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
-          <span>Mostrando {paginated.length} de {filtered.length} registros</span>
+          <span>{loading ? 'Carregando registros…' : `Mostrando ${paginated.length} de ${filtered.length} registros`}</span>
           <div className="flex items-center gap-2">
             <Button 
               variant="ghost" 
@@ -256,7 +256,7 @@ export function AcademicAuditPanel() {
                 )}>
                   <div className="flex items-center justify-between mb-1">
                     <Badge variant={isCritical ? "default" : "secondary"} className="text-[10px]">
-                      {l.event_type}
+                      {EVENT_LABEL[l.event_type] || l.event_type}
                     </Badge>
                     <span className="text-[10px] text-muted-foreground">
                       {new Date(l.created_at).toLocaleString('pt-BR')}
@@ -271,9 +271,9 @@ export function AcademicAuditPanel() {
                     <BookOpen className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="text-[10px] text-muted-foreground truncate">Recurso: {l.resource_id || 'N/A'}</span>
                   </div>
-                  {l.metadata && Object.keys(l.metadata).length > 0 && (
-                    <div className="mt-2 text-[9px] font-mono text-muted-foreground bg-black/20 p-1.5 rounded border border-border/20">
-                      {JSON.stringify(l.metadata)}
+                  {safeMetadataSummary(l.metadata) && (
+                    <div className="mt-2 text-[11px] text-muted-foreground bg-muted/40 p-2 rounded border border-border/20">
+                      {safeMetadataSummary(l.metadata)}
                     </div>
                   )}
                 </div>
@@ -292,4 +292,25 @@ export function AcademicAuditPanel() {
 }
 
 const cn = (...classes: any[]) => classes.filter(Boolean).join(' ');
+
+const EVENT_LABEL: Record<string, string> = {
+  exercise_answered: 'Exercício respondido',
+  essay_answer_submitted: 'Dissertativa enviada',
+  essay_model_answer_revealed: 'Gabarito revelado',
+  login_failed: 'Falha de login',
+  apostila_date_inconsistency: 'Inconsistência de data',
+  apostila_page_created: 'Nova página criada',
+};
+
+const SENSITIVE_KEY = /(ip|token|secret|password|senha|session|cookie|authorization|user_id|request_id|uuid)/i;
+
+function safeMetadataSummary(metadata: any): string | null {
+  if (!metadata || typeof metadata !== 'object') return null;
+  const parts = Object.entries(metadata)
+    .filter(([key, value]) => !SENSITIVE_KEY.test(key)
+      && (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'))
+    .slice(0, 4)
+    .map(([key, value]) => `${key}: ${String(value).slice(0, 80)}`);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
 

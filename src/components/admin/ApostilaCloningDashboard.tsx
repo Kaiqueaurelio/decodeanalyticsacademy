@@ -37,7 +37,7 @@ export function ApostilaCloningDashboard() {
     
     // Subscribe to changes for live updates on generation jobs
     const channel = supabase
-      .channel('generation_jobs_updates')
+      .channel(`generation-jobs-updates-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { 
         event: '*', 
         schema: 'public', 

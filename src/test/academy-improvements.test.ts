@@ -22,6 +22,25 @@ describe('melhorias da Academy', () => {
     expect(auth).not.toContain('cached?.userId === userId');
   });
 
+  it('não quebra Segurança e Alertas reutilizando canal realtime inscrito', () => {
+    expect(read('src/hooks/useSecurityAlerts.ts')).toContain('security-notifications-${');
+    expect(read('src/components/admin/ApostilaCloningDashboard.tsx')).toContain('generation-jobs-updates-${');
+  });
+
+  it('não conta placeholders da grade como apostilas nem esconde publicada vazia', () => {
+    const dash = read('src/components/AdminDashboard.tsx');
+    expect(dash).toContain('publishedEmpty');
+    expect(dash).toContain('Sem apostila ainda — clique para criar');
+    expect(dash).not.toContain('v4.1.0');
+  });
+
+  it('editor sem botão morto e auditoria sem JSON bruto', () => {
+    expect(read('src/components/admin/AdminNotionEditorHeader.tsx')).toContain('aria-label="Anexar Materiais" onClick={onOpenPanel}');
+    const audit = read('src/components/admin/AcademicAuditPanel.tsx');
+    expect(audit).toContain('safeMetadataSummary');
+    expect(audit).not.toContain('{JSON.stringify(l.metadata)}');
+  });
+
   it('explica que o progresso do leitor conta partes, não seções internas', () => {
     const reader = read('src/pages/ApostilaReaderPage.tsx');
     expect(reader).toContain('Progresso das partes');

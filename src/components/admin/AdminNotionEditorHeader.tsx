@@ -306,17 +306,7 @@ export function ApostilaHealthBar({
             Colar Inteligente
           </Button>
 
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className="h-8 gap-1.5 px-3 text-[10px] font-black uppercase border-primary/30 text-primary hover:bg-primary/5 bg-background/50"
-            title="Adicionar Questão ENEM (Ctrl+E)"
-          >
-            <Wand2 className="h-3.5 w-3.5 text-primary" />
-            Adicionar ENEM
-          </Button>
-
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary/70" title="Anexar Materiais">
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary/70" title="Anexar Materiais" aria-label="Anexar Materiais" onClick={onOpenPanel}>
             <Paperclip className="h-4 w-4" />
           </Button>
         </div>
