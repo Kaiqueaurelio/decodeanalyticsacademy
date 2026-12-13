@@ -107,6 +107,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
   });
   const [fixedApostilas, setFixedApostilas] = useState<Record<string, string>>({});
   const [apostilas, setApostilas] = useState<ApostilaRow[]>([]);
+  const [validationSummary, setValidationSummary] = useState<{ open_alerts: number; open_errors: number; apostilas_with_open_alerts: number } | null>(null);
   const [rankings, setRankings] = useState<Ranking[]>([]);
   const [engagement, setEngagement] = useState<{ day: string; apostilas: number; exercises: number }[]>([]);
   const [answerAccessLog, setAnswerAccessLog] = useState<AnswerAccessLog[]>([]);
@@ -178,7 +179,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
     try {
       const since = new Date(Date.now() - 6 * 86400000);
       since.setHours(0, 0, 0, 0);
-      const [a, e, u, c, l, ad, list, rank, views, answers, fixedData] = await Promise.all([
+      const [a, e, u, c, l, ad, list, rank, views, answers, fixedData, validation] = await Promise.all([
         supabase.from('apostilas').select('id', { count: 'exact', head: true }),
         supabase.from('exercises').select('id', { count: 'exact', head: true }),
         supabase.from('profiles').select('id', { count: 'exact', head: true }),
@@ -196,6 +197,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
         supabase.from('apostila_views').select('viewed_at').gte('viewed_at', since.toISOString()).limit(5000),
         supabase.from('answers').select('created_at').gte('created_at', since.toISOString()).limit(5000),
         supabase.from('fixed_apostilas').select('semester, subject_key, apostila_id'),
+        (supabase.rpc as any)('get_apostila_validation_dashboard', { _limit: 1 }),
       ]);
 
       const failed = [a, e, u, c, l, ad, list, rank, views, answers, fixedData]
@@ -221,6 +223,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
         ads: ad.error ? previous.ads : (ad.count || 0),
       }));
       if (!list.error) setApostilas(list.data || []);
+      if (!validation.error && validation.data?.summary) setValidationSummary(validation.data.summary);
       if (!rank.error) setRankings(rank.data || []);
 
       // Engajamento real dos últimos 7 dias
@@ -735,10 +738,12 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       return text.length < 20;
     });
     const issueIds = new Set([...withoutCategory, ...publishedEmpty].map((item) => item.id));
-    const healthy = Math.max(0, apostilas.length - issueIds.size);
+    const diagnosticAffected = validationSummary?.apostilas_with_open_alerts ?? 0;
+    const affected = Math.max(issueIds.size, diagnosticAffected);
+    const healthy = Math.max(0, apostilas.length - affected);
     const score = apostilas.length > 0 ? Math.round((healthy / apostilas.length) * 100) : 100;
     return { drafts, staleDrafts, withoutCategory, publishedEmpty, score };
-  }, [apostilas]);
+  }, [apostilas, validationSummary]);
 
   const mostRecentlyEdited = useMemo(() => {
     return [...apostilas].sort((left, right) => {
@@ -952,6 +957,18 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                   <div className="space-y-1">
                     <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 px-1">Alertas Críticos</h4>
                     
+                    {(validationSummary?.open_errors ?? 0) > 0 && (
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-red-500/5 border border-red-500/10 hover:bg-red-500/10 transition-colors group">
+                        <div className="flex items-center gap-3">
+                          <XCircle className="h-4 w-4 text-red-500" />
+                          <div className="text-sm">
+                            <p className="font-medium">{validationSummary!.open_errors} erro(s) crítico(s) no diagnóstico</p>
+                            <p className="text-[10px] text-muted-foreground">{validationSummary!.open_alerts} alerta(s) aberto(s) — veja Verificar Apostilas</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     {contentHealth.publishedEmpty.length > 0 && (
                       <div className="flex items-center justify-between p-3 rounded-xl bg-red-500/5 border border-red-500/10 hover:bg-red-500/10 transition-colors group">
                         <div className="flex items-center gap-3">
