@@ -13,6 +13,7 @@ import { DashboardTopbar } from '@/components/dashboard/DashboardTopbar';
 import BuyMeCoffeeButton from '@/components/BuyMeCoffeeButton';
 import { HallOfFame } from '@/components/HallOfFame';
 import { HeroGreetingCard } from '@/components/dashboard/HeroGreetingCard';
+import { AnnouncementsBoard } from '@/components/AnnouncementsBoard';
 import { ActivitiesToDoSection, RecommendedExercisesSection } from '@/components/dashboard/DashboardSections';
 import { ProgressSummaryRow } from '@/components/dashboard/DashboardCarousels';
 import { SubjectFolderGrid } from '@/components/dashboard/SubjectFolderGrid';
@@ -433,6 +434,10 @@ export default function DashboardPage() {
               totalApostilas={Array.isArray(apostilas) ? apostilas.length : 0}
               loading={loading}
             />
+          </Reveal>
+
+          <Reveal from="bottom" delay={18}>
+            <AnnouncementsBoard />
           </Reveal>
 
           <Reveal from="bottom" delay={20}>
