@@ -14,13 +14,20 @@ export function ApostilaPendenciasAudit() {
 
   const load = async () => {
     setError(null);
-    const [aps, exs, mats] = await Promise.all([
+    const [aps, exs, mats, pages] = await Promise.all([
       supabase.from('apostilas').select('id, title, category, published, content').order('title').limit(500),
       supabase.from('exercises').select('apostila_id').limit(5000),
       supabase.from('apostila_materials').select('apostila_id').limit(5000),
+      supabase.from('apostila_pages').select('apostila_id, title, content').limit(5000),
     ]);
+    // Glossário pode estar numa página da apostila, não só no conteúdo principal.
+    const pageText: Record<string, string> = {};
+    for (const pg of pages.data || []) {
+      pageText[pg.apostila_id] = `${pageText[pg.apostila_id] || ''} ${pg.title || ''} ${pg.content || ''}`;
+    }
+    const withPages = (aps.data || []).map((a) => ({ ...a, content: `${a.content || ''} ${pageText[a.id] || ''}` }));
     if (aps.error) { setError(aps.error.message); return; }
-    setRows(auditApostilaPendencias(aps.data || [], countByApostila(exs.data || []), countByApostila(mats.data || [])));
+    setRows(auditApostilaPendencias(withPages, countByApostila(exs.data || []), countByApostila(mats.data || [])));
   };
 
   useEffect(() => { void load(); }, []);
