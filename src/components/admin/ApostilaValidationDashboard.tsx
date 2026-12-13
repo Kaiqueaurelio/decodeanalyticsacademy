@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
+import { ApostilaPendenciasAudit } from './ApostilaPendenciasAudit';
 
 
 interface DashboardSummary {
@@ -244,6 +245,7 @@ export function ApostilaValidationDashboard() {
 
   return (
     <div className="space-y-6">
+      <ApostilaPendenciasAudit />
       <Card className="border-primary/20 bg-card/50 backdrop-blur-sm">
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-4">
