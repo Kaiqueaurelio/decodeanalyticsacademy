@@ -5,7 +5,7 @@ Academic environment focused on Technology (Computer Science, Information System
 ## Technical Stack
 - Frontend: React 18, Vite 5, TypeScript 5, Tailwind CSS v3.
 - State Management: TanStack Query (React Query).
-- Backend: Lovable Cloud (Supabase) - RLS enabled.
+- Backend: Supabase - RLS enabled.
 - PWA: Offline cache (NetworkOnly policy for updates), dedicated service worker.
 - Styling: High-Tech Dark aesthetic (#050508, Cyan #00f0ff, Purple #a855f7).
 
