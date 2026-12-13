@@ -1232,9 +1232,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     type Provider = { name: string; url: string; key: string; models: string[]; effort: boolean };
     const providers: Provider[] = [];
     const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");
-    if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["nvidia/nemotron-3.5-lightning-30b-a3b", "mistralai/mistral-large-4-1t-a52b"], effort: false });
-    if (GOOGLE_AI_API_KEY) providers.push({ name: "google", url: GOOGLE_URL, key: GOOGLE_AI_API_KEY, models: [GOOGLE_MODEL, GOOGLE_FALLBACK_MODEL], effort: true });
-    if (LOVABLE_API_KEY) providers.push({ name: "gateway", url: "https://ai.gateway.lovable.dev/v1/chat/completions", key: LOVABLE_API_KEY, models: ["google/gemini-3.8-flash"], effort: false });
+    if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["z-ai/glm-5.3-flash", "nvidia/nemotron-3.5-lightning-30b-a3b"], effort: false });
     let pIdx = 0;
     let currentModel = providers[0].models[0];
     let effort: string | null = providers[0].effort ? "low" : null;
@@ -1255,6 +1253,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
           tools: availableTools,
           tool_choice: "auto",
           stream,
+          max_tokens: 4096,
           ...(stream && p.name !== "nvidia" ? { stream_options: { include_usage: false } } : {}),
           ...(effort ? { reasoning_effort: effort } : {}),
         }),
