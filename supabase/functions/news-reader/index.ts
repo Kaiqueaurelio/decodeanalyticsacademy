@@ -1,6 +1,29 @@
 // Extrai o conteúdo principal de uma URL de notícia para leitura in-app.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { requireUser } from '../_shared/auth-guard.ts';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+// Só lê artigos de sites que o admin cadastrou como fonte de notícias.
+function baseDomain(host: string): string {
+  const parts = host.toLowerCase().replace(/^www\./, '').split('.');
+  const n = /^(com|net|org|gov|edu|co)$/.test(parts[parts.length - 2] || '') && parts.length > 2 ? 3 : 2;
+  return parts.slice(-n).join('.');
+}
+let allowCache: { at: number; set: Set<string> } | null = null;
+async function allowedDomains(): Promise<Set<string>> {
+  if (allowCache && Date.now() - allowCache.at < 5 * 60_000) return allowCache.set;
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const { data } = await admin.from('rss_feeds').select('url');
+  const set = new Set<string>();
+  for (const r of (data ?? []) as { url: string }[]) {
+    try { set.add(baseDomain(new URL(r.url).hostname)); } catch { /* ignora */ }
+  }
+  allowCache = { at: Date.now(), set };
+  return set;
+}
+async function isAllowedSource(raw: string): Promise<boolean> {
+  try { return (await allowedDomains()).has(baseDomain(new URL(raw).hostname)); } catch { return false; }
+}
 
 // Bloqueia SSRF: só http(s) público, sem IPs privados/link-local/loopback.
 function isSafePublicUrl(raw: string): boolean {
@@ -88,7 +111,7 @@ async function fetchPublicHtml(rawUrl: string, signal: AbortSignal): Promise<Res
     const location = response.headers.get('location');
     if (!location) throw new Error('Redirecionamento sem destino');
     const nextUrl = new URL(location, currentUrl).toString();
-    if (!isSafePublicUrl(nextUrl)) throw new Error('Redirecionamento bloqueado');
+    if (!isSafePublicUrl(nextUrl) || !(await isAllowedSource(nextUrl))) throw new Error('Redirecionamento bloqueado');
     currentUrl = nextUrl;
   }
   throw new Error('Muitos redirecionamentos');
@@ -266,7 +289,7 @@ Deno.serve(async (req) => {
     } else {
       url = new URL(req.url).searchParams.get('url');
     }
-    if (!url || !isSafePublicUrl(url)) {
+    if (!url || !isSafePublicUrl(url) || !(await isAllowedSource(url))) {
       return new Response(JSON.stringify({ ok: false, error: 'URL inválida' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

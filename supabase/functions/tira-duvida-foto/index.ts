@@ -53,6 +53,12 @@ function base64ToBytes(base64: string) {
 async function saveImageWithServiceRole(admin: any, userId: string, imageDataUrl: string, imageName?: string) {
   try {
     const { mimeType, data } = dataUrlToBase64(imageDataUrl);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+      return { imagePath: null, imageUrl: "inline" };
+    }
+    if (data.length > Math.ceil(8 * 1024 * 1024 * 4 / 3) + 4) {
+      return { imagePath: null, imageUrl: "inline" };
+    }
     const ext = mimeType.includes("png") ? "png" : "jpg";
     const safeName = (imageName || `duvida.${ext}`).replace(/[^a-z0-9_.-]/gi, "-").slice(-80);
     const path = `${userId}/${Date.now()}-${safeName.endsWith(`.${ext}`) ? safeName : `${safeName}.${ext}`}`;

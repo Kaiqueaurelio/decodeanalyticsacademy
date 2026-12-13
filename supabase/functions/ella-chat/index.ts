@@ -747,7 +747,8 @@ async function runToolBody(name: string, args: any, admin: ReturnType<typeof cre
         return { ok: true, id: q.data.id, summary: `Apostila "${q.data.title}" criada.` };
       }
       case "update_apostila": {
-        const { id, ...patch } = args;
+        const { id } = args;
+        const patch = pickAllowed(args, ["title", "category", "content", "published", "semester"]);
         const q = await admin.from("apostilas").update(patch).eq("id", id).select("id, title").single();
         if (q.error) return { ok: false, error: q.error.message };
         return { ok: true, summary: `Apostila "${q.data.title}" atualizada.` };
@@ -902,7 +903,8 @@ async function runToolBody(name: string, args: any, admin: ReturnType<typeof cre
         return { ok: true, id: q.data.id, summary: `Curso **${q.data.title}** criado.` };
       }
       case "update_free_course": {
-        const { id, ...patch } = args;
+        const { id } = args;
+        const patch = pickAllowed(args, ["title", "area", "description", "workload", "link_url", "validity_note", "status", "featured", "is_active", "tags", "icon_key"]);
         const q = await admin.from("free_courses").update(patch).eq("id", id).select("id, title").single();
         if (q.error) return { ok: false, error: q.error.message };
         return { ok: true, summary: `Curso **${q.data.title}** atualizado.` };
@@ -1521,3 +1523,10 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     return new Response(JSON.stringify({ error: e?.message ?? "Erro interno" }), { status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } });
   }
 });
+
+
+function pickAllowed(args: Record<string, unknown>, keys: string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of keys) if (args && Object.prototype.hasOwnProperty.call(args, k)) out[k] = args[k];
+  return out;
+}

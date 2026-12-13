@@ -25,7 +25,9 @@ const channelLabel = (v: string) => SPONSOR_LEAD_CHANNEL_LABEL[v] ?? v;
 const dt = (iso: string) => new Date(iso).toLocaleString('pt-BR');
 
 function csvCell(value: unknown) {
-  const text = value === null || value === undefined ? '' : String(value);
+  let text = value === null || value === undefined ? '' : String(value);
+  // Neutraliza fórmulas de planilha (=, +, -, @, tab, CR) vindas de formulários públicos.
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
   return `"${text.replace(/"/g, '""')}"`;
 }
 

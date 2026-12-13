@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const fileName = String(body?.fileName || '').trim();
+    const fileName = String(body?.fileName || '').trim().replace(/[^a-zA-Z0-9._-]/g, '_').replace(/^\.+/, '').slice(-120);
     const contentType = String(body?.contentType || 'image/png').trim();
     const base64Data = cleanBase64(String(body?.base64Data || ''));
 
@@ -58,7 +58,24 @@ Deno.serve(async (req) => {
       });
     }
 
+    const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+    const MAX_BYTES = 8 * 1024 * 1024;
+    if (!ALLOWED_TYPES.has(contentType)) {
+      return new Response(JSON.stringify({ error: 'Tipo de imagem não suportado.' }), {
+        status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
+    if (base64Data.length > Math.ceil(MAX_BYTES * 4 / 3) + 4) {
+      return new Response(JSON.stringify({ error: 'A imagem excede o limite de 8 MB.' }), {
+        status: 413, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
     const bytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
+    if (bytes.byteLength > MAX_BYTES) {
+      return new Response(JSON.stringify({ error: 'A imagem excede o limite de 8 MB.' }), {
+        status: 413, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
     const objectPath = `ads/${fileName}`;
 
     const { error: uploadError } = await admin.storage.from('ads').upload(objectPath, bytes, {

@@ -42,7 +42,14 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const apostilaId: string = body.apostilaId;
-    const messages: Msg[] = Array.isArray(body.messages) ? body.messages : [];
+    const rawMessages: unknown[] = Array.isArray(body.messages) ? body.messages.slice(-30) : [];
+    // Só aceitamos papéis de conversa (user/assistant) com texto; instruções de sistema são do servidor.
+    const messages: Msg[] = rawMessages
+      .filter((m): m is { role: string; content: string } =>
+        !!m && typeof m === "object" &&
+        ((m as { role?: unknown }).role === "user" || (m as { role?: unknown }).role === "assistant") &&
+        typeof (m as { content?: unknown }).content === "string")
+      .map((m) => ({ role: m.role as Msg["role"], content: m.content.slice(0, 8000) }));
 
     if (!apostilaId || messages.length === 0) {
       return new Response(JSON.stringify({ error: "apostilaId e messages são obrigatórios" }), {
