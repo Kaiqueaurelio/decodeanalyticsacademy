@@ -302,13 +302,19 @@ export default function VideoPlayerPage() {
                   </div>
                 )}
                 {videoUrl.includes('youtube-nocookie.com/embed') ? (
-                  <iframe
-                    className="w-full aspect-video"
-                    src={videoUrl}
-                    title={material.title}
-                    allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen"
-                    allowFullScreen
-                  />
+                  <div className="relative w-full aspect-video">
+                    <iframe
+                      className="absolute inset-0 h-full w-full"
+                      src={videoUrl}
+                      title={material.title}
+                      allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                      allowFullScreen
+                    />
+                    {/* Escudos de imersão: bloqueiam cliques que levariam ao YouTube
+                        (título/canal no topo e logo no canto), mantendo os controles. */}
+                    <div aria-hidden className="absolute inset-x-0 top-0 h-14 cursor-default" onClick={(e) => e.preventDefault()} />
+                    <div aria-hidden className="absolute bottom-0 right-0 h-12 w-28 cursor-default" onClick={(e) => e.preventDefault()} />
+                  </div>
                 ) : (
                 <video
                   ref={videoRef}
