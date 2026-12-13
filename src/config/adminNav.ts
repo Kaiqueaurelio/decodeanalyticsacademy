@@ -13,6 +13,7 @@ import {
   Paperclip,
   Megaphone,
   CalendarDays,
+  Cpu,
 } from 'lucide-react';
 
 export type AdminTabId = 
@@ -94,6 +95,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     id: 'system',
     label: 'Sistema',
     items: [
+      { id: 'ai', label: 'Provedor de IA (NVIDIA)', icon: Cpu, desc: 'Ella e funções de IA do aplicativo' },
       { id: 'ads', label: 'Anúncios', icon: Play, desc: 'Publicidade exibida no aplicativo' },
       { id: 'changelog', label: 'Histórico de Alterações', icon: History, desc: 'Versões e mudanças do aplicativo' },
     ]
