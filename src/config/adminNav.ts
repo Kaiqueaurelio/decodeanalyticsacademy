@@ -56,32 +56,45 @@ export type AdminTabId =
 
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
-    id: 'main',
-    label: 'Começar',
+    id: 'overview',
+    label: 'Visão geral',
     items: [
-      { id: 'overview', label: 'Central de Comando', icon: LayoutDashboard, desc: 'Tudo importante em um só lugar' },
+      { id: 'overview', label: 'Central de Comando', icon: LayoutDashboard, desc: 'Resumo e o que precisa de atenção' },
     ]
   },
   {
-    id: 'daily',
-    label: 'Trabalho diário',
+    id: 'content',
+    label: 'Conteúdo',
     items: [
-      { id: 'cc-apostilas', label: 'Conteúdos e Apostilas', icon: BookOpen, desc: 'Criar, editar e publicar', countKey: 'apostilas' },
+      { id: 'cc-apostilas', label: 'Apostilas', icon: BookOpen, desc: 'Criar, editar e publicar', countKey: 'apostilas' },
+      { id: 'exercises', label: 'Exercícios', icon: ListCheck, desc: 'Questões vinculadas às apostilas', countKey: 'exercises' },
       { id: 'materials', label: 'Arquivos e Materiais', icon: Paperclip, desc: 'PDFs, vídeos, áudios e anexos', countKey: 'materials' },
+    ]
+  },
+  {
+    id: 'people',
+    label: 'Alunos e comunicação',
+    items: [
       { id: 'users', label: 'Alunos e Acessos', icon: Users, desc: 'Cadastrar e ajustar contas', countKey: 'users' },
       { id: 'announcements', label: 'Avisos aos Alunos', icon: Megaphone, desc: 'Publicar comunicados' },
       { id: 'calendar', label: 'Calendário', icon: CalendarDays, desc: 'Provas, trabalhos e eventos' },
-      { id: 'ads', label: 'Anúncios', icon: Play, desc: 'Publicidade exibida no aplicativo' },
       { id: 'jobs', label: 'Vagas e Estágios', icon: Briefcase, desc: 'Oportunidades para os alunos' },
     ]
   },
   {
-    id: 'control',
-    label: 'Controle e qualidade',
+    id: 'quality',
+    label: 'Qualidade',
     items: [
+      { id: 'apostila-validation', label: 'Verificar Apostilas', icon: ShieldCheck, desc: 'Pendências e conteúdo inconsistente' },
       { id: 'academic-audit', label: 'Qualidade Acadêmica', icon: ListCheck, desc: SECURITY_COPY.academicAuditDescription },
-      { id: 'apostila-validation', label: 'Verificar Apostilas', icon: ShieldCheck, desc: 'Encontrar conteúdo vazio ou inconsistente' },
       { id: 'security-alerts', label: 'Segurança e Alertas', icon: AlertTriangle, desc: SECURITY_COPY.navigationDescription, countKey: 'securityAlerts' },
+    ]
+  },
+  {
+    id: 'system',
+    label: 'Sistema',
+    items: [
+      { id: 'ads', label: 'Anúncios', icon: Play, desc: 'Publicidade exibida no aplicativo' },
       { id: 'changelog', label: 'Histórico de Alterações', icon: History, desc: 'Versões e mudanças do aplicativo' },
     ]
   }

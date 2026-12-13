@@ -5,7 +5,7 @@ const navigation = readFileSync('src/config/adminNav.ts', 'utf8');
 
 describe('simplified admin navigation', () => {
   it('keeps daily work available with clear labels', () => {
-    for (const label of ['Conteúdos e Apostilas', 'Arquivos e Materiais', 'Alunos e Acessos', 'Avisos aos Alunos', 'Calendário']) {
+    for (const label of ['Apostilas', 'Exercícios', 'Arquivos e Materiais', 'Alunos e Acessos', 'Avisos aos Alunos', 'Calendário']) {
       expect(navigation).toContain(label);
     }
   });

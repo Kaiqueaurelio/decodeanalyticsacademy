@@ -57,7 +57,7 @@ export function AdminNavPanel({ tab, onSelect, counts, footerSlot, autoFocusSear
       </div>}
 
       <ScrollArea className="min-h-0 flex-1">
-        <nav className={`space-y-4 pb-4 ${collapsed ? 'px-2 pt-3' : 'px-3'}`} aria-label="Seções do painel administrativo">
+        <nav className={`space-y-5 pb-4 ${collapsed ? 'px-2 pt-3' : 'px-3'}`} aria-label="Seções do painel administrativo">
           {groups.length === 0 && (
             <p className="px-2 py-6 text-center text-xs text-muted-foreground">
               Nenhuma seção encontrada.
@@ -79,13 +79,13 @@ export function AdminNavPanel({ tab, onSelect, counts, footerSlot, autoFocusSear
                     aria-current={active ? 'page' : undefined}
                     title={collapsed ? item.label : `${item.label} — ${item.desc}`}
                     aria-label={collapsed ? item.label : undefined}
-                    className={`group relative flex w-full items-center rounded-xl py-3 text-left transition-all duration-200 ${collapsed ? 'justify-center px-2' : 'gap-4 px-4'} ${
+                    className={`group relative flex w-full items-center rounded-lg py-2 text-left transition-all duration-200 ${collapsed ? 'justify-center px-2' : 'gap-3 px-3'} ${
                       active
                         ? 'bg-gradient-to-r from-primary/15 to-accent/5 text-primary ring-1 ring-primary/20 shadow-sm'
                         : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                     }`}
                   >
-                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-all ${
+                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all ${
                       active 
                         ? 'bg-primary border-primary shadow-lg shadow-primary/30' 
                         : 'bg-background border-border group-hover:border-muted-foreground/30'
@@ -95,9 +95,6 @@ export function AdminNavPanel({ tab, onSelect, counts, footerSlot, autoFocusSear
                     {!collapsed && <span className="min-w-0 flex-1 py-0.5">
                       <span className={`block truncate text-sm font-bold tracking-tight ${active ? 'text-primary' : 'text-foreground/90'}`}>
                         {item.label}
-                      </span>
-                      <span title={item.desc} className="block truncate text-[10px] font-medium text-muted-foreground/80 mt-0.5">
-                        {item.desc}
                       </span>
                     </span>}
                     {active && (
