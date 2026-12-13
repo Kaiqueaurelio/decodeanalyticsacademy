@@ -9,12 +9,12 @@ interface PropertyProps {
 
 export function NotionProperty({ icon: Icon, label, value }: PropertyProps) {
   return (
-    <div className="grid grid-cols-[160px_1fr] items-center gap-4 py-2 group border-b border-border/5 last:border-0">
-      <div className="flex items-center gap-2.5 text-muted-foreground/50 group-hover:text-muted-foreground transition-colors">
+    <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] sm:grid-cols-[160px_minmax(0,1fr)] items-center gap-3 sm:gap-4 py-2 group border-b border-border/5 last:border-0 min-w-0">
+      <div className="flex min-w-0 items-center gap-2.5 text-muted-foreground/50 group-hover:text-muted-foreground transition-colors">
         <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
-        <span className="text-xs font-black uppercase tracking-widest">{label}</span>
+        <span className="min-w-0 break-words text-xs font-black uppercase tracking-widest">{label}</span>
       </div>
-      <div className="text-sm font-bold text-foreground truncate">
+      <div className="min-w-0 text-sm font-bold text-foreground break-words [overflow-wrap:anywhere]">
         {value}
       </div>
     </div>
@@ -28,8 +28,8 @@ interface PropertyGridProps {
 
 export function NotionPropertyGrid({ properties, progressValue }: PropertyGridProps) {
   return (
-    <div className="w-full space-y-4 bg-accent/5 rounded-2xl p-6 border border-border/40 backdrop-blur-sm shadow-inner">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12">
+    <div className="w-full min-w-0 max-w-full space-y-4 bg-accent/5 rounded-2xl p-4 sm:p-6 border border-border/40 backdrop-blur-sm shadow-inner overflow-x-clip">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 min-w-0">
         {properties.map((prop, idx) => (
           <NotionProperty key={idx} {...prop} />
         ))}

@@ -62,6 +62,7 @@ export function NotionSubjectDetail({ subject }: Props) {
   const color = getSubjectColor(subject.title);
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
 
   const properties = useMemo(() => [
     { icon: PlayCircle, label: 'Tipo de Aula', value: <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20">{subject.classType}</Badge> },
@@ -91,15 +92,17 @@ export function NotionSubjectDetail({ subject }: Props) {
   const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-24">
+    <div className="w-full min-w-0 max-w-5xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-24 overflow-x-clip">
       {/* Notion-style Header Bar */}
-      <div className="flex items-center justify-between py-2 border-b border-border/10">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 py-2 border-b border-border/10 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <Button
             variant="ghost"
             size="icon"
             onClick={toggleSidebar}
-            className="hover:bg-accent/10 rounded-lg text-muted-foreground"
+            aria-label="Abrir menu da disciplina"
+            aria-expanded={isSidebarOpen}
+            className="hover:bg-accent/10 rounded-lg text-muted-foreground shrink-0"
           >
             <Menu className="h-5 w-5" />
           </Button>
@@ -110,9 +113,10 @@ export function NotionSubjectDetail({ subject }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="relative flex items-center gap-2 shrink-0">
           <Button
             onClick={subject.onOpenNotebook}
+            disabled={!subject.onOpenNotebook}
             variant="ghost"
             size="sm"
             className="hidden sm:flex gap-2 text-xs font-bold text-muted-foreground hover:text-primary transition-all rounded-lg"
@@ -122,10 +126,45 @@ export function NotionSubjectDetail({ subject }: Props) {
           <Button
             variant="ghost"
             size="icon"
+            onClick={() => setIsInfoOpen((open) => !open)}
+            aria-label="Informações da disciplina"
+            aria-expanded={isInfoOpen}
+            aria-controls="subject-info-panel"
+            title="Informações da disciplina"
             className="text-muted-foreground hover:text-foreground rounded-lg"
           >
-            <Info className="h-4 w-4" />
+            <Info className="h-4 w-4" aria-hidden="true" />
           </Button>
+          {isInfoOpen && (
+            <div
+              id="subject-info-panel"
+              role="region"
+              aria-label="Informações da disciplina"
+              className="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-4 shadow-xl"
+            >
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <p className="min-w-0 break-words text-sm font-bold capitalize">
+                  {subject.title.replace(/_/g, ' ').toLowerCase()}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsInfoOpen(false)}
+                  aria-label="Fechar informações da disciplina"
+                  className="h-7 w-7 shrink-0 rounded-lg"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+              <dl className="space-y-1.5 text-xs text-muted-foreground">
+                <div className="flex justify-between gap-3"><dt>Semestre</dt><dd className="min-w-0 break-words text-right font-medium text-foreground">{subject.semester}</dd></div>
+                <div className="flex justify-between gap-3"><dt>Tipo de aula</dt><dd className="min-w-0 break-words text-right font-medium text-foreground">{subject.classType}</dd></div>
+                <div className="flex justify-between gap-3"><dt>Carga horária</dt><dd className="min-w-0 break-words text-right font-medium text-foreground">{subject.workloadHours} horas</dd></div>
+                <div className="flex justify-between gap-3"><dt>Status</dt><dd className="min-w-0 break-words text-right font-medium text-foreground">{subject.status}</dd></div>
+                <div className="flex justify-between gap-3"><dt>Professor</dt><dd className="min-w-0 break-words text-right font-medium text-foreground">{subject.professor}</dd></div>
+              </dl>
+            </div>
+          )}
         </div>
       </div>
 
@@ -147,7 +186,7 @@ export function NotionSubjectDetail({ subject }: Props) {
         </div>
         
         {/* Subject Icon/Emoji Place - Overlapping cover */}
-        <div className="absolute -bottom-10 left-8 h-20 w-20 sm:h-24 sm:w-24 bg-card rounded-2xl border-4 border-background shadow-2xl flex items-center justify-center transform group-hover:scale-105 transition-transform duration-300">
+        <div className="absolute -bottom-10 left-4 sm:left-8 h-20 w-20 sm:h-24 sm:w-24 bg-card rounded-2xl border-4 border-background shadow-2xl flex items-center justify-center transform group-hover:scale-105 transition-transform duration-300">
            <div 
             className="text-4xl sm:text-5xl drop-shadow-sm"
             style={{ color }}
@@ -159,7 +198,7 @@ export function NotionSubjectDetail({ subject }: Props) {
 
       <div className="pt-10 px-2 space-y-6">
         <div>
-          <h1 className="text-4xl sm:text-5xl font-display font-black tracking-tighter text-foreground mb-4 capitalize">
+          <h1 className="text-4xl sm:text-5xl font-display font-black tracking-tighter text-foreground mb-4 capitalize break-words [overflow-wrap:anywhere]">
             {subject.title.replace(/_/g, ' ').toLowerCase()}
           </h1>
           <div className="flex flex-wrap gap-2">
@@ -180,7 +219,7 @@ export function NotionSubjectDetail({ subject }: Props) {
           <div className="mt-1 h-8 w-8 rounded-lg flex items-center justify-center bg-card shadow-sm shrink-0">
             <Info className="h-4 w-4" style={{ color }} />
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <p className="text-sm font-bold text-foreground">Visão Geral da Disciplina</p>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Bem-vindo ao módulo de <span className="capitalize">{subject.title.replace(/_/g, ' ').toLowerCase()}</span>. Aqui você encontrará todos os materiais, 
@@ -235,7 +274,7 @@ export function NotionSubjectDetail({ subject }: Props) {
       
       <div 
         className={cn(
-          "fixed top-0 left-0 bottom-0 w-[280px] bg-card border-r border-border/40 z-[101] shadow-2xl transition-transform duration-300 ease-out",
+          "fixed top-0 left-0 bottom-0 w-[min(280px,85vw)] max-w-[85vw] bg-card border-r border-border/40 z-[101] shadow-2xl transition-transform duration-300 ease-out",
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -247,7 +286,7 @@ export function NotionSubjectDetail({ subject }: Props) {
               </div>
               <span className="text-sm font-black tracking-tight">Decode Academy</span>
             </div>
-            <Button variant="ghost" size="icon" onClick={toggleSidebar} className="h-8 w-8 rounded-lg">
+            <Button variant="ghost" size="icon" onClick={toggleSidebar} aria-label="Fechar menu da disciplina" className="h-8 w-8 rounded-lg shrink-0">
               <X className="h-4 w-4" />
             </Button>
           </div>

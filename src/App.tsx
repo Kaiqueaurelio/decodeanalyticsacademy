@@ -67,6 +67,7 @@ const EventsPage = lazy(() => import('@/pages/EventsPage'));
   const TiraDuvidaPage = lazy(() => import('@/pages/TiraDuvidaPage'));
   const AdminBibliotecaPage = lazy(() => import('@/pages/AdminBibliotecaPage'));
   const AdminContentCenterPage = lazy(() => import('@/pages/AdminContentCenterPage'));
+const AnnouncementDetailPage = lazy(() => import('@/pages/AnnouncementDetailPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFound'));
 
 
@@ -186,6 +187,7 @@ const AppContent = () => {
 
                 {/* App Routes (Protected) */}
                 <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+                <Route path="/aviso/:id" element={<ProtectedRoute><AnnouncementDetailPage /></ProtectedRoute>} />
                 <Route path="/apostila/:id" element={<ProtectedRoute><LegacyApostilaRedirect /></ProtectedRoute>} />
                 <Route path="/apostilas/:id" element={<ProtectedRoute><LegacyApostilaRedirect /></ProtectedRoute>} />
                 <Route path="/reader/:id" element={<ProtectedRoute><StudentAppShell><ApostilaReaderPage /></StudentAppShell></ProtectedRoute>} />

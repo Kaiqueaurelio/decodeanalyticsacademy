@@ -6,7 +6,7 @@ const read = (path: string) => readFileSync(path, 'utf8');
 describe('melhorias da Academy', () => {
   it('renderiza a aba Verificar Apostilas em vez de deixar a tela em branco', () => {
     const admin = read('src/pages/AdminPage.tsx');
-    expect(admin).toContain("{tab === 'apostila-validation' && <ApostilaValidationDashboard />}");
+    expect(admin).toContain("{tab === 'apostila-validation' && <ApostilaValidationDashboard externalQuery={searchQuery} />}");
   });
 
   it('não mostra mensagem de revisor convidado quando a fila falha para o admin', () => {

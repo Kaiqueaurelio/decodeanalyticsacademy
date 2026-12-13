@@ -53,16 +53,34 @@ const TYPE_META: Record<string, { label: string; icon: LucideIcon; hue: string }
   other: { label: 'Outro', icon: FileText, hue: '210 10% 60%' },
 };
 
+// Cada tipo conhecido entra em exatamente um grupo (Word e Outro inclusos),
+// para a soma das contagens bater com o total. Tipos desconhecidos caem em
+// "Outros" em vez de sumirem dos filtros.
 const TYPE_GROUPS: { key: string; label: string; types: string[] }[] = [
   { key: 'all', label: 'Todos', types: [] },
-  { key: 'doc', label: 'PDFs & Docs', types: ['pdf', 'word', 'exam'] },
+  { key: 'doc', label: 'PDFs', types: ['pdf', 'exam'] },
+  { key: 'word', label: 'Word', types: ['word'] },
   { key: 'slide', label: 'Slides', types: ['powerpoint'] },
   { key: 'video', label: 'Vídeos', types: ['video'] },
   { key: 'audio', label: 'Áudios', types: ['audio'] },
   { key: 'image', label: 'Imagens', types: ['image', 'gif'] },
   { key: 'sheet', label: 'Planilhas', types: ['excel'] },
   { key: 'link', label: 'Links', types: ['link'] },
+  { key: 'other', label: 'Outros', types: ['other'] },
 ];
+
+const KNOWN_TYPES = new Set(TYPE_GROUPS.flatMap((g) => g.types));
+
+function normalizedType(m: Material): string {
+  return String(m.type ?? 'other').toLowerCase();
+}
+
+function matchesTypeGroup(m: Material, group: (typeof TYPE_GROUPS)[number]): boolean {
+  const type = normalizedType(m);
+  if (group.key === 'all') return true;
+  if (group.key === 'other') return type === 'other' || !KNOWN_TYPES.has(type);
+  return group.types.includes(type);
+}
 
 export default function BibliotecaPage() {
   const navigate = useNavigate();
@@ -83,21 +101,42 @@ export default function BibliotecaPage() {
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
       ]);
       if (!active) return;
-      setMaterials(mats ?? []);
+      // Bucket privado: material pode ter só file_path. Resolver a URL
+      // assinada já no carregamento faz o "Abrir" (Outro/Word inclusos)
+      // funcionar no clique, sem depender de window.open após await.
+      const resolved = await Promise.all((mats ?? []).map(async (m) => {
+        if (m.file_path && normalizedType(m) !== 'link') {
+          const { data } = await supabase.storage
+            .from('materials')
+            .createSignedUrl(m.file_path, 3600);
+          if (data?.signedUrl) return { ...m, file_url: data.signedUrl };
+        }
+        return m;
+      }));
+      if (!active) return;
+      setMaterials(resolved);
       setCategories(cats ?? []);
       setLoading(false);
     })();
     return () => { active = false; };
   }, []);
 
-  const filtered = useMemo(() => {
-    const group = TYPE_GROUPS.find(g => g.key === typeFilter);
+  // Base deduplicada única: lista, total do cabeçalho e contagens dos
+  // filtros saem da mesma fonte, então os números sempre conferem.
+  const deduped = useMemo(() => {
     const seen = new Set<string>();
-    return materials.filter(m => {
-      const dedupeKey = `${cleanDisplayTitle(m.title).toLowerCase()}|${m.file_url ?? ''}`;
+    return materials.filter((m) => {
+      const dedupeKey = `${cleanDisplayTitle(m.title).toLowerCase()}|${m.file_path ?? m.file_url ?? ''}`;
       if (seen.has(dedupeKey)) return false;
       seen.add(dedupeKey);
-      if (group && group.types.length > 0 && !group.types.includes(m.type)) return false;
+      return true;
+    });
+  }, [materials]);
+
+  const filtered = useMemo(() => {
+    const group = TYPE_GROUPS.find(g => g.key === typeFilter) ?? TYPE_GROUPS[0];
+    return deduped.filter(m => {
+      if (!matchesTypeGroup(m, group)) return false;
       if (categoryFilter !== 'all' && m.category_id !== categoryFilter) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
@@ -107,23 +146,36 @@ export default function BibliotecaPage() {
       }
       return true;
     });
-  }, [materials, typeFilter, categoryFilter, search]);
+  }, [deduped, typeFilter, categoryFilter, search]);
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: materials.length };
+    const c: Record<string, number> = {};
     TYPE_GROUPS.forEach(g => {
-      if (g.key === 'all') return;
-      c[g.key] = materials.filter(m => g.types.includes(m.type)).length;
+      c[g.key] = deduped.filter(m => matchesTypeGroup(m, g)).length;
     });
     return c;
-  }, [materials]);
+  }, [deduped]);
 
-  const handleOpen = (m: Material) => {
-    if (m.type === 'video') {
+  const handleOpen = async (m: Material) => {
+    if (normalizedType(m) === 'video') {
       navigate(`/video/${m.id}`);
       return;
     }
-    if (m.file_url) window.open(m.file_url, '_blank', 'noopener,noreferrer');
+    // Materiais do bucket privado podem ter só file_path (sem file_url):
+    // sem gerar a URL assinada, o "Abrir" não fazia nada — era o caso dos
+    // itens de tipo Outro/Word enviados pelo admin.
+    let url = m.file_url;
+    if (m.file_path) {
+      const { data } = await supabase.storage
+        .from('materials')
+        .createSignedUrl(m.file_path, 3600);
+      if (data?.signedUrl) url = data.signedUrl;
+    }
+    if (url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      toast.error('Este material ainda não tem arquivo ou link disponível.');
+    }
   };
 
   const categoryName = (id: string | null) =>
@@ -144,7 +196,7 @@ export default function BibliotecaPage() {
             <div>
               <h1 className="text-xl sm:text-2xl font-bold leading-tight">Biblioteca</h1>
               <p className="text-xs text-muted-foreground">
-                {loading ? 'Carregando…' : `${materials.length} materiais disponíveis`}
+                {loading ? 'Carregando…' : `${deduped.length} materiais disponíveis`}
               </p>
             </div>
           </div>
@@ -276,7 +328,7 @@ function MaterialCard({
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const isMobile = useIsMobile();
-  const meta = TYPE_META[m.type] ?? TYPE_META.other;
+  const meta = TYPE_META[normalizedType(m)] ?? TYPE_META.other;
   const Icon = meta.icon;
   const longPress = useLongPress(() => setSheetOpen(true));
 
@@ -300,7 +352,7 @@ function MaterialCard({
   const actions: ActionItem[] = [
     {
       id: 'open',
-      label: m.type === 'video' ? 'Assistir' : 'Abrir',
+      label: normalizedType(m) === 'video' ? 'Assistir' : 'Abrir',
       description: meta.label,
       icon: Eye,
       variant: 'primary',
@@ -327,7 +379,7 @@ function MaterialCard({
   ];
 
   const swipeRightActions: SwipeAction[] = [
-    { id: 'open', label: m.type === 'video' ? 'Ver' : 'Abrir', icon: Eye, variant: 'primary', onSelect: onOpen },
+    { id: 'open', label: normalizedType(m) === 'video' ? 'Ver' : 'Abrir', icon: Eye, variant: 'primary', onSelect: onOpen },
     { id: 'share', label: 'Enviar', icon: Share2, onSelect: shareMaterial },
     { id: 'more', label: 'Mais', icon: Copy, onSelect: () => setSheetOpen(true) },
   ];
@@ -387,7 +439,7 @@ function MaterialCard({
       </div>
       <div className="relative flex items-center justify-end gap-1 mt-3 opacity-60 group-hover:opacity-100 transition-opacity">
         <span className="text-[10px] text-primary font-medium flex items-center gap-1">
-          {m.type === 'video' ? 'Assistir' : 'Abrir'} <ExternalLink className="h-3 w-3" />
+          {normalizedType(m) === 'video' ? 'Assistir' : 'Abrir'} <ExternalLink className="h-3 w-3" />
         </span>
       </div>
     </button>

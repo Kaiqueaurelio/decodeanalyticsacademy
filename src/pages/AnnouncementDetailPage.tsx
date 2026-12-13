@@ -52,9 +52,15 @@ export default function AnnouncementDetailPage() {
   const navigate = useNavigate();
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setLoading(false);
+      setNotFound(true);
+      return;
+    }
+    let cancelled = false;
     supabase
       .from('announcements')
       .select('*')
@@ -62,15 +68,17 @@ export default function AnnouncementDetailPage() {
       .eq('published', true)
       .single()
       .then(({ data, error }) => {
+        if (cancelled) return;
         if (error || !data) {
-          toast.error('Aviso não encontrado');
-          navigate(-1);
+          setNotFound(true);
+          setLoading(false);
           return;
         }
         setAnnouncement(data as Announcement);
         setLoading(false);
       });
-  }, [id, navigate]);
+    return () => { cancelled = true; };
+  }, [id]);
 
   const handleShare = async () => {
     if (!announcement) return;
@@ -86,13 +94,31 @@ export default function AnnouncementDetailPage() {
     }
   };
 
-  if (loading || !announcement) {
+  if (loading) {
     return (
       <div className="min-h-dvh bg-background p-4 space-y-4">
         <Skeleton className="h-8 w-32" />
         <Skeleton className="h-48 w-full rounded-xl" />
         <Skeleton className="h-6 w-3/4" />
         <Skeleton className="h-20 w-full" />
+      </div>
+    );
+  }
+
+  if (notFound || !announcement) {
+    return (
+      <div className="min-h-dvh bg-background flex flex-col items-center justify-center gap-4 p-6 text-center">
+        <Megaphone className="h-10 w-10 text-muted-foreground/40" />
+        <div>
+          <h1 className="font-display text-lg font-bold">Aviso não encontrado</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Este aviso pode ter sido removido ou ainda não foi publicado.
+          </p>
+        </div>
+        <Button variant="outline" className="rounded-xl" onClick={() => navigate('/dashboard')}>
+          <ArrowLeft className="h-4 w-4 mr-1.5" />
+          Voltar ao painel
+        </Button>
       </div>
     );
   }

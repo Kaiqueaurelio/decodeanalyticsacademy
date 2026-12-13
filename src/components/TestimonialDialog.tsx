@@ -57,7 +57,12 @@ export function TestimonialDialog() {
           Deixar depoimento
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-md max-h-[90vh] overflow-y-auto"
+        // Escape fecha o modal de depoimento (explícito, sem depender só do
+        // padrão do Radix; com um Select aberto, o Escape fecha o Select antes).
+        onEscapeKeyDown={() => setOpen(false)}
+      >
         <DialogHeader>
           <DialogTitle className="font-display">Compartilhe sua experiência</DialogTitle>
         </DialogHeader>

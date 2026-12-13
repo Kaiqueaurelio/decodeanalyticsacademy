@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, Home, BookOpen } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
@@ -24,10 +24,48 @@ interface AdminNavPanelProps {
  * Usada tanto na sidebar (desktop) quanto no menu deslizante (celular),
  * garantindo a mesma organização nos dois formatos.
  */
+/**
+ * Abas internas sem item próprio no menu destacam a seção mãe, em vez de
+ * deixar o menu sem nenhum item ativo (ex.: aba "apostilas" -> "Apostilas").
+ */
+const TAB_ALIASES: Record<string, AdminTabId> = {
+  apostilas: 'cc-apostilas',
+  'enem-apostilas': 'cc-apostilas',
+  edit: 'cc-apostilas',
+  review: 'cc-apostilas',
+  'apostila-history': 'cc-apostilas',
+  'health-dashboard': 'apostila-validation',
+  'cloning-dashboard': 'apostila-validation',
+  'ads-chat': 'ads',
+};
+
 export function AdminNavPanel({ tab, onSelect, counts, footerSlot, autoFocusSearch, collapsed = false }: AdminNavPanelProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Rotas /admin/* fora da página principal também têm seção correspondente.
+  const routeTab: AdminTabId | 'biblioteca' | null =
+    location.pathname === '/admin/biblioteca' ? 'biblioteca'
+    : location.pathname === '/admin/alunos' ? 'users'
+    : location.pathname === '/admin/conteudo' || location.pathname.startsWith('/admin/apostilas/') ? 'cc-apostilas'
+    : null;
+  const activeTab = routeTab ?? TAB_ALIASES[tab] ?? tab;
   const [query, setQuery] = useState('');
   const groups = useMemo(() => filterAdminNav(query), [query]);
+
+  // A busca do menu não persiste entre seções: ao trocar de aba (por aqui ou
+  // por outro caminho), o termo some e a lista volta completa.
+  const previousTab = useRef(tab);
+  useEffect(() => {
+    if (previousTab.current !== tab) {
+      previousTab.current = tab;
+      setQuery('');
+    }
+  }, [tab]);
+
+  const handleSelect = (id: AdminTabId) => {
+    setQuery('');
+    onSelect(id);
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -69,13 +107,13 @@ export function AdminNavPanel({ tab, onSelect, counts, footerSlot, autoFocusSear
                 {group.label}
               </p>
               {group.items.map(item => {
-                const active = tab === item.id;
+                const active = activeTab === item.id;
                 const count = item.countKey ? counts[item.countKey] : undefined;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => onSelect(item.id)}
+                    onClick={() => handleSelect(item.id)}
                     aria-current={active ? 'page' : undefined}
                     title={collapsed ? item.label : `${item.label} — ${item.desc}`}
                     aria-label={collapsed ? item.label : undefined}
@@ -116,10 +154,12 @@ export function AdminNavPanel({ tab, onSelect, counts, footerSlot, autoFocusSear
             <div className="space-y-1">
               <p className={collapsed ? 'sr-only' : 'px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground'}>Acervos</p>
               <button
+                type="button"
                 onClick={() => navigate('/admin/biblioteca')}
                 title={collapsed ? 'Biblioteca de Livros' : undefined}
                 aria-label={collapsed ? 'Biblioteca de Livros' : undefined}
-                className={`w-full flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors bg-primary/5 text-primary hover:bg-primary/10 border border-primary/20 ${collapsed ? 'justify-center px-2' : 'gap-3 px-3'}`}
+                aria-current={activeTab === 'biblioteca' ? 'page' : undefined}
+                className={`w-full flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors border ${activeTab === 'biblioteca' ? 'bg-primary/15 text-primary border-primary/40 ring-1 ring-primary/20 shadow-sm' : 'bg-primary/5 text-primary hover:bg-primary/10 border-primary/20'} ${collapsed ? 'justify-center px-2' : 'gap-3 px-3'}`}
               >
                 <BookOpen className="h-4 w-4 shrink-0 text-primary" />
                 {!collapsed && <>

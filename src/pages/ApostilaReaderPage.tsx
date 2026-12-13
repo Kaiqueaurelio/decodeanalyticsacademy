@@ -453,13 +453,32 @@ export default function ApostilaReaderPage() {
 
   const filteredFlat = useMemo(() => {
     if (selectedDate === "all") return flat;
-    return flat.filter(l => l.date === selectedDate || !l.date); // Mostra o conteúdo da data ou sem data (geral)
+    const filtered = flat.filter(l => l.date === selectedDate || !l.date); // Mostra o conteúdo da data ou sem data (geral)
+    // Filtro de data nunca pode esvaziar o leitor: sem resultado, volta tudo.
+    return filtered.length > 0 ? filtered : flat;
   }, [flat, selectedDate]);
 
-  const currentIndex = filteredFlat.findIndex((l) => l.id === selectedLessonId);
-  const currentLesson = currentIndex >= 0 ? filteredFlat[currentIndex] : null;
-  const prevLesson = currentIndex > 0 ? filteredFlat[currentIndex - 1] : null;
-  const nextLesson = currentIndex >= 0 && currentIndex < filteredFlat.length - 1 ? filteredFlat[currentIndex + 1] : null;
+  // A lição aberta vem da lista completa: filtrar por data (ou abrir pelo
+  // índice uma lição de outra data) não pode sumir com o conteúdo exibido.
+  const currentLesson =
+    flat.find((l) => l.id === selectedLessonId) ?? filteredFlat[0] ?? null;
+  const navigationFlat = filteredFlat.some((l) => l.id === currentLesson?.id)
+    ? filteredFlat
+    : flat;
+  const currentIndex = navigationFlat.findIndex((l) => l.id === currentLesson?.id);
+  const prevLesson = currentIndex > 0 ? navigationFlat[currentIndex - 1] : null;
+  const nextLesson = currentIndex >= 0 && currentIndex < navigationFlat.length - 1 ? navigationFlat[currentIndex + 1] : null;
+
+  const handleDateFilterChange = (date: string) => {
+    setSelectedDate(date);
+    if (date === "all") return;
+    const matches = flat.filter(l => l.date === date || !l.date);
+    // Ao filtrar, abre a primeira lição daquela data em vez de deixar a
+    // tela vazia quando a lição atual é de outra data.
+    if (matches.length > 0 && !matches.some((l) => l.id === selectedLessonId)) {
+      setSelectedLessonId(matches[0].id);
+    }
+  };
 
 
   const totalLessons = flat.length;
@@ -924,17 +943,22 @@ export default function ApostilaReaderPage() {
               
               {availableDates.length > 0 && (
                 <div className="hidden sm:block ml-2 w-32 shrink-0">
-                  <Select value={selectedDate} onValueChange={setSelectedDate}>
-                    <SelectTrigger className="h-7 text-[10px] bg-card/50 border-emerald-500/30 hover:border-emerald-500/50 transition-colors">
+                  <Select value={selectedDate} onValueChange={handleDateFilterChange}>
+                    <SelectTrigger
+                      aria-label="Filtrar aulas por data"
+                      className="h-7 text-[11px] font-medium bg-card text-card-foreground border-emerald-600/50 hover:border-emerald-600 transition-colors"
+                    >
                       <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3 h-3 text-emerald-500" />
+                        <Calendar className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                         <SelectValue placeholder="Filtrar data" />
                       </div>
                     </SelectTrigger>
-                    <SelectContent className="bg-[#0A0A15] border-white/10">
-                      <SelectItem value="all" className="text-xs">Todas as aulas</SelectItem>
+                    {/* Fundo/texto do tema (popover): legível no claro e no escuro,
+                        sem fundo escuro fixo com texto escuro por cima. */}
+                    <SelectContent className="bg-popover text-popover-foreground border-border shadow-lg">
+                      <SelectItem value="all" className="text-xs text-popover-foreground focus:bg-accent focus:text-accent-foreground">Todas as aulas</SelectItem>
                       {availableDates.map(date => (
-                        <SelectItem key={date} value={date} className="text-xs">
+                        <SelectItem key={date} value={date} className="text-xs text-popover-foreground focus:bg-accent focus:text-accent-foreground">
                           {new Date(date + 'T12:00:00Z').toLocaleDateString('pt-BR')}
                         </SelectItem>
                       ))}
@@ -947,6 +971,24 @@ export default function ApostilaReaderPage() {
             </div>
 
           </div>
+          {/* Modo Foco visível na barra de ferramentas (não só flutuante/oculto). */}
+          <button
+            type="button"
+            className={cn(
+              "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2 text-primary hover:bg-primary/20",
+              focusMode && "bg-primary/25",
+            )}
+            onClick={() => {
+              setFocusMode(!focusMode);
+              if (soundEnabled) playSound('click');
+            }}
+            aria-label={focusMode ? "Sair do Modo Foco" : "Modo Foco"}
+            aria-pressed={focusMode}
+            title={focusMode ? "Sair do Modo Foco" : "Entrar no Modo Foco"}
+          >
+            {focusMode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            <span className="hidden text-xs font-semibold lg:inline">Modo Foco</span>
+          </button>
           <button
             className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"
             onClick={() => setSearchOpen((v) => !v)}
@@ -1054,21 +1096,23 @@ export default function ApostilaReaderPage() {
 
         {/* Content */}
         <div className="flex-1 min-h-0 min-w-0 overflow-hidden relative">
+          {/* Flutuante só dentro do Modo Foco (a barra some nesse modo):
+              sair do foco e som, sempre visíveis. Entrar é pela barra acima. */}
+          {focusMode && (
           <div className="fixed bottom-6 left-6 z-50 flex gap-2">
             <button
+              type="button"
               onClick={() => {
-                setFocusMode(!focusMode);
+                setFocusMode(false);
                 if (soundEnabled) playSound('click');
               }}
-              className={cn(
-                "flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary border border-primary/40 backdrop-blur-md transition-all hover:bg-primary/30",
-                focusMode ? "opacity-100 scale-100 shadow-[0_0_20px_rgba(0,240,255,0.3)]" : "opacity-0 scale-90 md:opacity-40 md:scale-100 hover:opacity-100"
-              )}
-              title={focusMode ? "Sair do Modo Foco" : "Entrar no Modo Foco"}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary border border-primary/40 backdrop-blur-md transition-all hover:bg-primary/30 opacity-100 shadow-[0_0_20px_rgba(0,240,255,0.3)]"
+              aria-label="Sair do Modo Foco"
+              title="Sair do Modo Foco"
             >
-              {focusMode ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+              <Minimize2 className="h-5 w-5" />
             </button>
-            
+
             {focusMode && (
               <button
                 onClick={() => setSoundEnabled(!soundEnabled)}
@@ -1079,6 +1123,7 @@ export default function ApostilaReaderPage() {
               </button>
             )}
           </div>
+          )}
 
           <div 
             ref={contentRef} 

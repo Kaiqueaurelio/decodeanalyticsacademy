@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   TerminalSquare,
   FileDown,
+  X,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -94,7 +95,12 @@ const statusClass: Record<string, string> = {
   blocked: 'border-amber-500/30 text-amber-500',
 };
 
-export function ApostilaValidationDashboard() {
+function matchesTerms(text: string, query: string): boolean {
+  const haystack = text.toLowerCase();
+  return query.split(/\s+/).filter(Boolean).every((term) => haystack.includes(term));
+}
+
+export function ApostilaValidationDashboard({ externalQuery = '' }: { externalQuery?: string }) {
   const [summary, setSummary] = useState<DashboardSummary>({
     total_runs: 0,
     last_run_at: null,
@@ -152,23 +158,27 @@ export function ApostilaValidationDashboard() {
     void loadDashboard();
   }, []);
 
-  const query = filter.trim().toLowerCase();
-  const filteredAlerts = useMemo(() => !query ? alerts : alerts.filter((alert) =>
+  // Filtro interno da tela + busca do topo do admin: os dois valem, inclusive
+  // para as pendências (antes o filtro só atingia alertas e logs).
+  const query = [filter, externalQuery].map((value) => value.trim().toLowerCase()).filter(Boolean).join(' ');
+  const filteredAlerts = useMemo(() => !query ? alerts : alerts.filter((alert) => matchesTerms(
     [alert.apostila_title, alert.apostila_id, alert.page_id, alert.code, alert.message, JSON.stringify(alert.metadata)]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(query)
-  ), [alerts, query]);
+      .filter(Boolean).join(' '),
+    query,
+  )), [alerts, query]);
 
-  const filteredOperations = useMemo(() => !query ? operations : operations.filter((operation) =>
+  const filteredOperations = useMemo(() => !query ? operations : operations.filter((operation) => matchesTerms(
     [operation.apostila_title, operation.apostila_id, operation.page_id, operation.operation_type, operation.phase,
       operation.status, operation.error_code, operation.error_message, JSON.stringify(operation.metadata)]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(query)
-  ), [operations, query]);
+      .filter(Boolean).join(' '),
+    query,
+  )), [operations, query]);
+
+  const filteredRuns = useMemo(() => !query ? runs : runs.filter((run) => matchesTerms(
+    [run.apostila_title, run.apostila_id, run.trigger_source, run.status, JSON.stringify(run.evidence)]
+      .filter(Boolean).join(' '),
+    query,
+  )), [runs, query]);
 
   const acknowledgeAlert = async (alert: ValidationAlert) => {
     const { error } = await supabase
@@ -245,7 +255,7 @@ export function ApostilaValidationDashboard() {
 
   return (
     <div className="space-y-6">
-      <ApostilaPendenciasAudit />
+      <ApostilaPendenciasAudit filter={query} />
       <Card className="border-primary/20 bg-card/50 backdrop-blur-sm">
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -295,10 +305,24 @@ export function ApostilaValidationDashboard() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Filtrar apostila, página, código, operação ou erro..."
-              className="pl-9"
+              aria-label="Filtrar pendências, alertas e validações"
+              className="pl-9 pr-9"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
             />
+            {filter && (
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label="Limpar filtro"
+                title="Limpar filtro"
+                className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
+                onClick={() => setFilter('')}
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -363,7 +387,7 @@ export function ApostilaValidationDashboard() {
           <CardContent>
             <ScrollArea className="h-[430px] pr-3">
               <div className="space-y-3">
-                {runs.map((run) => (
+                {filteredRuns.map((run) => (
                   <div key={run.id} className="rounded-lg border border-border/60 bg-muted/20 p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
@@ -380,7 +404,7 @@ export function ApostilaValidationDashboard() {
                     <pre className="mt-2 max-h-24 overflow-auto rounded bg-black/20 p-2 text-[9px] text-muted-foreground">{JSON.stringify(run.evidence || {}, null, 2)}</pre>
                   </div>
                 ))}
-                {runs.length === 0 && <p className="py-14 text-center text-sm text-muted-foreground">{dataUnavailable ? 'Validações não consultáveis até a aplicação da migração.' : 'Nenhuma validação registrada.'}</p>}
+                {filteredRuns.length === 0 && <p className="py-14 text-center text-sm text-muted-foreground">{dataUnavailable ? 'Validações não consultáveis até a aplicação da migração.' : query ? 'Nenhuma validação para os filtros atuais.' : 'Nenhuma validação registrada.'}</p>}
               </div>
             </ScrollArea>
           </CardContent>

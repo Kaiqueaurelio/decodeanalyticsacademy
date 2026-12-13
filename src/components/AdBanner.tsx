@@ -18,7 +18,9 @@ export function AdBanner({ position = 'inline', className = '' }: AdBannerProps)
   const [dismissed, setDismissed] = React.useState(false);
   const [zoomOpen, setZoomOpen] = React.useState(false);
 
-  const currentAd = ads[currentAdIndex];
+  // Índice sempre dentro da lista atual (a lista pode encolher num reload).
+  const safeAdIndex = ads.length > 0 ? currentAdIndex % ads.length : 0;
+  const currentAd = ads[safeAdIndex];
 
   useEffect(() => {
     if (currentAd && !dismissed) {
@@ -43,7 +45,10 @@ export function AdBanner({ position = 'inline', className = '' }: AdBannerProps)
   };
 
   const handleNext = () => {
-    setCurrentAdIndex((prev) => (prev + 1) % ads.length);
+    // Troca o anúncio inteiro de uma vez: imagem, título e descrição vêm
+    // sempre do mesmo `currentAd` (ver key={currentAd.id} abaixo).
+    setZoomOpen(false);
+    setCurrentAdIndex((safeAdIndex + 1) % ads.length);
     setDismissed(false);
   };
 
@@ -55,10 +60,13 @@ export function AdBanner({ position = 'inline', className = '' }: AdBannerProps)
       className={`rounded-2xl border border-primary/45 bg-card/75 p-3 shadow-sm backdrop-blur sm:p-4 ${className}`}
       aria-label="Publicidade"
     >
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+      {/* key por anúncio: ao clicar em Próximo, imagem e texto remontam
+          juntos — sem reaproveitar estado/fallback da imagem anterior. */}
+      <div key={currentAd.id} className="flex flex-col gap-3 md:flex-row md:items-center">
         {currentAd.image_url && (
           <div className="flex w-full shrink-0 flex-col items-center gap-2 md:w-auto">
           <AppImage
+            key={currentAd.id}
             src={currentAd.image_url}
             alt={currentAd.title}
             referrerPolicy="strict-origin-when-cross-origin"

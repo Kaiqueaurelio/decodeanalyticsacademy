@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Sun, Moon } from 'lucide-react';
 import { useUserProfile } from '@/hooks/queries/useUserProfile';
 import { supabase } from '@/integrations/supabase/client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSidebar } from '@/hooks/useSidebar';
 import { useApostilasList } from '@/hooks/queries/useDashboardData';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
@@ -24,6 +24,8 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
 
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  // Id próprio por instância: a topbar monta no dashboard e no shell do aluno.
+  const searchInputId = `dashboard-topbar-search-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const searchRef = useRef<HTMLFormElement>(null);
   const location = useLocation();
   const { isOpen: navOpen, setOpen: setNavOpen } = useSidebar();
@@ -125,16 +127,21 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
           </span>
         </Button>
 
-        <form ref={searchRef} onSubmit={submit} className={`min-w-0 flex-1 basis-0 max-w-2xl relative ${hideSearchOnMobile ? 'hidden md:block' : ''}`}>
-          <Search strokeWidth={2.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[16px] w-[16px] text-muted-foreground pointer-events-none" />
+        <form ref={searchRef} onSubmit={submit} role="search" className={`min-w-0 flex-1 basis-0 max-w-2xl relative ${hideSearchOnMobile ? 'hidden md:block' : ''}`}>
+          <label htmlFor={searchInputId} className="sr-only">
+            Buscar por título de apostila ou disciplina
+          </label>
+          <Search strokeWidth={2.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[16px] w-[16px] text-muted-foreground pointer-events-none" aria-hidden="true" />
           <input
-            type="text"
+            id={searchInputId}
+            name="dashboard-topbar-search"
+            type="search"
+            autoComplete="off"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }}
             onFocus={() => { if (query.trim()) setSearchOpen(true); }}
             onKeyDown={(e) => { if (e.key === 'Escape') setSearchOpen(false); }}
             placeholder="Buscar apostila ou disciplina"
-            aria-label="Buscar por título de apostila ou disciplina"
             aria-expanded={searchOpen && query.trim().length > 0}
             className="w-full h-10 md:h-11 pl-10 pr-3 md:pr-4 rounded-xl md:rounded-2xl bg-card/60 border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:bg-card transition-all"
           />

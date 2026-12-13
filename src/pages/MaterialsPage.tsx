@@ -550,11 +550,18 @@ export default function MaterialsPage() {
   ];
 
   const docTypes = ['powerpoint', 'word', 'excel'];
-  const filtered = filter === 'all' ? materials : materials.filter(m => {
-    if (filter === 'docs') return docTypes.includes(m.type);
-    if (filter === 'other') return !['pdf', 'image', 'video', 'audio', ...docTypes].includes(m.type);
-    return m.type === filter;
-  });
+  // Word entra em Documentos e Outro (other/exam/link/gif/desconhecidos) em
+  // Outros: todo material cai em exatamente um filtro além de Todos.
+  const matchesFilter = (m: Material, value: string) => {
+    const type = String(m.type ?? 'other').toLowerCase();
+    if (value === 'all') return true;
+    if (value === 'docs') return docTypes.includes(type);
+    if (value === 'other') return !['pdf', 'image', 'gif', 'video', 'audio', ...docTypes].includes(type);
+    if (value === 'image') return type === 'image' || type === 'gif';
+    return type === value;
+  };
+  const filtered = materials.filter(m => matchesFilter(m, filter));
+  const countFor = (value: string) => materials.filter(m => matchesFilter(m, value)).length;
 
   const renderMaterial = (m: Material) => {
     if (!m.file_url) {
@@ -617,7 +624,10 @@ export default function MaterialsPage() {
             </div>
           </Card>
         );
-      default:
+      default: {
+        const typeLabels: Record<string, string> = {
+          other: 'Outro', exam: 'Prova', word: 'Word', link: 'Link', gif: 'GIF',
+        };
         return (
           <Card key={m.id} className="p-4 bg-card border border-border/50">
             <div className="flex items-center gap-3">
@@ -627,11 +637,17 @@ export default function MaterialsPage() {
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm">{m.title}</p>
                 {m.description && <p className="text-xs text-muted-foreground mt-0.5">{m.description}</p>}
-                <Badge className="text-[10px] mt-1">{m.type.toUpperCase()}</Badge>
+                <Badge className="text-[10px] mt-1">{typeLabels[String(m.type).toLowerCase()] ?? 'Outro'}</Badge>
               </div>
+              <Button size="sm" variant="outline" asChild>
+                <a href={m.file_url} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Abrir
+                </a>
+              </Button>
             </div>
           </Card>
         );
+      }
     }
   };
 
@@ -660,11 +676,9 @@ export default function MaterialsPage() {
               }`}
             >
               <t.icon className="h-3 w-3" /> {t.label}
-              {filter === t.value && (
-                <span className="ml-1 bg-primary-foreground/20 px-1.5 rounded-full text-[10px]">
-                  {t.value === 'all' ? materials.length : filtered.length}
-                </span>
-              )}
+              <span className={`ml-1 px-1.5 rounded-full text-[10px] ${filter === t.value ? 'bg-primary-foreground/20' : 'bg-muted'}`}>
+                {countFor(t.value)}
+              </span>
             </button>
           ))}
         </div>

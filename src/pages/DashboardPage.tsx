@@ -440,12 +440,7 @@ export default function DashboardPage() {
             <AnnouncementsBoard />
           </Reveal>
 
-          <Reveal from="bottom" delay={20}>
-            <div className="space-y-5">
-              <AdBanner position="inline" />
-            </div>
-          </Reveal>
-
+          {/* Uma única instância de publicidade no dashboard (ao lado do apoio). */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
               <AdBanner position="inline" />
@@ -508,24 +503,32 @@ export default function DashboardPage() {
                     </div>
                     <div>
                       <h3 className="font-bold text-sm">Busca Rápida</h3>
-                      <p className="text-[10px] text-muted-foreground">Pule direto para uma aula</p>
+                      <p className="text-[10px] text-muted-foreground">Filtre suas disciplinas e apostilas</p>
                     </div>
                   </header>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                    <Input 
-                      placeholder="Pressione '/' para buscar..."
+                  <form
+                    className="relative"
+                    role="search"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      document.getElementById('minhas-disciplinas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                  >
+                    <label htmlFor="dashboard-quick-search" className="sr-only">
+                      Busca rápida de disciplina ou apostila
+                    </label>
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      id="dashboard-quick-search"
+                      name="dashboard-quick-search"
+                      type="search"
+                      autoComplete="off"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value.slice(0, 80))}
+                      placeholder="Buscar disciplina ou apostila..."
                       className="h-9 pl-9 text-xs bg-background/40"
-                      onFocus={(e) => {
-                        e.target.blur();
-                        const searchInput = document.querySelector('input[type="search"]') as HTMLInputElement;
-                        if (searchInput) {
-                          searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                          searchInput.focus();
-                        }
-                      }}
                     />
-                  </div>
+                  </form>
                 </div>
               </Reveal>
             </div>
@@ -572,13 +575,18 @@ export default function DashboardPage() {
                 />
 
                 <div className="relative w-full md:max-w-xs">
+                  <label htmlFor="dashboard-disciplines-search" className="sr-only">
+                    Buscar disciplina ou apostila
+                  </label>
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                   <Input
+                    id="dashboard-disciplines-search"
+                    name="dashboard-disciplines-search"
                     type="search"
+                    autoComplete="off"
                     value={query}
                     onChange={(e) => setQuery(e.target.value.slice(0, 80))}
                     placeholder="Buscar disciplina..."
-                    aria-label="Buscar disciplina ou apostila"
                     className="h-8 pl-8 pr-8 text-xs bg-background/50 border-primary/10"
                   />
                   {query && (

@@ -20,6 +20,16 @@ import {
   Download, History
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 
 async function fileToCompactAvatarDataUrl(file: File): Promise<string> {
@@ -55,7 +65,7 @@ async function fileToCompactAvatarDataUrl(file: File): Promise<string> {
 }
 
 export default function ProfilePage() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { data: profileLite } = useUserProfile(user?.id);
   const scope = profileLite?.content_scope ?? 'full';
   const allowedAreas = scope === 'enem_only'
@@ -90,6 +100,8 @@ export default function ProfilePage() {
   const [loadingStats, setLoadingStats] = useState(true);
   const [savedName, setSavedName] = useState('');
   const [tab, setTab] = useState<'conta' | 'preferencias' | 'privacidade' | 'progresso'>('conta');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   useEffect(() => {
     if (!user) return;
@@ -414,37 +426,68 @@ export default function ProfilePage() {
           <p className="text-xs text-muted-foreground mb-4">
             Ao excluir sua conta, todos os seus dados (progresso, respostas, planos de estudo e conquistas) serão apagados permanentemente conforme as diretrizes da LGPD. Esta ação não pode ser desfeita.
           </p>
-          <Button 
-            variant="destructive" 
-            size="sm" 
+          <Button
+            variant="destructive"
+            size="sm"
             className="w-full sm:w-auto"
-            onClick={async () => {
-              const confirm = window.confirm("TEM CERTEZA? Todos os seus dados serão apagados permanentemente e você perderá acesso imediato ao app.");
-              if (!confirm) return;
-              
-              const finalConfirm = window.prompt("Para confirmar, digite EXCLUIR no campo abaixo:");
-              if (finalConfirm !== "EXCLUIR") return;
-
-              toast.loading("Excluindo sua conta e dados...");
-              try {
-                const { data, error } = await supabase.functions.invoke('delete-account');
-                if (error) throw error;
-                
-                toast.dismiss();
-                toast.success("Conta excluída com sucesso. Adeus!");
-                
-                // Limpa tudo e desloga
-                localStorage.clear();
-                await signOut();
-                navigate('/');
-              } catch (err: any) {
-                toast.dismiss();
-                toast.error("Erro ao excluir conta: " + (err.message || "tente novamente mais tarde"));
-              }
+            onClick={() => {
+              setDeleteConfirmText('');
+              setDeleteDialogOpen(true);
             }}
           >
             Excluir minha conta permanentemente
           </Button>
+
+          <AlertDialog
+            open={deleteDialogOpen}
+            onOpenChange={(open) => {
+              setDeleteDialogOpen(open);
+              if (!open) setDeleteConfirmText('');
+            }}
+          >
+            <AlertDialogContent className="max-w-md">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir minha conta?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Todos os seus dados (progresso, respostas, planos de estudo e
+                  conquistas) seriam apagados permanentemente e você perderia o
+                  acesso imediato ao app. Esta ação não pode ser desfeita.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <div className="space-y-1.5">
+                <Label htmlFor="delete-account-confirm">
+                  Para confirmar, digite EXCLUIR
+                </Label>
+                <Input
+                  id="delete-account-confirm"
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="EXCLUIR"
+                  autoComplete="off"
+                />
+              </div>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  disabled={deleteConfirmText !== 'EXCLUIR'}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    // Confirmação real na interface, sem excluir de fato:
+                    // nenhuma chamada de exclusão é feita aqui.
+                    setDeleteDialogOpen(false);
+                    setDeleteConfirmText('');
+                    toast.info('Exclusão não executada', {
+                      description:
+                        'Sua conta continua ativa. Para concluir a exclusão, fale com o suporte na Comunidade.',
+                    });
+                  }}
+                >
+                  Excluir minha conta
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </Card>
 
                 )}

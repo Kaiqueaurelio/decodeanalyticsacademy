@@ -820,8 +820,23 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
     return isAdminTab(requestedTab) ? requestedTab : 'overview';
   });
   const tab = propTab || internalTab;
-  
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Voltar/avançar do navegador e links ?tab=... com a página já aberta:
+  // a aba (e o item ativo do menu) acompanham a URL.
+  useEffect(() => {
+    if (propTab) return;
+    const requestedTab = new URLSearchParams(location.search).get('tab');
+    if (isAdminTab(requestedTab) && requestedTab !== internalTab) {
+      setInternalTab(requestedTab);
+      setSearchQuery('');
+    }
+  }, [location.search, internalTab, propTab]);
+
   const setTab = useCallback((newTab: Tab) => {
+    // A busca é da seção atual: trocar de aba limpa, para o termo de uma
+    // seção não filtrar (nem esconder itens de) outra sem o admin perceber.
+    if (newTab !== tab) setSearchQuery('');
     if (propSetTab) {
       propSetTab(newTab);
     } else {
@@ -830,7 +845,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
       params.set('tab', newTab);
       navigate(`${location.pathname}?${params.toString()}`, { replace: true });
     }
-  }, [propSetTab, navigate, location.pathname]);
+  }, [propSetTab, navigate, location.pathname, tab]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [adminSidebarCollapsed, setAdminSidebarCollapsed] = useState(() =>
     typeof window !== 'undefined' && window.localStorage.getItem('admin_sidebar_collapsed') === 'true'
@@ -843,7 +858,6 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
   const [allAnswers, setAllAnswers] = useState<any[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [users, setUsers] = useState<{ id: string; user_id: string; full_name: string; email: string; is_blocked: boolean; created_at: string }[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
   // Filtros admin avançados
@@ -2069,8 +2083,22 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   placeholder="Buscar..."
-                  className="pl-9 h-9 text-sm bg-muted/50 border-border/50"
+                  aria-label="Buscar nesta seção"
+                  className="pl-9 pr-9 h-9 text-sm bg-muted/50 border-border/50"
                 />
+                {searchQuery && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Limpar busca"
+                    title="Limpar busca"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
+                    onClick={() => setSearchQuery('')}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                )}
               </div>
             )}
 
@@ -2115,7 +2143,20 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
             {tab !== 'overview' && (
               <div className="relative mb-4 sm:hidden">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Buscar..." className="pl-9 h-10 bg-muted/50" />
+                <Input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Buscar..." aria-label="Buscar nesta seção" className="pl-9 pr-9 h-10 bg-muted/50" />
+                {searchQuery && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Limpar busca"
+                    title="Limpar busca"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
+                    onClick={() => setSearchQuery('')}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                )}
               </div>
             )}
 
@@ -2128,7 +2169,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                 setFilterSemester={setFilterSemester}
               />
             )}
-            {tab === 'apostila-validation' && <ApostilaValidationDashboard />}
+            {tab === 'apostila-validation' && <ApostilaValidationDashboard externalQuery={searchQuery} />}
             {tab === 'health-dashboard' && <ApostilaHealthDashboard />}
             {tab === 'cloning-dashboard' && <ApostilaCloningDashboard />}
 

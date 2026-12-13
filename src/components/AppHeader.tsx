@@ -51,8 +51,10 @@ export function AppHeader() {
           </div>
         </Link>
 
-        <nav className="hidden sm:flex items-center gap-1">
-          <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-8 w-8" aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'} title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}>
+        {/* Nav completa só em xl: em telas menores ela espremia/sobrepunha o
+            logo (ex.: Termos/Transparência). Abaixo de xl vale o menu abaixo. */}
+        <nav className="hidden xl:flex shrink-0 items-center gap-1">
+          <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-8 w-8 shrink-0" aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'} title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}>
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
           {user && <NotificationBell />}
@@ -100,7 +102,7 @@ export function AppHeader() {
           )}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1 sm:hidden">
+        <div className="flex shrink-0 items-center gap-1 xl:hidden">
           <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-11 w-11 shrink-0 rounded-md" aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'} title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}>
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>

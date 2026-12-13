@@ -72,7 +72,9 @@ function saveCache(data: NewsResponse) {
 export default function NewsPage() {
   const cached = useMemo(() => loadCache(), []);
   const [items, setItems] = useState<NewsItem[]>(cached?.items ?? []);
-  const [, setErrors] = useState<string[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [fetchedAt, setFetchedAt] = useState<string | null>(cached?.fetchedAt ?? null);
   const [loading, setLoading] = useState(!cached);
   const [refreshing, setRefreshing] = useState(false);
@@ -88,15 +90,18 @@ export default function NewsPage() {
     try {
       const { data, error } = await supabase.functions.invoke<NewsResponse>('tech-news');
       if (error) throw error;
-      if (data && Array.isArray(data.items)) {
-        setItems(data.items);
-        setErrors(data.errors || []);
-        setFetchedAt(data.fetchedAt);
-        saveCache(data);
-      }
+      if (!data || !Array.isArray(data.items)) throw new Error('invalid-response');
+      setItems(data.items);
+      setErrors(data.errors || []);
+      setFetchedAt(data.fetchedAt);
+      // Resposta vazia com erros dos feeds não é "sem notícias": é falha.
+      setLoadFailed(data.items.length === 0 && (data.errors?.length ?? 0) > 0);
+      saveCache(data);
     } catch {
+      setLoadFailed(true);
       setErrors((e) => (e.length ? e : ['network']));
     } finally {
+      setHasLoaded(true);
       setLoading(false);
       setRefreshing(false);
     }
@@ -226,7 +231,22 @@ export default function NewsPage() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-5">
-        {/* Erros de feeds são silenciados — banner removido */}
+        {/* Falha ao atualizar com cache na tela: avisa sem esconder o conteúdo. */}
+        {loadFailed && items.length > 0 && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+            <WifiOff className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+            <p className="min-w-0 flex-1">Não foi possível atualizar agora. Você está vendo as últimas notícias carregadas.</p>
+            <button
+              type="button"
+              onClick={() => void fetchNews()}
+              disabled={refreshing}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium hover:border-primary/50 disabled:opacity-50"
+            >
+              <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} aria-hidden="true" />
+              Tentar novamente
+            </button>
+          </div>
+        )}
 
 
         {loading && items.length === 0 ? (
@@ -245,12 +265,58 @@ export default function NewsPage() {
         ) : filtered.length === 0 ? (
           <div className="text-center py-16 text-muted-foreground text-sm">
             {items.length === 0 ? (
-              <div className="flex flex-col items-center gap-2">
-                <WifiOff className="h-8 w-8" />
-                <p>Sem conexão e sem cache. Tente novamente.</p>
+              <div className="flex flex-col items-center gap-3">
+                {loadFailed ? (
+                  <>
+                    <WifiOff className="h-8 w-8" aria-hidden="true" />
+                    <p className="max-w-sm">
+                      Não foi possível carregar as notícias agora
+                      {errors.length > 0 ? ' (as fontes não responderam)' : ''}.
+                      Isso não quer dizer que não haja notícias — tente de novo em instantes.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <Newspaper className="h-8 w-8" aria-hidden="true" />
+                    <p className="max-w-sm">
+                      {hasLoaded
+                        ? 'Nenhuma notícia disponível no momento. Novas notícias entram automaticamente; você também pode tentar atualizar agora.'
+                        : 'Carregando notícias…'}
+                    </p>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void fetchNews()}
+                  disabled={refreshing}
+                  className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                >
+                  <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} aria-hidden="true" />
+                  {refreshing ? 'Tentando…' : 'Tentar novamente'}
+                </button>
               </div>
             ) : (
-              <p>Nenhuma notícia nesta categoria no momento.</p>
+              <div className="flex flex-col items-center gap-3">
+                <p>Nenhuma notícia nesta categoria no momento.</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setFilter('Todos'); setVisibleCount(18); }}
+                    className="rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-primary/50"
+                  >
+                    Ver todas as categorias
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void fetchNews()}
+                    disabled={refreshing}
+                    className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-primary/50 disabled:opacity-50"
+                  >
+                    <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} aria-hidden="true" />
+                    {refreshing ? 'Tentando…' : 'Tentar novamente'}
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         ) : (

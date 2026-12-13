@@ -85,17 +85,6 @@ export function SemesterFilter({ selectedSemester, onSelect, className }: Semest
           })}
         </DropdownMenuContent>
       </DropdownMenu>
-
-      {!selectedSemester && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 gap-1.5 rounded-full px-3 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-        >
-          <span className="text-lg font-light leading-none">+</span>
-          Filter
-        </Button>
-      )}
     </div>
   );
 }

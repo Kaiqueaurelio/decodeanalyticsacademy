@@ -69,7 +69,7 @@ const menuGroups = [
       { to: '/noticias', icon: Newspaper, label: 'News Tech' },
       { to: '/eventos', icon: CalendarRange, label: 'Eventos' },
       { to: '/comunidade', icon: Users, label: 'Comunidade' },
-      { to: '/apoie', icon: HeartHandshake, label: 'Apoie o projeto' },
+      { to: '/apoio', icon: HeartHandshake, label: 'Apoie o projeto' },
     ],
   },
 ];
@@ -126,21 +126,40 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
 
   const isActive = (to: string) => {
     const [path, hash] = to.split('#');
-    const current = location.pathname;
-    // Sub-rotas destacam o item pai (ex.: /exercises/:id -> Exercícios,
-    // /reader/:id -> Apostilas, /video/:id -> Aulas em vídeo).
+    const current = location.pathname.replace(/\/+$/, '') || '/';
+    // Sub-rotas e aliases destacam o item pai (ex.: /exercises/:id ->
+    // Exercícios, /reader/:id -> Apostilas, /video/:id -> Aulas em vídeo,
+    // /materiais -> Biblioteca, /apoie -> Apoie o projeto).
     const parentOf: Record<string, string> = {
       '/exercises': '/exercicios',
+      '/review': '/exercicios',
+      '/revisao-prova': '/exercicios',
       '/reader': '/dashboard#apostilas',
+      '/apostila': '/dashboard#apostilas',
+      '/apostilas': '/dashboard#apostilas',
+      '/aula-do-dia': '/dashboard#apostilas',
       '/materia': '/dashboard#minhas-disciplinas',
+      '/caderno': '/dashboard#minhas-disciplinas',
       '/video': '/aulas-em-video',
-      '/simulado': '/simulado',
+      '/materiais': '/biblioteca',
+      '/materials': '/biblioteca',
+      '/community': '/comunidade',
+      '/jobs': '/vagas',
+      '/apoie': '/apoio',
     };
-    const prefix = Object.keys(parentOf).find((key) => current === key || current.startsWith(`${key}/`));
-    if (prefix && current !== parentOf[prefix]) return to === parentOf[prefix];
-    if (hash) return current === path && location.hash === `#${hash}`;
-    // Sem hash (ex.: Início): não destacar junto com Disciplinas/Atividades/Apostilas.
-    return current === path && !location.hash;
+    const prefix = Object.keys(parentOf)
+      .sort((a, b) => b.length - a.length)
+      .find((key) => current === key || current.startsWith(`${key}/`));
+    if (prefix) return to === parentOf[prefix];
+    if (current === '/dashboard') {
+      const knownHashes = ['#minhas-disciplinas', '#atividades', '#apostilas'];
+      if (hash) return location.hash === `#${hash}`;
+      // Início: sem hash ou com hash desconhecido; nunca junto das seções.
+      return path === '/dashboard' && !knownHashes.includes(location.hash);
+    }
+    if (hash) return false;
+    // Item comum: a própria rota ou qualquer sub-rota dela.
+    return current === path || current.startsWith(`${path}/`);
   };
 
   const handleNav = (to: string) => {
@@ -276,12 +295,12 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
         {(isAdmin || isReviewer) && (
           <section className="mt-6 border-t border-border dark:border-white/[0.08] pt-4">
             {isAdmin ? (
-              <SidebarIconButton label="Entrar na Administração" collapsed={collapsed} onClick={() => handleNav('/admin')}>
+              <SidebarIconButton label="Entrar na Administração" collapsed={collapsed} active={location.pathname === '/admin' || location.pathname.startsWith('/admin/')} onClick={() => handleNav('/admin')}>
                 <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-violet-600 dark:text-violet-300" />
                 <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-800 dark:text-violet-100'}>Entrar na Administração</span>
               </SidebarIconButton>
             ) : (
-              <SidebarIconButton label="Revisão de apostilas" collapsed={collapsed} active={location.pathname === '/revisao'} onClick={() => handleNav('/revisao')}>
+              <SidebarIconButton label="Revisão de apostilas" collapsed={collapsed} active={location.pathname === '/revisao' || location.pathname.startsWith('/revisao/')} onClick={() => handleNav('/revisao')}>
                 <CheckSquare className="h-[18px] w-[18px] shrink-0 text-violet-600 dark:text-violet-300" />
                 <span className={collapsed ? 'sr-only' : 'truncate text-sm font-medium text-violet-800 dark:text-violet-100'}>Revisão de apostilas</span>
               </SidebarIconButton>
