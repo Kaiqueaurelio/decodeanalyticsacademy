@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 /** Auditoria de pendências de TODAS as apostilas: glossário, exercícios e materiais. */
 export function ApostilaPendenciasAudit() {
@@ -52,7 +53,11 @@ export function ApostilaPendenciasAudit() {
                 <Badge variant={r.published ? 'default' : 'secondary'}>{r.published ? 'Publicada' : 'Rascunho'}</Badge>
                 {r.missing.length === 0
                   ? <Badge variant="outline">Completa</Badge>
-                  : r.missing.map((m) => <Badge key={m} variant="destructive">{m}</Badge>)}
+                  : r.missing.map((m) => (
+                    <Link key={m} to={m.startsWith('Exercícios') ? '/admin?tab=exercises' : `/admin/apostilas/${r.id}`} title="Resolver agora">
+                      <Badge variant="destructive" className="cursor-pointer hover:opacity-80">{m}</Badge>
+                    </Link>
+                  ))}
               </div>
             ))}
           </div>
