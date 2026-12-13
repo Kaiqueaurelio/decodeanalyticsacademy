@@ -382,7 +382,7 @@ function AdminSidebar({ tab, setTab, stats, sidebarOpen, setSidebarOpen, collaps
               </button>
               <div className={isCollapsed ? 'lg:hidden' : ''}>
                 <h1 className="text-sm font-bold text-foreground">Painel Admin</h1>
-                <p className="text-[10px] text-muted-foreground truncate max-w-[120px]">Decode Analytics Academy</p>
+                <p className="text-[10px] text-muted-foreground">Decode Analytics Academy</p>
               </div>
             </div>
             <Button size="icon" variant="ghost" className="lg:hidden h-8 w-8" onClick={() => setSidebarOpen(false)}>
@@ -2096,21 +2096,10 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                     users: users.length,
                   }}
                   autoFocusSearch={sidebarOpen}
-                  footerSlot={
-                    <div className="space-y-1">
-                      <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Acervos</p>
-                      <button
-                        onClick={() => { setSidebarOpen(false); navigate('/admin/biblioteca'); }}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-primary/5 text-primary border border-primary/20"
-                      >
-                        <BookOpen className="h-4 w-4 shrink-0" />
-                        <span className="flex-1 text-left">Biblioteca de Livros</span>
-                      </button>
-                    </div>
-                  }
                 />
               </div>
               <div className="space-y-2 border-t border-border p-3">
+                <ThemeToggleButton />
                 <Button variant="outline" size="sm" className="w-full text-xs gap-2" onClick={() => { setSidebarOpen(false); navigate('/revisao'); }}>
                   <CheckSquare className="h-3.5 w-3.5" /> Revisão de apostilas
                 </Button>
