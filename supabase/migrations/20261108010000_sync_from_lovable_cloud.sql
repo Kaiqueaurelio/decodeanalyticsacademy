@@ -8,19 +8,20 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.apostila_lesson_notes TO authenti
 GRANT ALL ON public.apostila_lesson_notes TO service_role;
 ALTER TABLE public.student_notes DROP CONSTRAINT IF EXISTS student_notes_chapter_id_fkey;
 DROP POLICY IF EXISTS "Users can manage their own notes" ON public.student_notes;
+DROP POLICY IF EXISTS "Users can manage their own notes" ON public.student_notes;
 CREATE POLICY "Users can manage their own notes" ON public.student_notes FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 -- ===== drizzle/migrations/0001_migration.sql =====
 -- Hardening: funções perigosas só pelo servidor
-REVOKE EXECUTE ON FUNCTION public.maximize_user_gamification(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.complete_semesters_upto_five(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.complete_semesters_six_to_eight(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.complete_fifth_semester_apostilas(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.force_complete_semesters_upto_five(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.get_email_for_ra(text) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.log_study_activity(uuid,integer,integer,integer,integer) FROM PUBLIC, anon;
-REVOKE EXECUTE ON FUNCTION public.log_study_activity(uuid,integer,integer,integer,integer,integer) FROM PUBLIC, anon;
-REVOKE EXECUTE ON FUNCTION public.delete_user_completely(uuid) FROM PUBLIC, anon;
-REVOKE EXECUTE ON FUNCTION public.get_apostila_difficulty_heatmap() FROM PUBLIC, anon;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.maximize_user_gamification(uuid) FROM PUBLIC, anon, authenticated; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.complete_semesters_upto_five(uuid) FROM PUBLIC, anon, authenticated; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.complete_semesters_six_to_eight(uuid) FROM PUBLIC, anon, authenticated; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.complete_fifth_semester_apostilas(uuid) FROM PUBLIC, anon, authenticated; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.force_complete_semesters_upto_five(uuid) FROM PUBLIC, anon, authenticated; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.get_email_for_ra(text) FROM PUBLIC, anon, authenticated; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.log_study_activity(uuid,integer,integer,integer,integer) FROM PUBLIC, anon; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.log_study_activity(uuid,integer,integer,integer,integer,integer) FROM PUBLIC, anon; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.delete_user_completely(uuid) FROM PUBLIC, anon; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.get_apostila_difficulty_heatmap() FROM PUBLIC, anon; EXCEPTION WHEN undefined_function THEN NULL; END $$;
 
 -- Busca semântica (estava com SQL quebrado)
 CREATE OR REPLACE FUNCTION public.match_semantic_content(query_embedding vector, match_threshold double precision, match_count integer)
@@ -99,8 +100,8 @@ BEGIN
     WHERE id = r.id;
   END IF;
 END $$;
-REVOKE EXECUTE ON FUNCTION public.auth_rate_limit_check(text,text) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.auth_rate_limit_record(text,text,boolean) FROM PUBLIC, anon, authenticated;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.auth_rate_limit_check(text,text) FROM PUBLIC, anon, authenticated; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.auth_rate_limit_record(text,text,boolean) FROM PUBLIC, anon, authenticated; EXCEPTION WHEN undefined_function THEN NULL; END $$;
 
 -- Simulado semanal
 CREATE OR REPLACE FUNCTION public.get_simulado_answer_reveals(_simulado_id uuid)
@@ -234,7 +235,7 @@ REVOKE SELECT ON public.weekly_simulado_answers FROM authenticated, anon;
 GRANT SELECT (id, simulado_id, user_id, question_index, exercise_id, apostila_id, subject, question, options, selected_answer, is_correct, answered_at, created_at) ON public.weekly_simulado_answers TO authenticated;
 GRANT ALL ON public.weekly_simulado_answers TO service_role;
 -- ===== drizzle/migrations/0003_migration.sql =====
-CREATE TABLE public.apostila_reviewers (
+CREATE TABLE IF NOT EXISTS public.apostila_reviewers (
   user_id uuid PRIMARY KEY REFERENCES public.profiles(user_id) ON DELETE CASCADE,
   added_by uuid,
   created_at timestamptz NOT NULL DEFAULT now()
@@ -242,10 +243,11 @@ CREATE TABLE public.apostila_reviewers (
 GRANT SELECT ON public.apostila_reviewers TO authenticated;
 GRANT ALL ON public.apostila_reviewers TO service_role;
 ALTER TABLE public.apostila_reviewers ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Reviewer sees self, admin sees all" ON public.apostila_reviewers;
 CREATE POLICY "Reviewer sees self, admin sees all" ON public.apostila_reviewers FOR SELECT TO authenticated
   USING (user_id = auth.uid() OR public.has_role(auth.uid(),'admin'));
 
-CREATE TABLE public.apostila_reviews (
+CREATE TABLE IF NOT EXISTS public.apostila_reviews (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   apostila_id uuid NOT NULL REFERENCES public.apostilas(id) ON DELETE CASCADE,
   reviewer_id uuid NOT NULL,
@@ -262,6 +264,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
   SELECT public.has_role(_user_id,'admin') OR EXISTS (SELECT 1 FROM public.apostila_reviewers WHERE user_id=_user_id)
 $$;
 
+DROP POLICY IF EXISTS "Reviewers read reviews" ON public.apostila_reviews;
 CREATE POLICY "Reviewers read reviews" ON public.apostila_reviews FOR SELECT TO authenticated
   USING (public.is_reviewer(auth.uid()));
 
@@ -336,10 +339,10 @@ BEGIN
   RETURN QUERY SELECT r.user_id, p.full_name, p.email, p.ra, r.created_at FROM public.apostila_reviewers r JOIN public.profiles p ON p.user_id=r.user_id ORDER BY r.created_at DESC;
 END $$;
 
-REVOKE EXECUTE ON FUNCTION public.is_reviewer(uuid), public.get_review_queue(), public.get_review_apostila(uuid), public.submit_apostila_review(uuid,text,text,text,uuid), public.admin_release_apostila(uuid), public.admin_set_reviewer(text,boolean), public.admin_list_reviewers() FROM PUBLIC, anon;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.is_reviewer(uuid), public.get_review_queue(), public.get_review_apostila(uuid), public.submit_apostila_review(uuid,text,text,text,uuid), public.admin_release_apostila(uuid), public.admin_set_reviewer(text,boolean), public.admin_list_reviewers() FROM PUBLIC, anon; EXCEPTION WHEN undefined_function THEN NULL; END $$;
 GRANT EXECUTE ON FUNCTION public.is_reviewer(uuid), public.get_review_queue(), public.get_review_apostila(uuid), public.submit_apostila_review(uuid,text,text,text,uuid), public.admin_release_apostila(uuid), public.admin_set_reviewer(text,boolean), public.admin_list_reviewers() TO authenticated;
 -- ===== drizzle/migrations/0004_student_access.sql =====
-CREATE TABLE public.student_access (
+CREATE TABLE IF NOT EXISTS public.student_access (
   user_id uuid PRIMARY KEY REFERENCES public.profiles(user_id) ON DELETE CASCADE,
   semesters smallint[] NOT NULL DEFAULT '{}',
   subjects text[] NOT NULL DEFAULT '{}',
@@ -349,6 +352,7 @@ CREATE TABLE public.student_access (
 GRANT SELECT ON public.student_access TO authenticated;
 GRANT ALL ON public.student_access TO service_role;
 ALTER TABLE public.student_access ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Own access or admin" ON public.student_access;
 CREATE POLICY "Own access or admin" ON public.student_access FOR SELECT TO authenticated
   USING (user_id = auth.uid() OR public.has_role(auth.uid(),'admin'));
 
@@ -381,5 +385,5 @@ BEGIN
   ON CONFLICT (user_id) DO UPDATE SET semesters=EXCLUDED.semesters, subjects=EXCLUDED.subjects, updated_by=EXCLUDED.updated_by, updated_at=now();
 END $$;
 
-REVOKE EXECUTE ON FUNCTION public.admin_list_students(), public.admin_update_student_access(uuid,smallint[],text[],text) FROM PUBLIC, anon;
+DO $$ BEGIN REVOKE EXECUTE ON FUNCTION public.admin_list_students(), public.admin_update_student_access(uuid,smallint[],text[],text) FROM PUBLIC, anon; EXCEPTION WHEN undefined_function THEN NULL; END $$;
 GRANT EXECUTE ON FUNCTION public.admin_list_students(), public.admin_update_student_access(uuid,smallint[],text[],text) TO authenticated;
