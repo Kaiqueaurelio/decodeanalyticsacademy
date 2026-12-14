@@ -59,4 +59,4 @@ Use o arquivo .env.example como referência para variáveis locais. Nunca inclua
 
 ## Integração MCP
 
-O servidor MCP usa `@lovable.dev/mcp-js`, inclusive em uma função Supabase gerada. Essa biblioteca é uma dependência ativa do recurso MCP; removê-la exige migrar a implementação e regenerar/validar a função antes de excluir os pacotes.
+O servidor MCP roda em uma função Supabase própria.
