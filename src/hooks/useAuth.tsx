@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 import type { Session, User } from '@supabase/supabase-js';
 import { safeRefreshSession, setCurrentSession } from '@/lib/auth-session';
 import { toast } from 'sonner';
@@ -78,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       const { error } = await (supabase.rpc as unknown as (
         fn: string, args?: Record<string, unknown>,
-      ) => Promise<{ data: unknown; error: unknown }>)('register_referral', { p_code: pending });
+      ) => Promise<{ data: unknown; error: unknown }>)('register_referral', { p_code: pending, p_device_hash: await getDeviceFingerprint() });
       if (!error) {
         try { window.localStorage.removeItem('decode-ref-code'); } catch { /* ok */ }
       } else {
