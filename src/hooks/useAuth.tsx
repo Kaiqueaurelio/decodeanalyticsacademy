@@ -66,6 +66,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const mountedRef = useRef(true);
   const bootstrappedRef = useRef(false);
   const lastRoleUserIdRef = useRef<string | null>(null);
+  const referralTriedFor = useRef<string | null>(null);
+
+  // Indicação: registra quem convidou assim que há sessão, em qualquer tela.
+  useEffect(() => {
+    if (!user || referralTriedFor.current === user.id) return;
+    let pending: string | null = null;
+    try { pending = window.localStorage.getItem('decode-ref-code'); } catch { /* sem storage */ }
+    if (!pending) return;
+    referralTriedFor.current = user.id;
+    (async () => {
+      const { error } = await (supabase.rpc as unknown as (
+        fn: string, args?: Record<string, unknown>,
+      ) => Promise<{ data: unknown; error: unknown }>)('register_referral', { p_code: pending });
+      if (!error) {
+        try { window.localStorage.removeItem('decode-ref-code'); } catch { /* ok */ }
+      } else {
+        referralTriedFor.current = null;
+      }
+    })();
+  }, [user]);
 
   const loading = status === 'loading' || status === 'hydrating';
 

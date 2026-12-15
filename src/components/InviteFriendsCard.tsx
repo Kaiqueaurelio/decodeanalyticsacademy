@@ -22,8 +22,8 @@ export function InviteFriendsCard() {
       try {
         const pending = window.localStorage.getItem("decode-ref-code");
         if (pending) {
-          await (supabase.rpc as unknown as (fn: string, args?: Record<string, unknown>) => Promise<{ data: any; error: unknown }>)("register_referral", { p_code: pending });
-          window.localStorage.removeItem("decode-ref-code");
+          const { error } = await (supabase.rpc as unknown as (fn: string, args?: Record<string, unknown>) => Promise<{ data: any; error: unknown }>)("register_referral", { p_code: pending });
+          if (!error) window.localStorage.removeItem("decode-ref-code");
         }
       } catch {
         // sem registro pendente, segue
