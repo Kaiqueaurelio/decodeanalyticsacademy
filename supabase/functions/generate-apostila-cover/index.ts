@@ -31,17 +31,6 @@ function shortText(value: string | null | undefined, max = 2800) {
     .slice(0, max);
 }
 
-function extractInlineImage(data: any): { base64: string; mimeType: string } | null {
-  const parts = data?.candidates?.[0]?.content?.parts || [];
-  for (const part of parts) {
-    const inline = part?.inlineData || part?.inline_data;
-    const base64 = inline?.data;
-    const mimeType = inline?.mimeType || inline?.mime_type || "image/png";
-    if (base64 && typeof base64 === "string") return { base64, mimeType };
-  }
-  return null;
-}
-
 function fallbackSvgCover(title: string, category: string) {
   const safeTitle = title.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]!));
   const safeCategory = category.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]!));
@@ -72,34 +61,6 @@ function fallbackSvgCover(title: string, category: string) {
   return new TextEncoder().encode(svg);
 }
 
-async function callGeminiImage(apiKey: string, prompt: string) {
-  const model = "gemini-2.0-flash"; // Use the standard flash model which supports text-to-image in v1beta
-  const resp = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.8,
-          responseModalities: ["TEXT", "IMAGE"],
-        },
-      }),
-    },
-  );
-
-  if (!resp.ok) {
-    const errorText = await resp.text();
-    throw new Error(`Gemini image error ${resp.status}: ${errorText.slice(0, 300)}`);
-  }
-
-  const data = await resp.json();
-  const image = extractInlineImage(data);
-  if (!image) throw new Error("Gemini nao retornou imagem.");
-  return image;
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: getCorsHeaders(req) });
   const corsHeaders = getCorsHeaders(req);
@@ -113,7 +74,6 @@ Deno.serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const GOOGLE_AI_API_KEY = Deno.env.get("GOOGLE_AI_API_KEY");
     const auth = await requireUser(req, corsHeaders, { requireAdmin: true });
     if (!auth.ok) return auth.response;
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
@@ -141,40 +101,13 @@ Deno.serve(async (req) => {
 
     const title = shortText(body.title || apostila.title, 140) || "Apostila";
     const category = shortText(body.category || apostila.category, 90) || "Disciplina";
-    const excerpt = shortText(body.content || apostila.content, 2500);
 
-    const prompt = `Crie uma capa academica profissional para uma apostila digital da Decode Analytics Academy.
-Tema da apostila: ${title}
-Disciplina: ${category}
-Resumo do conteudo: ${excerpt || "Conteudo universitario de tecnologia."}
-
-Requisitos visuais:
-- formato horizontal 16:9, estilo plataforma EAD premium em modo escuro
-- cores: preto profundo, ciano tecnologia e verde-lima da marca
-- visual limpo, moderno, sem poluicao
-- inclua elementos abstratos relacionados ao tema, sem texto pequeno ilegivel
-- deixe espaco visual para o titulo ser lido no card
-- nao use emojis, nao use marcas de terceiros, nao use pessoas famosas`;
-
-    let bytes: Uint8Array;
-    let contentType = "image/png";
-    let provider = "fallback-svg";
-
-    if (GOOGLE_AI_API_KEY) {
-      try {
-        const generated = await callGeminiImage(GOOGLE_AI_API_KEY, prompt);
-        bytes = Uint8Array.from(atob(generated.base64), (c) => c.charCodeAt(0));
-        contentType = generated.mimeType;
-        provider = "google-gemini";
-      } catch (e) {
-        console.warn("AI cover generation failed, using fallback SVG", e);
-        bytes = fallbackSvgCover(title, category);
-        contentType = "image/svg+xml";
-      }
-    } else {
-      bytes = fallbackSvgCover(title, category);
-      contentType = "image/svg+xml";
-    }
+    // Capa gerada por IA dependia da chave antiga do Google, removida em
+    // 15/12/2026 (IA só NVIDIA; sem modelo de imagem NVIDIA testado aqui).
+    // Mantém o fallback SVG, que já era o caminho quando a IA falhava.
+    const bytes = fallbackSvgCover(title, category);
+    const contentType = "image/svg+xml";
+    const provider = "fallback-svg";
 
     const extension = contentType.includes("svg") ? "svg" : contentType.includes("jpeg") ? "jpg" : "png";
     const objectPath = `${apostilaId}/${Date.now()}-${slugify(title)}.${extension}`;
