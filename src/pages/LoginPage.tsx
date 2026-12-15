@@ -21,6 +21,14 @@ import { AuthRequestTimeout, fetchAuthResponse } from '@/lib/auth-request';
 import { normalizePostLoginDestination } from '@/lib/auth-navigation';
 
 export default function LoginPage() {
+  // Indicação: guarda o código do link de convite para registrar após o cadastro
+  useEffect(() => {
+    try {
+      const ref = new URLSearchParams(window.location.search).get('ref');
+      if (ref) window.localStorage.setItem('decode-ref-code', ref.toUpperCase());
+    } catch { /* sem localStorage, segue */ }
+  }, []);
+
   const { signUp, user, roleChecked, loading: authLoading, status, isSessionHydrated } = useAuth();
   const navigate = useNavigate();
   const savedIdentifier = localStorage.getItem('decode_remember_identifier')
@@ -657,7 +665,7 @@ export default function LoginPage() {
                   </div>
                 ) : isReset ? (
                   <form onSubmit={handleResetPassword} className="space-y-5">
-                    <div className="space-y-2"><Label htmlFor="resetEmail" className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">RA ou e-mail</Label><div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" aria-hidden="true" /><Input id="resetEmail" type="text" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Seu RA ou seu e-mail" className="min-h-12 border-white/10 bg-black/20 pl-11 text-white placeholder:text-white/25 focus-visible:border-[#d7ff4f] focus-visible:ring-[#d7ff4f]/25" /></div></div>
+                    <div className="space-y-2"><Label htmlFor="resetEmail" className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">RA ou e-mail</Label><div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" aria-hidden="true" /><Input id="resetEmail" type="text" autoComplete="username" inputMode="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Seu RA ou seu e-mail" className="min-h-12 border-white/10 bg-black/20 pl-11 text-white placeholder:text-white/25 focus-visible:border-[#d7ff4f] focus-visible:ring-[#d7ff4f]/25" /></div></div>
                     <AsyncButton
                       type="submit"
                       status={submitStatus}

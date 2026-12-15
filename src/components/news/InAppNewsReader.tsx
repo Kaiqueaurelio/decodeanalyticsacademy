@@ -70,15 +70,22 @@ export function InAppNewsReader({ item, onClose }: Props) {
       setLoading(true);
       setError(null);
       try {
-        // Tenta extrair o conteúdo com timeout de 10 segundos
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 10000);
-
-        const { data: res, error: err } = await supabase.functions.invoke<ReaderResult>('news-reader', {
+        // Timeout real de 10s: corrida explícita, pois o invoke não recebe signal.
+        const TIMEOUT = Symbol('news-reader-timeout');
+        const invokePromise = supabase.functions.invoke<ReaderResult>('news-reader', {
           body: { url: item.link },
         });
-
-        clearTimeout(timeoutId);
+        const result = await Promise.race([
+          invokePromise,
+          new Promise<typeof TIMEOUT>((resolve) => setTimeout(() => resolve(TIMEOUT), 10000)),
+        ]);
+        if (result === TIMEOUT) {
+          if (!cancelled) {
+            setError('A matéria demorou demais para carregar. Tente de novo ou abra no site original.');
+          }
+          return;
+        }
+        const { data: res, error: err } = result;
 
         if (cancelled) return;
         if (err) throw err;

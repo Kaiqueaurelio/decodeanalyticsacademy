@@ -395,7 +395,7 @@ function LinkPanel({
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           onBlur={apply}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); apply(); } }}
           placeholder="https://exemplo.com"
           className={cn('mt-1 h-8 text-xs', !valid && 'border-destructive focus-visible:ring-destructive')}
         />

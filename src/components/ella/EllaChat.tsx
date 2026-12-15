@@ -227,7 +227,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
   }, [send]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); }
   };
 
   const STUDY_PLAN_PROMPT =
@@ -456,7 +456,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
             disabled={loading}
             className="shrink-0 h-11 w-11 rounded-xl"
           />
-          <Textarea
+          <Textarea enterKeyHint="send"
             ref={taRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}

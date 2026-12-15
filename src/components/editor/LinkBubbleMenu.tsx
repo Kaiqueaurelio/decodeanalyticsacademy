@@ -74,7 +74,7 @@ export function LinkBubbleMenu({ editor }: Props) {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') { e.preventDefault(); save(); }
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); save(); }
               if (e.key === 'Escape') { e.preventDefault(); setEditing(false); }
             }}
             placeholder="https://exemplo.com"

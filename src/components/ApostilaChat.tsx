@@ -322,11 +322,11 @@ export function ApostilaChat({ apostilaId, apostilaTitle, variant = 'panel' }: P
       {/* Input */}
       <div className="p-2 border-t border-border/60 shrink-0">
         <div className="flex gap-1.5 items-end">
-          <Textarea
+          <Textarea enterKeyHint="send"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 send(input);
               }

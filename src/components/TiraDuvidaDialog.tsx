@@ -184,7 +184,7 @@ export function TiraDuvidaDialog({ open, onOpenChange }: Props) {
             ) : (
               <div className="space-y-3">
                 <div className="relative rounded-lg overflow-hidden border border-border">
-                  <img src={preview} alt="Pre-visualizacao" className="w-full max-h-80 object-contain bg-muted" />
+                  <img src={preview} alt="Pre-visualizacao" decoding="async" className="w-full max-h-80 object-contain bg-muted aspect-[4/3]" />
                   <Button
                     variant="secondary"
                     size="icon"

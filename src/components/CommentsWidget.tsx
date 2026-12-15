@@ -205,12 +205,12 @@ export function CommentsWidget({ contextType, contextId, compact = false }: Comm
           {/* New comment input */}
           {user && (
             <div className="flex gap-2 items-end pt-1">
-              <Textarea
+              <Textarea enterKeyHint="send"
                 value={newComment}
                 onChange={e => setNewComment(e.target.value)}
                 placeholder="Escreva um comentário..."
                 className="min-h-[44px] max-h-32 text-xs resize-none bg-secondary/20 border-border/40 flex-1"
-                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(); } }}
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleSubmit(); } }}
               />
               <Button size="icon" className="h-[44px] w-[44px] shrink-0 gradient-primary text-primary-foreground"
                 disabled={submitting || !newComment.trim()}

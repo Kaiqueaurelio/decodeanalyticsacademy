@@ -99,7 +99,7 @@ export default function ForgotPasswordPage() {
                         <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
                         <Input 
                           id="email" 
-                          type="email" 
+                          type="email" autoComplete="email" inputMode="email" 
                           required 
                           value={email} 
                           onChange={e => setEmail(e.target.value)} 

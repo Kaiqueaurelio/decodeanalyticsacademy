@@ -230,7 +230,7 @@ export function AudioQuizSystem({ aula, quiz, onComplete }: AudioQuizSystemProps
                   <p className="text-muted-foreground text-sm">{currentQuestion.description}</p>
                 )}
                 {currentQuestion.image_url && (
-                  <img src={currentQuestion.image_url} alt="Referência" className="rounded-xl border border-primary/10 w-full object-cover max-h-60" />
+                  <img src={currentQuestion.image_url} alt="Referência" decoding="async" className="rounded-xl border border-primary/10 w-full object-cover max-h-60 aspect-video" />
                 )}
               </div>
 

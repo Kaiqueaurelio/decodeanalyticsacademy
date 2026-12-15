@@ -227,7 +227,7 @@ function renderMedia(url: string, kind: MediaKind, title = 'Midia') {
       </div>
     );
   }
-  return <img src={url} alt={title} className="mt-3 max-h-64 w-full rounded-xl object-cover" />;
+  return <img src={url} alt={title} decoding="async" loading="lazy" className="mt-3 max-h-64 w-full rounded-xl object-cover aspect-video" />;
 }
 
 function makeApostilaContent(topic: string, requested: string) {
@@ -810,7 +810,7 @@ export function AdsChatBuilder() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     submitMessage(input);
                   }
