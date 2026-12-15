@@ -8,6 +8,7 @@ import { EvolutionChart } from '@/components/EvolutionChart';
 import { KawaiiSlider } from '@/components/KawaiiSlider';
 import { BiometricToggle } from '@/components/BiometricToggle';
 import { TestimonialDialog } from '@/components/TestimonialDialog';
+import { InviteFriendsCard } from '@/components/InviteFriendsCard';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -241,6 +242,7 @@ export default function ProfilePage() {
         })()}
 
         {tab === 'conta' && (<>
+        <InviteFriendsCard />
         <Card className="p-6 bg-card border border-border/50 mb-6 animate-content-show">
           <div className="flex flex-col sm:flex-row items-center gap-5">
             <div className="relative group">
