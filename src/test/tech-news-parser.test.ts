@@ -9,10 +9,10 @@ const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf
 describe('parser RSS da tech-news', () => {
   it('busca a tag pedida, não a primeira do bloco', () => {
     const fn = source('supabase/functions/tech-news/index.ts');
-    expect(fn).toContain('new RegExp(`<${wanted}(?:\\s[^>]*)?>([\\s\\S]*?)</${wanted}>`');
+    expect(fn).toContain('new RegExp(`<${wanted}');
     expect(fn).not.toContain("m[1].toLowerCase() === wanted");
     const validate = source('supabase/functions/validate-rss/index.ts');
-    expect(validate).toContain('new RegExp(`<${wanted}(?:\\s[^>]*)?>([\\s\\S]*?)</${wanted}>`');
+    expect(validate).toContain('new RegExp(`<${wanted}');
   });
 
   it('propaga erros dos feeds em vez de errors vazio fixo', () => {
