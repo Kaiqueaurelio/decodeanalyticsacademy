@@ -47,8 +47,9 @@ const chunkText = (text: string, maxLen = 190): string[] => {
   return chunks;
 };
 
-const googleTtsUrl = (text: string) =>
-  `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=pt-BR&client=tw-ob`;
+// Sem fallback para servico de terceiros: se a voz NVIDIA nao responder,
+/// usa a voz do aparelho (speechSynthesis pt-BR), avisando o aluno.
+let deviceVoiceWarned = false;
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5] as const;
 type Speed = typeof SPEED_OPTIONS[number];
@@ -96,7 +97,26 @@ export function SpeakButton({ getText, label = 'Ouvir em voz', className = '', s
       return;
     }
     const chunk = queueRef.current[indexRef.current];
-    const audio = new Audio((await nvidiaAudioUrl(chunk)) ?? googleTtsUrl(chunk));
+    const url = await nvidiaAudioUrl(chunk);
+    if (!url) {
+      // Voz do aparelho, honesta e sem enviar o texto para terceiros.
+      if (!deviceVoiceWarned) {
+        deviceVoiceWarned = true;
+        toast.info('Voz da Ella indisponível agora; usando a voz do aparelho.');
+      }
+      if (!('speechSynthesis' in window)) { setState('idle'); return; }
+      const utter = new SpeechSynthesisUtterance(chunk);
+      utter.lang = 'pt-BR';
+      utter.rate = speed;
+      const voice = window.speechSynthesis.getVoices().find(v => v.lang?.toLowerCase().startsWith('pt'));
+      if (voice) utter.voice = voice;
+      utter.onstart = () => setState('speaking');
+      utter.onend = () => { indexRef.current += 1; playNext(); };
+      utter.onerror = () => { indexRef.current += 1; playNext(); };
+      window.speechSynthesis.speak(utter);
+      return;
+    }
+    const audio = new Audio(url);
     audio.preload = 'auto';
     audio.playbackRate = speed;
     audioRef.current = audio;
@@ -143,6 +163,7 @@ export function SpeakButton({ getText, label = 'Ouvir em voz', className = '', s
 
   const stop = () => {
     cancelledRef.current = true;
+    try { window.speechSynthesis?.cancel(); } catch { /* best-effort */ }
     queueRef.current = [];
     indexRef.current = 0;
     try { audioRef.current?.pause(); audioRef.current = null; } catch { /* best-effort: falha aqui não deve interromper o fluxo */ }

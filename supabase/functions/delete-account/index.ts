@@ -2,82 +2,65 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth-guard.ts";
 
-type JsonRecord = Record<string, unknown>;
-
-function jsonResponse(
-  body: JsonRecord,
-  status: number,
-  corsHeaders: Record<string, string>,
-): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
+// Exclusão da própria conta, na ordem certa:
+// 1. valida JWT e confirmação EXCLUIR (alvo vem do token, nunca do corpo);
+// 2. RPC delete_own_account() como o próprio usuário (auth.uid() existe),
+//    que bloqueia o único admin e apaga os dados sem FK para auth.users;
+// 3. auditoria sem dado pessoal; 4. auth.admin.deleteUser uma única vez
+//    (cascata apaga o restante ligado a auth.users).
 Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  if (req.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed" }, 405, {
-      ...corsHeaders,
-      Allow: "POST, OPTIONS",
+  const json = (body: Record<string, unknown>, status: number) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  }
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const auth = await requireUser(req, corsHeaders);
   if (!auth.ok) return auth.response;
 
-  let body: JsonRecord;
+  let confirmation = "";
   try {
-    const parsed: unknown = await req.json();
-    body = parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? parsed as JsonRecord
-      : {};
-  } catch {
-    return jsonResponse({ error: "Invalid request" }, 400, corsHeaders);
-  }
-
-  if (body.confirmation !== "EXCLUIR") {
-    return jsonResponse({ error: "Confirmation required" }, 400, corsHeaders);
-  }
+    const body = await req.json();
+    confirmation = String(body?.confirmation ?? "");
+  } catch { /* cai na confirmação abaixo */ }
+  if (confirmation !== "EXCLUIR") return json({ error: "Confirmation required" }, 400);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceRoleKey) {
-    console.error("Account deletion is not configured");
-    return jsonResponse({ error: "Account deletion unavailable" }, 503, corsHeaders);
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+    return json({ error: "Account deletion unavailable" }, 503);
+  }
+
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: req.headers.get("Authorization") || "" } },
+  });
+  const { error: rpcError } = await userClient.rpc("delete_own_account");
+  if (rpcError) {
+    if (String(rpcError.message || "").includes("last administrator")) {
+      return json({ error: "Você é o único administrador; promova outro admin antes de excluir sua conta." }, 403);
+    }
+    console.error("delete_own_account failed", rpcError.code ?? "unknown");
+    return json({ error: "Não foi possível excluir a conta. Tente novamente." }, 500);
   }
 
   const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+  await supabaseAdmin.from("audit_logs").insert({
+    user_id: null,
+    event_type: "delete_account",
+    resource_id: null,
+    metadata: { initiated_via: "self_service" },
+  });
 
-  try {
-    const { error: rpcError } = await supabaseAdmin.rpc("delete_user_completely", {
-      _target_user_id: auth.userId,
-    });
-    if (rpcError) throw new Error("Account data deletion failed");
-
-    const { error: auditError } = await supabaseAdmin.from("audit_logs").insert({
-      user_id: auth.userId,
-      event_type: "delete_account",
-      resource_id: auth.userId,
-      metadata: { initiated_via: "self_service" },
-    });
-    if (auditError) {
-      console.error("Account deletion audit failed", auditError.code ?? "unknown");
-    }
-
-    const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(auth.userId);
-    if (deleteAuthError) throw new Error("Account deletion failed");
-
-    return jsonResponse({ success: true }, 200, corsHeaders);
-  } catch (error) {
-    console.error(
-      "Account deletion failed",
-      error instanceof Error ? error.name : "UnknownError",
-    );
-    return jsonResponse({ error: "Não foi possível excluir a conta. Tente novamente." }, 500, corsHeaders);
+  const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(auth.userId);
+  if (deleteAuthError) {
+    console.error("auth deleteUser failed", deleteAuthError.code ?? "unknown");
+    return json({ error: "Não foi possível concluir a exclusão. Tente novamente." }, 500);
   }
+  return json({ success: true }, 200);
 });

@@ -1920,8 +1920,9 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
       if (filterStatus === 'draft' && a.published) return false;
       
       if (filterSemester !== 'all') {
-        if (filterSemester === 'none') { if (a.semester != null) return false; }
-        else if (String(a.semester) !== filterSemester) return false;
+        const effectiveSemester = a.semester ?? guessSemesterFromCategory(a.category);
+        if (filterSemester === 'none') { if (effectiveSemester != null) return false; }
+        else if (String(effectiveSemester) !== filterSemester) return false;
       }
       
       if (filterCourse !== 'all') {

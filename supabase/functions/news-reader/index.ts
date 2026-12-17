@@ -13,7 +13,7 @@ let allowCache: { at: number; set: Set<string> } | null = null;
 async function allowedDomains(): Promise<Set<string>> {
   if (allowCache && Date.now() - allowCache.at < 5 * 60_000) return allowCache.set;
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const { data } = await admin.from('rss_feeds').select('url');
+  const { data } = await admin.from('rss_feeds').select('url').eq('enabled', true);
   const set = new Set<string>();
   for (const r of (data ?? []) as { url: string }[]) {
     try { set.add(baseDomain(new URL(r.url).hostname)); } catch { /* ignora */ }

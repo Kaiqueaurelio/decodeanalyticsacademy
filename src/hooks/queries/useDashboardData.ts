@@ -127,9 +127,10 @@ export function useApostilasList(options: ApostilasListOptions = {}) {
       })).map((apostila): ApostilaSummary => {
         let semester = apostila.semester ?? guessSemesterFromCategory(apostila.category) ?? null;
         
-        // Correção explícita para Sistemas Operacionais e Mobile (S6)
+        // Sistemas Operacionais e Mobile e do 6o; Sistemas Operacionais I
+        // continua no 5o pelo mapa. Nao forcar qualquer "mobile"/"SO".
         const cat = (apostila.category || '').toLowerCase();
-        if (cat.includes('sistemas operacionais') || cat.includes('mobile')) {
+        if (cat.includes('sistemas operacionais e mobile') || cat.includes('sistemas operacionais abertos e mobile')) {
           semester = 6;
         }
 

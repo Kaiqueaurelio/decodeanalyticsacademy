@@ -19,17 +19,30 @@ interface Event {
 export default function EventsPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadEvents() {
+      // Data local (America/Sao_Paulo): em UTC o evento de hoje sumia a noite.
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
       const { data, error } = await supabase
         .from('calendar_events')
         .select('*')
         .order('event_date', { ascending: true })
-        .gte('event_date', new Date().toISOString().split('T')[0]);
+        .gte('event_date', today);
 
-      if (!error && data) {
-        setEvents(data);
+      if (error) {
+        setLoadError(true);
+      } else if (data) {
+        // Deduplica reimportacoes do mesmo cronograma na exibicao.
+        const seen = new Set<string>();
+        setEvents((data as Event[]).filter((e) => {
+          const key = [e.title.trim().toLowerCase(), e.event_date, e.event_time || '', e.event_type, (e.subject || '').trim().toLowerCase()].join('|');
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        }));
       }
       setLoading(false);
     }
@@ -84,11 +97,17 @@ export default function EventsPage() {
               <div key={i} className="h-[280px] rounded-3xl bg-card/20 animate-pulse border border-border/50" />
             ))}
           </div>
+        ) : loadError ? (
+          <div className="text-center py-24 rounded-[2.5rem] border-2 border-dashed border-border/50 bg-card/10">
+            <Calendar className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
+            <h3 className="text-xl font-bold text-foreground">Não foi possível carregar os eventos</h3>
+            <p className="text-muted-foreground mt-2">Recarregue a página para tentar de novo.</p>
+          </div>
         ) : events.length === 0 ? (
           <div className="text-center py-24 rounded-[2.5rem] border-2 border-dashed border-border/50 bg-card/10">
             <Calendar className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
             <h3 className="text-xl font-bold text-foreground">Nenhum evento programado</h3>
-            <p className="text-muted-foreground mt-2">Fique atento às notificações para novas palestras e hackathons.</p>
+            <p className="text-muted-foreground mt-2">Não há eventos futuros cadastrados. Fique atento às notificações para novas palestras e hackathons.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -115,7 +134,7 @@ export default function EventsPage() {
 
                 <CardContent className="space-y-6">
                   {event.description && (
-                    <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3 italic">
+                    <p className={`text-sm text-muted-foreground leading-relaxed italic ${expandedId === event.id ? '' : 'line-clamp-3'}`}>
                       "{event.description}"
                     </p>
                   )}
@@ -133,8 +152,11 @@ export default function EventsPage() {
                     </div>
                   </div>
 
-                  <button className="w-full mt-2 py-3 bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground font-bold rounded-2xl transition-all duration-300 flex items-center justify-center gap-2 group/btn border border-primary/20">
-                    Detalhes do Evento
+                  <button
+                    onClick={() => setExpandedId(expandedId === event.id ? null : event.id)}
+                    aria-expanded={expandedId === event.id}
+                    className="w-full mt-2 py-3 bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground font-bold rounded-2xl transition-all duration-300 flex items-center justify-center gap-2 group/btn border border-primary/20">
+                    {expandedId === event.id ? 'Ocultar detalhes' : 'Detalhes do Evento'}
                     <ExternalLink className="h-4 w-4 transform group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1 transition-transform" />
                   </button>
                 </CardContent>
