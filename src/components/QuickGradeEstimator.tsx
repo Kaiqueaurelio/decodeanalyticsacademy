@@ -125,19 +125,19 @@ export function QuickGradeEstimator() {
             {result.np2Possible ? (
               <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
                 <div className="flex items-start gap-3">
-                  <Target className="h-5 w-5 text-emerald-300 flex-shrink-0 mt-0.5" />
+                  <Target className="h-5 w-5 text-emerald-700 dark:text-emerald-300 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-sm font-semibold text-emerald-200 mb-1">
+                    <div className="text-sm font-semibold text-emerald-800 dark:text-emerald-200 mb-1">
                       Para passar direto (sem exame)
                     </div>
-                    <div className="text-emerald-100">
+                    <div className="text-emerald-800 dark:text-emerald-100">
                       Você precisa tirar pelo menos{" "}
-                      <span className="text-2xl font-bold font-mono text-emerald-300">
+                      <span className="text-2xl font-bold font-mono text-emerald-700 dark:text-emerald-300">
                         {fmt(result.np2Capped)}
                       </span>{" "}
                       na NP2.
                     </div>
-                    <div className="text-[11px] text-emerald-300/70 mt-1">
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-300/70 mt-1">
                       Assim sua média fica ≥ 7,0 e você não vai para o exame.
                     </div>
                   </div>
@@ -146,12 +146,12 @@ export function QuickGradeEstimator() {
             ) : (
               <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30">
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="h-5 w-5 text-amber-300 flex-shrink-0 mt-0.5" />
+                  <AlertTriangle className="h-5 w-5 text-amber-700 dark:text-amber-300 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-sm font-semibold text-amber-200 mb-1">
+                    <div className="text-sm font-semibold text-amber-800 dark:text-amber-200 mb-1">
                       Não dá para passar direto
                     </div>
-                    <div className="text-amber-100 text-sm">
+                    <div className="text-amber-800 dark:text-amber-100 text-sm">
                       Precisaria tirar{" "}
                       <span className="font-bold font-mono">{fmt(result.needNp2)}</span>{" "}
                       na NP2 (acima de 10). Você vai para o exame — informe a NP2 para
@@ -167,14 +167,14 @@ export function QuickGradeEstimator() {
         {result?.kind === "approved" && (
           <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
             <div className="flex items-start gap-3">
-              <Trophy className="h-5 w-5 text-emerald-300 flex-shrink-0 mt-0.5" />
+              <Trophy className="h-5 w-5 text-emerald-700 dark:text-emerald-300 flex-shrink-0 mt-0.5" />
               <div>
-                <div className="text-sm font-semibold text-emerald-200 mb-1">
+                <div className="text-sm font-semibold text-emerald-800 dark:text-emerald-200 mb-1">
                   Aprovado direto!
                 </div>
-                <div className="text-emerald-100 text-sm">
+                <div className="text-emerald-800 dark:text-emerald-100 text-sm">
                   Sua média é{" "}
-                  <span className="text-xl font-bold font-mono text-emerald-300">
+                  <span className="text-xl font-bold font-mono text-emerald-700 dark:text-emerald-300">
                     {fmt(result.avg)}
                   </span>{" "}
                   — sem exame, sem DP.
@@ -188,7 +188,7 @@ export function QuickGradeEstimator() {
           <div className="space-y-3">
             <div className="p-3 rounded-lg bg-background/30 border border-border/40 text-sm">
               Sua média é{" "}
-              <span className="font-mono font-bold text-amber-300">
+              <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
                 {fmt(result.avg)}
               </span>{" "}
               — abaixo de 7,0, então você vai para o <strong>exame</strong>.
@@ -196,19 +196,19 @@ export function QuickGradeEstimator() {
             {result.examPossible ? (
               <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/40">
                 <div className="flex items-start gap-3">
-                  <Target className="h-5 w-5 text-amber-300 flex-shrink-0 mt-0.5" />
+                  <Target className="h-5 w-5 text-amber-700 dark:text-amber-300 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-sm font-semibold text-amber-200 mb-1">
+                    <div className="text-sm font-semibold text-amber-800 dark:text-amber-200 mb-1">
                       Para não pegar DP no exame
                     </div>
-                    <div className="text-amber-100">
+                    <div className="text-amber-800 dark:text-amber-100">
                       Você precisa tirar pelo menos{" "}
-                      <span className="text-2xl font-bold font-mono text-amber-300">
+                      <span className="text-2xl font-bold font-mono text-amber-700 dark:text-amber-300">
                         {fmt(result.examCapped)}
                       </span>{" "}
                       no exame.
                     </div>
-                    <div className="text-[11px] text-amber-300/70 mt-1">
+                    <div className="text-[11px] text-amber-700 dark:text-amber-300/70 mt-1">
                       Fórmula: (Média + Exame) ÷ 2 ≥ 5,0
                     </div>
                   </div>
@@ -217,12 +217,12 @@ export function QuickGradeEstimator() {
             ) : (
               <div className="p-4 rounded-lg bg-rose-500/10 border border-rose-500/40">
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="h-5 w-5 text-rose-300 flex-shrink-0 mt-0.5" />
+                  <AlertTriangle className="h-5 w-5 text-rose-700 dark:text-rose-300 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-sm font-semibold text-rose-200 mb-1">
+                    <div className="text-sm font-semibold text-rose-800 dark:text-rose-200 mb-1">
                       Matematicamente impossível passar no exame
                     </div>
-                    <div className="text-rose-100 text-sm">
+                    <div className="text-rose-800 dark:text-rose-100 text-sm">
                       Precisaria tirar{" "}
                       <span className="font-bold font-mono">{fmt(result.needExam)}</span>{" "}
                       no exame (acima de 10). Infelizmente é <strong>DP</strong>.

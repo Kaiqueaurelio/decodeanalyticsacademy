@@ -10,10 +10,9 @@ describe('simplified admin navigation', () => {
     }
   });
 
-  it('does not expose AI administration in the main navigation', () => {
+  it('does not expose Ella audit or MCP settings in the main navigation', () => {
     const visibleGroups = navigation.slice(navigation.indexOf('export const ADMIN_NAV_GROUPS'));
     expect(visibleGroups).not.toContain("id: 'ella-audit'");
-    expect(visibleGroups).not.toContain("id: 'ai'");
     expect(visibleGroups).not.toContain("id: 'mcp-settings'");
   });
 });

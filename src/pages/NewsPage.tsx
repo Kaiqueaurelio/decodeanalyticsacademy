@@ -23,7 +23,7 @@ interface NewsResponse {
   fetchedAt: string;
 }
 
-const CACHE_KEY = 'decode_tech_news_cache_v1';
+const CACHE_KEY = 'decode_tech_news_cache_v2';
 const REFRESH_MS = 15 * 60 * 1000;
 
 const FILTERS = [
@@ -91,12 +91,15 @@ export default function NewsPage() {
       const { data, error } = await supabase.functions.invoke<NewsResponse>('tech-news');
       if (error) throw error;
       if (!data || !Array.isArray(data.items)) throw new Error('invalid-response');
-      setItems(data.items);
       setErrors(data.errors || []);
-      setFetchedAt(data.fetchedAt);
-      // Resposta vazia com erros dos feeds não é "sem notícias": é falha.
+      // Resposta vazia não apaga notícias já exibidas nem envenena o cache:
+      // feed quebrado é falha, não "sem notícias".
+      if (data.items.length > 0) {
+        setItems(data.items);
+        setFetchedAt(data.fetchedAt);
+        saveCache(data);
+      }
       setLoadFailed(data.items.length === 0 && (data.errors?.length ?? 0) > 0);
-      saveCache(data);
     } catch {
       setLoadFailed(true);
       setErrors((e) => (e.length ? e : ['network']));

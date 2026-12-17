@@ -1,6 +1,6 @@
 // Edge function: agrega feeds RSS de tecnologia e devolve JSON unificado.
 // Isolado — não altera nenhuma função/rota existente.
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { getCorsHeaders } from '../_shared/cors.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { isSafePublicUrl } from '../_shared/ssrf.ts';
 
@@ -16,7 +16,7 @@ const DEFAULT_FEEDS: { url: string; source: string }[] = [
 async function loadFeeds(): Promise<{ url: string; source: string }[]> {
   try {
     const url = Deno.env.get('SUPABASE_URL');
-    const key = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_ANON_KEY');
     if (!url || !key) return DEFAULT_FEEDS;
     const client = createClient(url, key);
     const { data } = await client
@@ -65,17 +65,18 @@ function stripHtml(s: string): string {
 
 function pick(block: string, tag: string): string {
   const wanted = tag.trim().toLowerCase();
-  if (!wanted || wanted.length > 64) return '';
-  const m = /<([A-Za-z0-9:_-]+)[^>]*>([\s\S]*?)<\/\1>/i.exec(block);
-  return m && m[1].toLowerCase() === wanted ? decodeEntities(m[2]).trim() : '';
+  if (!/^[a-z0-9:_-]+$/.test(wanted) || wanted.length > 64) return '';
+  const m = new RegExp(`<${wanted}(?:\\s[^>]*)?>([\\s\\S]*?)</${wanted}>`, 'i').exec(block);
+  return m ? decodeEntities(m[1]).trim() : '';
 }
 
 function pickAttr(block: string, tag: string, attr: string): string {
   const wantedTag = tag.trim().toLowerCase();
   const wantedAttr = attr.trim().toLowerCase();
-  if (!wantedTag || !wantedAttr || wantedTag.length > 64 || wantedAttr.length > 64) return '';
-  const tagMatch = /<([A-Za-z0-9:_-]+)\b([^>]*)>/i.exec(block);
-  if (!tagMatch || tagMatch[1].toLowerCase() !== wantedTag) return '';
+  if (!/^[a-z0-9:_-]+$/.test(wantedTag) || !/^[a-z0-9:_.-]+$/.test(wantedAttr)) return '';
+  if (wantedTag.length > 64 || wantedAttr.length > 64) return '';
+  const tagMatch = new RegExp(`<${wantedTag}\\b([^>]*)>`, 'i').exec(block);
+  if (!tagMatch) return '';
   const attrRe = /([A-Za-z_:][A-Za-z0-9:._-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
   let match: RegExpExecArray | null;
   while ((match = attrRe.exec(tagMatch[2])) !== null) {
@@ -157,13 +158,13 @@ async function fetchPublicFeed(rawUrl: string, signal: AbortSignal): Promise<Res
   throw new Error('Muitos redirecionamentos');
 }
 
-async function fetchFeed(url: string, source: string): Promise<NewsItem[]> {
-  if (!isSafePublicUrl(url)) return [];
+async function fetchFeed(url: string, source: string): Promise<{ items: NewsItem[]; error: string | null }> {
+  if (!isSafePublicUrl(url)) return { items: [], error: `${source}: URL bloqueada` };
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), 8000);
   try {
     const res = await fetchPublicFeed(url, ac.signal);
-    if (!res.ok) return [];
+    if (!res.ok) return { items: [], error: `${source}: HTTP ${res.status}` };
     const xml = await readFeedText(res);
     const items: NewsItem[] = [];
     const isAtom = /<feed[\s>]/i.test(xml);
@@ -188,21 +189,22 @@ async function fetchFeed(url: string, source: string): Promise<NewsItem[]> {
         category: categorize(title, summary, rawCat),
       });
     }
-    return items;
+    return { items, error: items.length ? null : `${source}: nenhum item no feed` };
   } catch {
-    return [];
+    return { items: [], error: `${source}: falha ao buscar feed` };
   } finally {
     clearTimeout(t);
   }
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
     const FEEDS = await loadFeeds();
     const results = await Promise.all(FEEDS.map((f) => fetchFeed(f.url, f.source)));
-    // Feeds vazios/quebrados são silenciosamente ignorados — sem banner de erro na UI.
-    const all = results.flat();
+    const errors = results.map((r) => r.error).filter((e): e is string => Boolean(e));
+    const all = results.flatMap((r) => r.items);
     const seen = new Map<string, NewsItem>();
     for (const item of all) {
       const key = item.link.split('?')[0].replace(/\/$/, '');
@@ -211,7 +213,7 @@ Deno.serve(async (req) => {
     const items = Array.from(seen.values()).sort(
       (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
     );
-    return new Response(JSON.stringify({ items, errors: [], fetchedAt: new Date().toISOString() }), {
+    return new Response(JSON.stringify({ items, errors, fetchedAt: new Date().toISOString() }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
     });
   } catch (e) {

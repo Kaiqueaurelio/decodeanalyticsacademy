@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -99,12 +99,13 @@ function SidebarIconButton({
       onClick={onClick}
       aria-label={label}
       aria-current={active ? 'page' : undefined}
+      data-active={active ? 'true' : undefined}
       className={`group relative flex min-h-10 items-center gap-3 rounded-xl border px-3 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 ${
         collapsed ? 'mx-auto w-11 justify-center px-0' : 'w-full'
       } ${
         active
           ? 'border-primary/30 bg-primary/10 text-foreground shadow-[inset_3px_0_0_hsl(var(--primary))] dark:border-cyan-300/20 dark:bg-cyan-300/[0.11] dark:text-cyan-100 dark:shadow-[inset_3px_0_0_#67e8f9]'
-          : 'border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground dark:text-slate-400 dark:hover:border-white/[0.07] dark:hover:bg-white/[0.06] dark:hover:text-slate-100'
+          : 'border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:text-slate-400 dark:hover:border-white/[0.07] dark:hover:bg-white/[0.06] dark:hover:text-slate-100'
       }`}
     >
       {children}
@@ -123,6 +124,19 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
   }, [user]);
   const { data: profile, isLoading: loadingProfile } = useUserProfile(user?.id);
   const [search, setSearch] = useState('');
+  const navRef = useRef<HTMLElement | null>(null);
+
+  // Cada rota remonta a sidebar e zera a rolagem do menu: traz o item
+  // ativo para dentro da vista (só dentro do nav, sem rolar a página),
+  // senão o hover sobre outro item parece o destaque da página atual.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const item = nav.querySelector<HTMLElement>('[data-active="true"]');
+    if (!item) return;
+    const top = item.offsetTop - nav.clientHeight / 2 + item.clientHeight / 2;
+    nav.scrollTo({ top: Math.max(0, top) });
+  }, [location.pathname, location.hash]);
 
   const isActive = (to: string) => {
     const [path, hash] = to.split('#');
@@ -246,7 +260,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
         </div>
       )}
 
-      <nav aria-label="Navegação principal" className="relative z-10 min-h-0 flex-1 overflow-y-auto px-3 py-4 [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,.25)_transparent]">
+      <nav ref={navRef} aria-label="Navegação principal" className="relative z-10 min-h-0 flex-1 overflow-y-auto px-3 py-4 [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,.25)_transparent]">
         {visibleGroups.length > 0 ? (
           visibleGroups.map((group) => (
             <section key={group.label} className="mb-6 last:mb-0">

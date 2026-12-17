@@ -5,9 +5,12 @@ import { Coffee, Heart, Star, Share2, ArrowLeft, MessageSquare, ShieldCheck, Ser
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import BuyMeCoffeeButton from '@/components/BuyMeCoffeeButton';
+import { useDisciplineCount } from '@/hooks/useDisciplineCount';
+import { formatCount } from '@/lib/platform-counts';
 
 export default function SupportProjectPage() {
   const navigate = useNavigate();
+  const disciplineCount = useDisciplineCount();
 
   const benefits = [
     { icon: Server, text: "Mantém os servidores ativos 24/7" },
@@ -130,7 +133,7 @@ export default function SupportProjectPage() {
           <h3 className="text-xl font-bold text-foreground mb-6">Seu Impacto</h3>
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col items-center">
-              <span className="text-2xl font-black text-purple-600 dark:text-purple-400">48</span>
+              <span className="text-2xl font-black text-purple-600 dark:text-purple-400">{formatCount(disciplineCount)}</span>
               <span className="text-[10px] uppercase text-muted-foreground font-bold">Disciplinas</span>
             </div>
             <div className="flex flex-col items-center">

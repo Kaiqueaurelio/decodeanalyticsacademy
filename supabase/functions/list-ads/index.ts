@@ -43,11 +43,12 @@ Deno.serve(async (req) => {
   const authHeader = req.headers.get("Authorization") || req.headers.get("authorization");
   let userId: string | null = null;
   
-  if (authHeader) {
-    const auth = await requireUser(req, corsHeaders);
-    if (!auth.ok) return auth.response;
-    userId = auth.userId;
+  if (!authHeader) {
+    return json({ ads: [] }, 200, corsHeaders);
   }
+  const auth = await requireUser(req, corsHeaders);
+  if (!auth.ok) return auth.response;
+  userId = auth.userId;
 
 
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SERVICE_ROLE) {

@@ -1,6 +1,6 @@
 // Valida um feed RSS/Atom: verifica se o endpoint responde e contém itens parseáveis.
 // Agora também registra o histórico de validações para auditoria.
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { getCorsHeaders } from '../_shared/cors.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { requireUser } from '../_shared/auth-guard.ts';
 import { isSafePublicUrl } from '../_shared/ssrf.ts';
@@ -17,9 +17,9 @@ interface ValidateResult {
 
 function pick(block: string, tag: string): string {
   const wanted = tag.trim().toLowerCase();
-  if (!wanted || wanted.length > 64) return '';
-  const m = /<([A-Za-z0-9:_-]+)[^>]*>([\s\S]*?)<\/\1>/i.exec(block);
-  return m && m[1].toLowerCase() === wanted ? m[2].trim() : '';
+  if (!/^[a-z0-9:_-]+$/.test(wanted) || wanted.length > 64) return '';
+  const m = new RegExp(`<${wanted}(?:\\s[^>]*)?>([\\s\\S]*?)</${wanted}>`, 'i').exec(block);
+  return m ? m[1].trim() : '';
 }
 
 const MAX_XML_BYTES = 1_500_000;
@@ -99,6 +99,7 @@ async function validate(url: string): Promise<ValidateResult> {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
     const auth = await requireUser(req, corsHeaders, { requireAdmin: true });
