@@ -473,16 +473,22 @@ export default function ProfilePage() {
                 <AlertDialogAction
                   disabled={deleteConfirmText !== 'EXCLUIR'}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.preventDefault();
-                    // Confirmação real na interface, sem excluir de fato:
-                    // nenhuma chamada de exclusão é feita aqui.
+                    const { data, error } = await supabase.functions.invoke('delete-account', {
+                      body: { confirmation: 'EXCLUIR' },
+                    });
+                    if (error || !(data as any)?.success) {
+                      toast.error('Não foi possível excluir a conta', {
+                        description: (data as any)?.error || 'Tente novamente ou fale com o suporte na Comunidade.',
+                      });
+                      return;
+                    }
                     setDeleteDialogOpen(false);
                     setDeleteConfirmText('');
-                    toast.info('Exclusão não executada', {
-                      description:
-                        'Sua conta continua ativa. Para concluir a exclusão, fale com o suporte na Comunidade.',
-                    });
+                    await supabase.auth.signOut();
+                    toast.success('Conta excluída', { description: 'Seus dados foram apagados. Até logo!' });
+                    window.location.href = '/';
                   }}
                 >
                   Excluir minha conta

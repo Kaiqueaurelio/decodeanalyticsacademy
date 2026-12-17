@@ -212,6 +212,8 @@ describe('security hardening regression guards', () => {
     expect(promoMedia).toContain('MAX_UPLOAD_BYTES');
     expect(promoMedia).toContain('ALLOWED_IMAGE_TYPES');
     expect(deleteAccount).toContain('body.confirmation !== "EXCLUIR"');
+    expect(deleteAccount).toContain('rpc("delete_own_account")');
+    expect(deleteAccount).not.toContain('delete_user_completely');
     const auditMigration = source('supabase/migrations/20260821230000_security_audit_rpc_hardening.sql');
     expect(auditMigration).toContain('SECURITY DEFINER');
     expect(auditMigration).toContain('VALUES (\n    auth.uid()');

@@ -27,7 +27,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getSubjectColor } from '@/lib/subject-colors';
-import { BY_SEMESTER, canonicalSubjectKey, subjectKey } from '@/lib/subject-semester-map';
+import { BY_SEMESTER, canonicalSubjectKey, guessSemesterFromCategory, subjectKey } from '@/lib/subject-semester-map';
 import { ensureApostilaExists } from '@/lib/create-placeholder-apostila';
 import { logMaintenance } from '@/lib/maintenance-logger';
 import { AdminNotionGalleryCard } from './admin/AdminNotionGalleryCard';
@@ -292,13 +292,14 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       if (categoryFilter === '__uncategorized' && a.category?.trim()) return false;
       if (categoryFilter !== 'all' && categoryFilter !== '__uncategorized' && a.category !== categoryFilter) return false;
       
-      // Filtro de semestre integrado
+      // Filtro de semestre integrado: sem semestre gravado, usa o mapa
+      // disciplina -> semestre (mesma regra do dashboard do aluno).
       if (filterSemester && filterSemester !== 'all') {
-        const rowSemester = (a as any).semester;
-        if (rowSemester !== undefined && rowSemester !== null) {
-           if (rowSemester.toString() !== filterSemester) return false;
-        } else if (filterSemester !== '0' && filterSemester !== 'none') {
-           return false;
+        const rowSemester = (a as any).semester ?? guessSemesterFromCategory(a.category);
+        if (filterSemester === 'none') {
+          if (rowSemester !== null && rowSemester !== undefined) return false;
+        } else if (rowSemester === null || rowSemester === undefined || rowSemester.toString() !== filterSemester) {
+          return false;
         }
       }
 

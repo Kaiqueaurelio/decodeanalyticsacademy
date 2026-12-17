@@ -4,13 +4,21 @@ import { getCorsHeaders } from '../_shared/cors.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { isSafePublicUrl } from '../_shared/ssrf.ts';
 
+// Somente feeds conferidos vivos em 16/12/2026 (HTTP 200).
 const DEFAULT_FEEDS: { url: string; source: string }[] = [
   { url: 'https://feeds.feedburner.com/canaltechbr', source: 'Canaltech' },
   { url: 'https://tecnoblog.net/feed/', source: 'Tecnoblog' },
-  { url: 'https://www.tudocelular.com/feed', source: 'TudoCelular' },
+  { url: 'https://www.tudocelular.com/feed/', source: 'TudoCelular' },
   { url: 'https://diolinux.com.br/feed', source: 'Diolinux' },
   { url: 'https://sempreupdate.com.br/feed/', source: 'SempreUpdate' },
   { url: 'https://www.hardware.com.br/feed/', source: 'Hardware.com.br' },
+  { url: 'https://www.baguete.com.br/rss', source: 'Baguete' },
+  { url: 'https://www.adrenaline.com.br/feed/', source: 'Adrenaline' },
+  { url: 'https://pulsodaia.com.br/feed/', source: 'Pulso da IA' },
+  { url: 'https://radar-ia.com/feed/', source: 'Radar IA' },
+  { url: 'https://algoritmodiario.com/feed', source: 'Algoritmo Diário' },
+  { url: 'https://www.linuxdescomplicado.com.br/feed/', source: 'Linux Descomplicado' },
+  { url: 'https://www.bosontreinamentos.com.br/feed/', source: 'Bóson Treinamentos' },
 ];
 
 async function loadFeeds(): Promise<{ url: string; source: string }[]> {

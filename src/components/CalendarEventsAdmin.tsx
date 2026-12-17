@@ -141,6 +141,11 @@ export function CalendarEventsAdmin() {
   const saveAllDrafts = async () => {
     if (!drafts || drafts.length === 0) return;
     if (!user) return toast.error('Sessão expirada');
+    const keyOf = (t: string, d: string, time: string | null, type: string, subj: string | null) =>
+      [t.trim().toLowerCase(), d, time || '', type, (subj || '').trim().toLowerCase()].join('|');
+    const { data: existing } = await supabase.from('calendar_events')
+      .select('title, event_date, event_time, event_type, subject');
+    const seen = new Set((existing || []).map((e: any) => keyOf(e.title, e.event_date, e.event_time, e.event_type, e.subject)));
     const rows = drafts
       .filter(d => d.title && d.event_date)
       .map(d => ({
@@ -151,7 +156,18 @@ export function CalendarEventsAdmin() {
         event_type: d.event_type,
         subject: d.subject || null,
         created_by: user.id,
-      }));
+      }))
+      .filter(r => {
+        const k = keyOf(r.title, r.event_date, r.event_time, r.event_type, r.subject);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    if (rows.length === 0) {
+      toast.info('Nenhum evento novo: todos já estavam no calendário.');
+      setDrafts(null);
+      return;
+    }
     const { error } = await supabase.from('calendar_events').insert(rows);
     if (error) return toast.error('Erro ao salvar: ' + error.message);
     toast.success(`${rows.length} evento(s) salvos no calendário`);

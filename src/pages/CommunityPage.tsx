@@ -73,38 +73,21 @@ export default function CommunityPage() {
   const [showChannels, setShowChannels] = useState(false); // mobile drawer (start on feed)
   const channelRef = useRef<any>(null);
 
-  // Load channels
+  const [channelsError, setChannelsError] = useState(false);
+
+  // Load channels: somente canais reais do banco. Canal inventado no cliente
+  // (id que nao e UUID) nao aceita post e deixava a comunidade vazia.
   useEffect(() => {
     supabase.from('community_channels' as any).select('*').order('sort_order')
-      .then(async ({ data }) => {
-        const list = (data as any[]) || [];
-        
-        // Fetch academic subjects as channels if they don't exist
-        const { data: subjects } = await supabase.from('apostilas').select('category').not('category', 'is', null);
-        const uniqueSubjects = [...new Set(subjects?.map(s => s.category) || [])];
-        
-        const academicChannels = uniqueSubjects.map((sub, idx) => ({
-          id: `subject-${sub}`,
-          name: sub,
-          slug: sub?.toLowerCase().replace(/\s+/g, '-'),
-          description: `Canal de discussão para a disciplina ${sub}`,
-          icon: '📚',
-          is_general: false,
-          sort_order: 100 + idx
-        }));
-
-        const combined = [...list, ...academicChannels].filter((c, i, arr) => arr.findIndex((x) => x.id === c.id || x.name === c.name) === i);
-        setChannels(combined);
-        
+      .then(({ data, error }) => {
+        if (error) { setChannelsError(true); return; }
+        const list = ((data as any[]) || []) as Channel[];
+        setChannels(list);
         const searchParams = new URLSearchParams(window.location.search);
         const subjectParam = searchParams.get('subject');
-        if (subjectParam) {
-          const target = combined.find(c => c.name === subjectParam);
-          if (target) setActiveChannel(target);
-          else if (combined.length) setActiveChannel(combined[0]);
-        } else if (combined.length && !activeChannel) {
-          setActiveChannel(combined[0]);
-        }
+        const target = subjectParam ? list.find(c => c.name === subjectParam || c.slug === subjectParam) : undefined;
+        if (target) setActiveChannel(target);
+        else if (list.length) setActiveChannel(prev => prev ?? list[0]);
       });
   }, []);
 
@@ -181,6 +164,7 @@ export default function CommunityPage() {
     if (error) toast.error('Erro ao publicar');
     else {
       setNewPost('');
+      loadPosts(activeChannel.id);
       toast.success('Publicado!');
       const postId = (data as any)?.id;
       if (postId) notifyMentions({ text: content, authorId: user.id, contextType: 'post', contextId: postId });
@@ -329,7 +313,9 @@ export default function CommunityPage() {
 
             {!activeChannel && (
               <Card className="p-6 mb-4 text-center text-sm text-muted-foreground">
-                Nenhum canal de comunidade disponível no momento. Volte mais tarde para participar.
+                {channelsError
+                  ? 'Não foi possível carregar os canais agora. Recarregue a página para tentar de novo.'
+                  : 'Nenhum canal de comunidade disponível no momento. Volte mais tarde para participar.'}
               </Card>
             )}
             {/* New post */}
