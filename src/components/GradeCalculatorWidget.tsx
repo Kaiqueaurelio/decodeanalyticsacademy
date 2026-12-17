@@ -65,22 +65,22 @@ export function GradeCalculatorWidget() {
         ) : (
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="p-2 rounded bg-emerald-500/10 border border-emerald-500/20">
-              <div className="flex items-center justify-center gap-1 text-emerald-300">
+              <div className="flex items-center justify-center gap-1 text-emerald-700 dark:text-emerald-300">
                 <Trophy className="h-3 w-3" />
                 <span className="font-bold">{stats.ok}</span>
               </div>
-              <div className="text-[10px] text-emerald-300/70 uppercase">Aprovadas</div>
+              <div className="text-[10px] text-emerald-700 dark:text-emerald-300/70 uppercase">Aprovadas</div>
             </div>
             <div className="p-2 rounded bg-amber-500/10 border border-amber-500/20">
-              <div className="text-amber-300 font-bold">{stats.exam}</div>
-              <div className="text-[10px] text-amber-300/70 uppercase">Exame</div>
+              <div className="text-amber-700 dark:text-amber-300 font-bold">{stats.exam}</div>
+              <div className="text-[10px] text-amber-700 dark:text-amber-300/70 uppercase">Exame</div>
             </div>
             <div className="p-2 rounded bg-rose-500/10 border border-rose-500/20">
-              <div className="flex items-center justify-center gap-1 text-rose-300">
+              <div className="flex items-center justify-center gap-1 text-rose-700 dark:text-rose-300">
                 <AlertTriangle className="h-3 w-3" />
                 <span className="font-bold">{stats.fail}</span>
               </div>
-              <div className="text-[10px] text-rose-300/70 uppercase">Risco</div>
+              <div className="text-[10px] text-rose-700 dark:text-rose-300/70 uppercase">Risco</div>
             </div>
           </div>
         )}

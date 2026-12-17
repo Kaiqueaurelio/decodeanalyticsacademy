@@ -123,7 +123,7 @@ function GradeRow({ row, onChange, onRemove }: {
           </div>
           {showExam && (
             <div>
-              <Label className="text-[10px] uppercase tracking-wide text-amber-300">Exame</Label>
+              <Label className="text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-300">Exame</Label>
               <Input
                 type="number" inputMode="decimal" step="0.1" min="0" max="10"
                 value={row.exam ?? ""}
@@ -148,9 +148,9 @@ function GradeRow({ row, onChange, onRemove }: {
           {est.kind === "np1-only" && est.possible && (
             <motion.div key="np1" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
               className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-              <Target className="h-4 w-4 text-emerald-300 flex-shrink-0" />
-              <div className="text-sm text-emerald-100">
-                Precisa tirar <span className="text-lg font-bold font-mono text-emerald-300">{fmt(est.needNp2)}</span> na NP2 para passar direto
+              <Target className="h-4 w-4 text-emerald-700 dark:text-emerald-300 flex-shrink-0" />
+              <div className="text-sm text-emerald-800 dark:text-emerald-100">
+                Precisa tirar <span className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-300">{fmt(est.needNp2)}</span> na NP2 para passar direto
               </div>
             </motion.div>
           )}
@@ -158,19 +158,19 @@ function GradeRow({ row, onChange, onRemove }: {
           {est.kind === "np1-only" && !est.possible && (
             <motion.div key="np1-imp" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="flex items-center gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
-              <AlertTriangle className="h-4 w-4 text-amber-300 flex-shrink-0" />
-              <div className="text-sm text-amber-100">Vai para o exame — informe a NP2 para ver o mínimo.</div>
+              <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-300 flex-shrink-0" />
+              <div className="text-sm text-amber-800 dark:text-amber-100">Vai para o exame — informe a NP2 para ver o mínimo.</div>
             </motion.div>
           )}
 
           {est.kind === "approved" && (
             <motion.div key="ok" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
               className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-              <CheckCircle2 className="h-4 w-4 text-emerald-300 flex-shrink-0" />
-              <div className="text-sm text-emerald-100 flex-1">
-                Aprovado direto · média <span className="font-mono font-bold text-emerald-300">{fmt(est.avg)}</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-300 flex-shrink-0" />
+              <div className="text-sm text-emerald-800 dark:text-emerald-100 flex-1">
+                Aprovado direto · média <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">{fmt(est.avg)}</span>
               </div>
-              <Badge className="bg-emerald-500/20 text-emerald-200 border-emerald-500/40">Sem exame</Badge>
+              <Badge className="bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border-emerald-500/40">Sem exame</Badge>
             </motion.div>
           )}
 
@@ -178,12 +178,12 @@ function GradeRow({ row, onChange, onRemove }: {
             <motion.div key="exam" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
               className="space-y-2">
               <div className="text-xs text-muted-foreground">
-                Média <span className="font-mono text-amber-300">{fmt(est.avg)}</span> — vai para o exame
+                Média <span className="font-mono text-amber-700 dark:text-amber-300">{fmt(est.avg)}</span> — vai para o exame
               </div>
               <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
-                <Target className="h-4 w-4 text-amber-300 flex-shrink-0" />
-                <div className="text-sm text-amber-100">
-                  Precisa tirar <span className="text-lg font-bold font-mono text-amber-300">{fmt(est.needExam)}</span> no exame para não pegar DP
+                <Target className="h-4 w-4 text-amber-700 dark:text-amber-300 flex-shrink-0" />
+                <div className="text-sm text-amber-800 dark:text-amber-100">
+                  Precisa tirar <span className="text-lg font-bold font-mono text-amber-700 dark:text-amber-300">{fmt(est.needExam)}</span> no exame para não pegar DP
                 </div>
               </div>
             </motion.div>
@@ -192,8 +192,8 @@ function GradeRow({ row, onChange, onRemove }: {
           {est.kind === "exam-pending" && !est.possible && (
             <motion.div key="dp" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="flex items-center gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30">
-              <XCircle className="h-4 w-4 text-rose-300 flex-shrink-0" />
-              <div className="text-sm text-rose-100">
+              <XCircle className="h-4 w-4 text-rose-700 dark:text-rose-300 flex-shrink-0" />
+              <div className="text-sm text-rose-800 dark:text-rose-100">
                 Média <span className="font-mono">{fmt(est.avg)}</span> — DP (precisaria tirar {fmt(est.needExam)} no exame)
               </div>
             </motion.div>
@@ -202,9 +202,9 @@ function GradeRow({ row, onChange, onRemove }: {
           {est.kind === "passed-exam" && (
             <motion.div key="pe" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
               className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-              <Trophy className="h-4 w-4 text-emerald-300 flex-shrink-0" />
-              <div className="text-sm text-emerald-100 flex-1">
-                Aprovado no exame · final <span className="font-mono font-bold text-emerald-300">{fmt(est.finalGrade)}</span>
+              <Trophy className="h-4 w-4 text-emerald-700 dark:text-emerald-300 flex-shrink-0" />
+              <div className="text-sm text-emerald-800 dark:text-emerald-100 flex-1">
+                Aprovado no exame · final <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">{fmt(est.finalGrade)}</span>
               </div>
             </motion.div>
           )}
@@ -212,9 +212,9 @@ function GradeRow({ row, onChange, onRemove }: {
           {est.kind === "failed-exam" && (
             <motion.div key="fe" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="flex items-center gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30">
-              <XCircle className="h-4 w-4 text-rose-300 flex-shrink-0" />
-              <div className="text-sm text-rose-100">
-                DP · final <span className="font-mono font-bold text-rose-300">{fmt(est.finalGrade)}</span>
+              <XCircle className="h-4 w-4 text-rose-700 dark:text-rose-300 flex-shrink-0" />
+              <div className="text-sm text-rose-800 dark:text-rose-100">
+                DP · final <span className="font-mono font-bold text-rose-700 dark:text-rose-300">{fmt(est.finalGrade)}</span>
               </div>
             </motion.div>
           )}
@@ -457,10 +457,10 @@ export default function CalculadoraPage() {
           </h3>
           <ul className="text-sm text-muted-foreground space-y-2">
             <li>• <span className="text-foreground">Média</span> = (NP1 + NP2) ÷ 2</li>
-            <li>• Se Média <span className="text-emerald-300">≥ 7</span> → aprovado direto</li>
-            <li>• Se Média &lt; 7 → vai para <span className="text-amber-300">Exame</span></li>
-            <li>• Final = (Média + Exame) ÷ 2 — precisa <span className="text-emerald-300">≥ 5</span> para passar</li>
-            <li>• <AlertTriangle className="h-3 w-3 inline text-amber-300" /> Frequência mínima 75% (não calculada aqui)</li>
+            <li>• Se Média <span className="text-emerald-700 dark:text-emerald-300">≥ 7</span> → aprovado direto</li>
+            <li>• Se Média &lt; 7 → vai para <span className="text-amber-700 dark:text-amber-300">Exame</span></li>
+            <li>• Final = (Média + Exame) ÷ 2 — precisa <span className="text-emerald-700 dark:text-emerald-300">≥ 5</span> para passar</li>
+            <li>• <AlertTriangle className="h-3 w-3 inline text-amber-700 dark:text-amber-300" /> Frequência mínima 75% (não calculada aqui)</li>
           </ul>
         </Card>
       </main>

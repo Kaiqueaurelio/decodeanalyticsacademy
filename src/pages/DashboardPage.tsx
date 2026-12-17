@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { countDistinctDisciplines } from '@/lib/platform-counts';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 
@@ -291,7 +292,12 @@ export default function DashboardPage() {
     };
   }) : [];
   
-  const disciplinesTotal = new Set(apostilas.map((a) => a.category || 'Geral')).size;
+  const disciplinesTotal = countDistinctDisciplines(apostilas.map((a) => a.category));
+  const disciplinesStarted = countDistinctDisciplines(
+    apostilas
+      .filter((a) => readingProgress[a.id] && readingProgress[a.id].status !== 'nao-iniciada')
+      .map((a) => a.category),
+  );
   const apostilasIniciadas = Object.values(readingProgress).filter((item) => item.status !== 'nao-iniciada').length;
   const apostilasConcluidas = Object.values(readingProgress).filter((item) => item.status === 'concluida').length;
   const overallAccuracy = answeredExercises > 0 ? Math.round((stats.hits / answeredExercises) * 100) : 0;
@@ -370,7 +376,7 @@ export default function DashboardPage() {
               </div>
               <div className="flex flex-col">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground/60 leading-none">Disciplinas</span>
-                <span className="text-xs font-bold">{loading ? 'Carregando…' : `${disciplinesTotal} Ativas`}</span>
+                <span className="text-xs font-bold">{loading ? 'Carregando…' : `${disciplinesTotal} com conteúdo`}</span>
               </div>
             </div>
 
@@ -536,7 +542,7 @@ export default function DashboardPage() {
 
           <Reveal from="bottom" delay={50}>
             <ProgressSummaryRow
-              disciplinas={{ ativas: new Set(apostilas.map((a) => a.category || 'Geral')).size, total: disciplinesTotal }}
+              disciplinas={{ ativas: disciplinesStarted, total: disciplinesTotal }}
               atividades={{ concluidas: apostilasConcluidas, total: apostilas.length }}
               exercicios={{ resolvidos: answeredExercises, total: totalExercises }}
               apostilas={{ lidas: apostilasConcluidas, total: apostilas.length }}

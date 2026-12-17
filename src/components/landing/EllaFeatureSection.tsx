@@ -270,7 +270,7 @@ export function EllaFeatureSection() {
                     key={s.step}
                     className="flex gap-4 rounded-xl border border-border/50 bg-card/40 p-4"
                   >
-                    <span className="font-mono-label text-sm font-semibold text-primary">{s.step}</span>
+                    <span className="shrink-0 whitespace-nowrap font-mono-label text-sm font-semibold text-primary">{s.step}</span>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold leading-tight text-foreground">{s.title}</p>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{s.desc}</p>

@@ -26,7 +26,7 @@ describe('visibilidade das apostilas no painel administrativo', () => {
     expect(admin).toContain("const ap = apResult.error ? null : apResult.data");
     expect(admin).toContain("if (!apResult.error) {");
     expect(admin).toContain('Os dados já carregados foram preservados.');
-    expect(dashboard).toContain('a.error ? previous.apostilas');
+    expect(dashboard).toContain('counts.apostilasTotal ?? previous.apostilas');
     expect(dashboard).toContain('if (!list.error) setApostilas');
     expect(dashboard).toContain('Os dados anteriores foram preservados.');
   });

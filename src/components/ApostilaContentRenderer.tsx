@@ -648,18 +648,42 @@ function parseBlocks(rawInput: string): Block[] {
         i++; continue;
       }
 
-      // tabela markdown: detecta cabeçalho + separador
-      if (/^\|.+\|$/.test(trimmed) && i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())) {
-        flushParagraph();
-        const header = trimmed.slice(1, -1).split('|').map((c) => c.trim());
-        i += 2; // pula header + sep
-        const rows: string[][] = [];
-        while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())) {
-          rows.push(lines[i].trim().slice(1, -1).split('|').map((c) => c.trim()));
-          i++;
+      // tabela markdown (GFM): pipes externos opcionais, separador com
+      // células :?-{1,}:? e pipe escapado \| dentro da célula. Exige o
+      // mesmo nº de células no separador e no cabeçalho (>= 2 colunas)
+      // para não transformar prosa com pipe em tabela.
+      const splitTableRow = (line: string): string[] => {
+        const cells: string[] = [];
+        let current = '';
+        for (let k = 0; k < line.length; k++) {
+          if (line[k] === '\\' && line[k + 1] === '|') { current += '|'; k++; continue; }
+          if (line[k] === '|') { cells.push(current); current = ''; continue; }
+          current += line[k];
         }
-        blocks.push({ type: 'table', header, rows });
-        continue;
+        cells.push(current);
+        if (cells.length && cells[0].trim() === '') cells.shift();
+        if (cells.length && cells[cells.length - 1].trim() === '') cells.pop();
+        return cells.map((c) => c.trim());
+      };
+      const isTableSeparator = (line: string, columns: number): boolean => {
+        const cells = splitTableRow(line);
+        return cells.length === columns && cells.length >= 2 && cells.every((c) => /^:?-{1,}:?$/.test(c));
+      };
+      if (trimmed.includes('|') && i + 1 < lines.length) {
+        const header = splitTableRow(trimmed);
+        if (header.length >= 2 && header.some(Boolean) && isTableSeparator(lines[i + 1].trim(), header.length)) {
+          flushParagraph();
+          i += 2; // pula header + sep
+          const rows: string[][] = [];
+          while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
+            const row = splitTableRow(lines[i].trim());
+            if (row.length < 2) break;
+            rows.push(row);
+            i++;
+          }
+          blocks.push({ type: 'table', header, rows });
+          continue;
+        }
       }
 
       // blockquote

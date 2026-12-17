@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import type { Tables } from '@/integrations/supabase/types';
-import { isAudioFile, youtubeImmersiveEmbedUrl } from '@/lib/video-lessons';
+import { isAudioFile, youtubeImmersiveEmbedUrl, youtubeThumbnailUrl } from '@/lib/video-lessons';
 
 type Material = Tables<'materials'>;
 type Category = Tables<'categories'>;
@@ -152,9 +152,19 @@ export default function VideoLessonsPage() {
                 className="group overflow-hidden rounded-xl border border-border bg-card text-left shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="relative aspect-video w-full overflow-hidden bg-muted">
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/25 to-primary/5">
-                      <Video className="h-12 w-12 text-primary/60" />
-                    </div>
+                    {youtubeThumbnailUrl(lesson.file_url) ? (
+                      <img
+                        src={youtubeThumbnailUrl(lesson.file_url) as string}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/25 to-primary/5">
+                        <Video className="h-12 w-12 text-primary/60" />
+                      </div>
+                    )}
                   <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition group-hover:bg-black/35">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/60 backdrop-blur-sm transition group-hover:scale-110">
                       <Play className="ml-0.5 h-5 w-5 text-white" />

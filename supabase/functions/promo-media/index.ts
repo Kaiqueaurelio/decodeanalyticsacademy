@@ -37,7 +37,12 @@ Deno.serve(async (req) => {
       const url = new URL(req.url);
       const bucket = (url.searchParams.get('b') || 'announcements').trim();
       const path = (url.searchParams.get('p') || '').trim().replace(/^\/+/, '');
-      if (!ALLOWED_BUCKETS.has(bucket) || !path) {
+      // Allowlist dos formatos reais gravados: announcements/promos/<arquivo>
+      // ou announcements/<arquivo> (aviso direto), ads/ads/<arquivo> ou ads/<arquivo>.
+      const pathPattern = bucket === 'announcements'
+        ? /^(promos\/)?[A-Za-z0-9._-]+\.(jpg|jpeg|png|webp|gif)$/i
+        : /^(ads\/)?[A-Za-z0-9._-]+\.(jpg|jpeg|png|webp|gif)$/i;
+      if (!ALLOWED_BUCKETS.has(bucket) || !path || path.includes('..') || !pathPattern.test(path)) {
         return jsonResponse({ error: 'invalid params' }, 400, req);
       }
 
@@ -46,7 +51,7 @@ Deno.serve(async (req) => {
       if (error || !data) {
         return jsonResponse({ error: 'not found' }, 404, req);
       }
-      const contentType = data.type || 'image/png';
+      const contentType = ALLOWED_IMAGE_TYPES.has(data.type) ? data.type : 'image/png';
       const buffer = await data.arrayBuffer();
       return new Response(buffer, {
         status: 200,
@@ -54,6 +59,7 @@ Deno.serve(async (req) => {
           ...getCorsHeaders(req),
           'Content-Type': contentType,
           'Cache-Control': 'public, max-age=3600',
+          'X-Content-Type-Options': 'nosniff',
         },
       });
     }

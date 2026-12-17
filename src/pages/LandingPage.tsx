@@ -15,6 +15,9 @@ import heroPoster from '@/assets/hero-bg-poster.jpg.asset.json';
 import heroPosterWebp from '@/assets/hero-bg-poster.webp.asset.json';
 import heroPosterAvif from '@/assets/hero-bg-poster.avif.asset.json';
 import { Reveal } from '@/components/Reveal';
+import { useAuth } from '@/hooks/useAuth';
+import { useDisciplineCount } from '@/hooks/useDisciplineCount';
+import { formatCount } from '@/lib/platform-counts';
 
 /* ─── SEÇÕES ABAIXO DA DOBRA: carregadas sob demanda (menor bundle inicial / LCP) ─── */
 const TestimonialsSection = lazy(() => import('@/components/TestimonialsSection').then(m => ({ default: m.TestimonialsSection })));
@@ -131,6 +134,9 @@ const roadmap = [
 
 export default function LandingPage() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  const disciplineCount = useDisciplineCount();
+  const ctaTarget = user ? '/dashboard' : '/login';
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [appOrigin, setAppOrigin] = useState<string>('https://decodeanalyticsacademy.com.br');
   const heroVideoRef = useRef<HTMLVideoElement>(null);
@@ -409,10 +415,10 @@ export default function LandingPage() {
               </nav>
               <Button
                 size="sm"
-                onClick={() => navigate('/login')}
+                onClick={() => navigate(ctaTarget)}
                 className="rounded-full border border-white/15 bg-white/10 px-5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-white/20"
               >
-                Entrar <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                {authLoading ? '…' : user ? 'Ir para o dashboard' : 'Entrar'} <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
               </Button>
             </div>
             <div className="mx-auto mt-4 h-px max-w-7xl bg-gradient-to-r from-transparent via-white/20 to-transparent" />
@@ -442,7 +448,7 @@ export default function LandingPage() {
               </p>
               <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
                 <Button
-                  onClick={() => navigate('/login')}
+                  onClick={() => navigate(ctaTarget)}
                   className="group relative h-12 overflow-hidden rounded-full bg-[#00f0ff] px-8 text-sm font-bold text-[#050508] transition-all hover:bg-[#75f6ff] "
                 >
                   <span className="flex items-center gap-2">
@@ -460,7 +466,7 @@ export default function LandingPage() {
               </div>
               <div className="mx-auto mt-12 grid max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
                 <div className="hero-stat-card rounded-2xl border border-white/10 bg-[#0a0a14] p-4">
-                  <p className="text-2xl font-bold text-[#00f0ff]">48</p>
+                  <p className="text-2xl font-bold text-[#00f0ff]">{formatCount(disciplineCount)}</p>
                   <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">Disciplinas</p>
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-[#0a0a14] p-4">
@@ -548,14 +554,14 @@ export default function LandingPage() {
                     Disciplinas do 1º ao 8º semestre — com exercícios, resumos e material de apoio.
                   </p>
                   <div className="flex flex-wrap gap-2 mt-6">
-                    {['CC', 'SI', 'EC', '1º-8º Sem.', '48 Disciplinas'].map(tag => (
+                    {['CC', 'SI', 'EC', '1º-8º Sem.', `${formatCount(disciplineCount)} Disciplinas`].map(tag => (
                       <span key={tag} className="px-2.5 py-1 rounded text-[10px] font-semibold uppercase tracking-wider" style={{ background: 'rgba(0,240,255,0.06)', color: '#00f0ff', border: '1px solid rgba(0,240,255,0.12)' }}>
                         {tag}
                       </span>
                     ))}
                   </div>
                   <div className="mt-8">
-                    <button onClick={() => navigate('/login')} className="inline-flex items-center gap-2 text-sm font-semibold group-hover:gap-3 transition-all" style={{ color: '#00f0ff' }}>
+                    <button onClick={() => navigate(ctaTarget)} className="inline-flex items-center gap-2 text-sm font-semibold group-hover:gap-3 transition-all" style={{ color: '#00f0ff' }}>
                       Acessar apostilas <ArrowRight className="h-4 w-4" />
                     </button>
                   </div>
@@ -604,7 +610,7 @@ export default function LandingPage() {
                   Cada fase constrói sobre a anterior com apostilas e exercícios práticos.
                 </p>
                 <button
-                  onClick={() => navigate('/login')}
+                  onClick={() => navigate(ctaTarget)}
                   className="mt-8 inline-flex items-center gap-3 px-6 py-3 rounded-lg text-sm font-bold uppercase tracking-wider transition-all duration-300"
                   style={{ background: '#a855f7', color: '#fff' }}
                 >
@@ -794,7 +800,7 @@ export default function LandingPage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10">
             <button
-              onClick={() => navigate('/login')}
+              onClick={() => navigate(ctaTarget)}
               className="inline-flex items-center gap-3 px-8 py-4 rounded-lg text-sm font-bold uppercase tracking-wider transition-all duration-300"
               style={{ background: '#00f0ff', color: '#050508' }}
             >
@@ -835,7 +841,7 @@ export default function LandingPage() {
         >
           <div className="flex items-center gap-3">
             <Button
-              onClick={() => navigate('/login')}
+              onClick={() => navigate(ctaTarget)}
               className="h-11 flex-1 rounded-full bg-[#00f0ff] text-sm font-bold text-[#050508] hover:bg-[#75f6ff]"
             >
               Começar a estudar <ArrowRight className="ml-2 h-4 w-4" />

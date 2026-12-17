@@ -164,12 +164,13 @@ function Shelf({ title, books, progress, downloaded, favorites, onOpen, variant 
     <section>
       <h2 className="text-base font-semibold mb-3 px-0.5">{title}</h2>
       {/* Sangra para a borda da tela em mobile (compensa px-4 do container) */}
-      <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-3 -mx-4 sm:-mx-2 px-4 sm:px-2 snap-x snap-mandatory scrollbar-hide">
+      <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-3 -mx-4 sm:-mx-6 px-4 sm:px-6 scroll-px-4 sm:scroll-px-6 snap-x snap-proximity scrollbar-hide">
         {books.map((b) => (
           <div key={b.id} className="snap-start shrink-0" style={{ width: cardWidth }}>
             <BookCard book={b} progress={progress[b.id]?.percentage} isDownloaded={downloaded.has(b.id)} isFavorite={favorites.has(b.id)} onOpen={() => onOpen(b)} />
           </div>
         ))}
+        <div aria-hidden="true" className="w-1 shrink-0" />
       </div>
     </section>
   );
