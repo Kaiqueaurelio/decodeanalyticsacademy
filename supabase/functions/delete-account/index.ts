@@ -21,12 +21,9 @@ Deno.serve(async (req) => {
   const auth = await requireUser(req, corsHeaders);
   if (!auth.ok) return auth.response;
 
-  let confirmation = "";
-  try {
-    const body = await req.json();
-    confirmation = String(body?.confirmation ?? "");
-  } catch { /* cai na confirmação abaixo */ }
-  if (confirmation !== "EXCLUIR") return json({ error: "Confirmation required" }, 400);
+  let body: Record<string, unknown> = {};
+  try { body = await req.json(); } catch { /* cai na confirmação abaixo */ }
+  if (body.confirmation !== "EXCLUIR") return json({ error: "Confirmation required" }, 400);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
