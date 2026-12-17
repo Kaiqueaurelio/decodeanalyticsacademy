@@ -18,6 +18,7 @@ import { motionTokens, type AsyncStatus } from '@/lib/motion';
 import { SECURITY_COPY } from '@/lib/security-copy';
 import { GlitchText } from '@/components/login/GlitchText';
 import { LoginSuccessAnimation } from '@/components/login/LoginSuccessAnimation';
+import { LoginErrorDominoes } from '@/components/login/LoginErrorDominoes';
 import { AuthRequestTimeout, fetchAuthResponse } from '@/lib/auth-request';
 import { normalizePostLoginDestination } from '@/lib/auth-navigation';
 
@@ -586,6 +587,7 @@ export default function LoginPage() {
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[#0b0f0d] text-[#effff2] selection:bg-[#d7ff4f]/30">
       {submitStatus === 'success' && <LoginSuccessAnimation />}
+      {submitStatus === 'error' && <LoginErrorDominoes />}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(215,255,79,0.12),transparent_30%),radial-gradient(circle_at_85%_80%,rgba(79,255,177,0.09),transparent_28%)]" />
       <div className="pointer-events-none absolute inset-0 opacity-[0.055] [background-image:linear-gradient(rgba(255,255,255,0.22)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.22)_1px,transparent_1px)] [background-size:36px_36px]" />
 
