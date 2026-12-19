@@ -382,3 +382,112 @@ describe('quinta rodada — caminho HTML (editor rich text)', () => {
     expect(container.querySelector('pre')?.textContent).toContain('FITA');
   });
 });
+
+describe('sexta rodada — resíduos Aspectos Teóricos e Redes', () => {
+  it('tabela Parte 4: spans nas células, colunas vazias e termo fora dos pipes', () => {
+    const content = [
+      '<p>| <span style="color:#fff"></span> | <span>CONCEITO</span> | <span></span> | <span>DEFINIÇÃO APRESENTADA</span> | <span></span> | <span></span> |</p>',
+      '<p>| <span></span> | <span>---------------------</span> | <span>------------------------------------------------------------</span> | <span></span> | <span></span> | <span></span> |</p>',
+      '<p>Algoritmo</p>',
+      '<p>| <span></span> | <span>Coleção de instruções</span> | <span></span> | <span></span> | <span></span> | <span></span> |</p>',
+      '<p>Modelo intuitivo</p>',
+      '<p>| | Modelo relacionado aos procedimentos de cálculo | | | | |</p>',
+      '<p>Máquina de Turing</p>',
+      '<p>| Máquina utilizada para realizar cálculos/procedimentos | | |</p>',
+      '<p>FITA | LOCAL ONDE OS SÍMBOLOS DA ENTRADA SÃO REPRESENTADOS</p>',
+      '<p>Estado inicial | Estado indicado por uma seta</p>',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const table = container.querySelector('table');
+    expect(table).not.toBeNull();
+    expect(table?.querySelectorAll('th').length).toBe(2);
+    expect(table?.textContent).toContain('CONCEITO');
+    expect(table?.textContent).toContain('Algoritmo');
+    expect(table?.textContent).toContain('Coleção de instruções');
+    expect(table?.textContent).toContain('Modelo intuitivo');
+    expect(table?.textContent).toContain('Máquina de Turing');
+    expect(table?.textContent).toContain('FITA');
+    expect(table?.textContent).toContain('Estado inicial');
+    expect(container.textContent).not.toContain('---------------------');
+    expect(container.textContent).not.toContain('|');
+  });
+
+  it('tabela em div aninhado com <br> separando linhas e spans', () => {
+    const content = '<div><div><p>| <span>CARACTERÍSTICA</span> | <span>PROBLEMA DECIDÍVEL</span> | <span>PROBLEMA INDECIDÍVEL</span> |<br>| <span>-------------------------------------------</span> | <span>------------------------------------</span> | <span>-----------</span> |<br>| <span>Para sempre</span> | <span>Sim</span> | <span>Não necessariamente</span> |<br>| Resposta | Sempre existe | Pode não existir |</p></div></div>';
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const table = container.querySelector('table');
+    expect(table).not.toBeNull();
+    expect(table?.querySelectorAll('th').length).toBe(3);
+    expect(table?.textContent).toContain('PROBLEMA DECIDÍVEL');
+    expect(table?.textContent).toContain('Para sempre');
+    expect(table?.textContent).toContain('Pode não existir');
+    expect(container.textContent).not.toContain('-------------------------------------------');
+    expect(container.textContent).not.toContain('|');
+  });
+
+  it('chip inline com pontuação/espaço/span não vaza barra nem chip', () => {
+    const content = String.raw`Estado atual: <code>\S0\.</code> Símbolo lido: ` + '`\\A\\,`' + String.raw` próximo <code> \(S_1\). </code> saída <code><span>\Y\</span>;</code> e <code> \β\ </code> fim.`;
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    expect(container.textContent).toContain('S0.');
+    expect(container.textContent).toContain('A,');
+    expect(container.textContent).toContain('Y;');
+    expect(container.textContent).toContain('β');
+    expect(container.textContent).not.toContain('\\');
+    expect(container.querySelector('code')).toBeNull();
+  });
+
+  it('fita box-drawing em cerca e em <pre> vira diagrama limpo, sem cabeçalho de código', () => {
+    const fenced = render(<ApostilaContentRenderer content={'```text\n┌───┬───┬───┬───┐\n│ 1 │ 0 │ 1 │ β │\n└───┴───┴───┴───┘\n        ▲\n  CABEÇA DE LEITURA\n```'} />);
+    expect(fenced.container.querySelector('pre')?.textContent).toContain('CABEÇA DE LEITURA');
+    expect(fenced.container.querySelector('pre')?.textContent).toContain('│ 1 │ 0 │ 1 │ β │');
+    expect(fenced.container.querySelector('table')).toBeNull();
+    expect(fenced.container.textContent).not.toContain('Copiar código');
+    const html = render(<ApostilaContentRenderer content={'<pre>┌───┬───┐\n│ 1 │ 0 │\n└───┴───┘\n    ▲ CABEÇA DE LEITURA</pre>'} />);
+    expect(html.container.querySelector('pre')?.textContent).toContain('CABEÇA DE LEITURA');
+    expect(html.container.textContent).not.toContain('Copiar código');
+  });
+
+  it('checklist Redes: * solto em linha própria antes de cada item', () => {
+    const { container } = render(<ApostilaContentRenderer content={'*\nO que é uma rede de computadores;\n*\nCamadas do modelo OSI;\n*\nProtocolos TCP e UDP;'} />);
+    expect(container.textContent).toContain('O que é uma rede de computadores');
+    expect(container.textContent).toContain('Camadas do modelo OSI');
+    expect(container.textContent).toContain('Protocolos TCP e UDP');
+    expect(container.textContent).not.toContain('*');
+    expect(container.querySelectorAll('li').length).toBe(3);
+  });
+
+  it('Redes 2ª metade: tabela ARP em headings e itens * em heading/lista', () => {
+    const content = [
+      '## | Campo | Valor |',
+      '## | --- | --- |',
+      '## | IP | 192.168.0.1 |',
+      '## | MAC | AA:BB:CC |',
+      '',
+      '## * VLANs;',
+      '- * NAT;',
+      '### * HTTPS;',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const table = container.querySelector('table');
+    expect(table).not.toBeNull();
+    expect(table?.textContent).toContain('192.168.0.1');
+    expect(table?.textContent).toContain('AA:BB:CC');
+    expect(container.textContent).toContain('VLANs;');
+    expect(container.textContent).toContain('NAT;');
+    expect(container.textContent).toContain('HTTPS;');
+    expect(container.textContent).not.toContain('*');
+    expect(container.textContent).not.toContain('|');
+    expect(container.querySelector('h1,h2,h3')).toBeNull();
+  });
+});
+
+describe('sexta rodada — não regredir o que já funcionava', () => {
+  it('tabela normal preserva célula vazia legítima e chip de código de verdade', () => {
+    const { container } = render(<ApostilaContentRenderer content={'| Conceito | Definição |\n| --- | --- |\n| Decidível |  |\n| Indecidível | Não para |\n\nUse `console.log()` e `return;` no código.'} />);
+    const table = container.querySelector('table');
+    expect(table?.querySelectorAll('th').length).toBe(2);
+    expect(table?.textContent).toContain('Indecidível');
+    expect(container.querySelectorAll('code').length).toBe(2);
+    expect(container.textContent).toContain('console.log()');
+  });
+});

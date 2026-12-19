@@ -141,13 +141,22 @@ function renderInline(input: string): { __html: string } {
     return /^\\{1,2}\([\s\S]+\\{1,2}\)$/.test(t)
       || /^\$[^$]+\$$/.test(t)
       || /^\\?[A-Za-z]\w*\\?$/.test(t) && /[\\_\d]/.test(t)
-      || /^[A-Za-z](?:_\{?\w+\}?|\d+)$/.test(t)
+      || /^[A-Za-z](?:_\{?\w+\}?|\d+)?$/.test(t)
       || /^\\?[δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃]\\?$/.test(t);
   };
+  // Chip pode trazer a pontuação da frase dentro dele (<code>\S0\.</code>,
+  // `\A\,`, <code> \(S_1\). </code>, <code><span>\Y\</span>;</code>):
+  // separa núcleo math + pontuação e preserva a pontuação fora do chip.
+  const chipMath = (inner: string): string | null => {
+    const plain = inner.replace(/<[^>]+>/g, '').trim();
+    const punctMatch = plain.match(/^(.*?)\s*([.,;:!?]+)$/s);
+    const core = punctMatch ? punctMatch[1].trim() : plain;
+    const punct = punctMatch ? punctMatch[2] : '';
+    return core && mathOnlyInner(core) ? `${core}${punct}` : null;
+  };
   input = input
-    .replace(/<code\b[^>]*>([\s\S]*?)<\/code\s*>/gi, (full, inner: string) =>
-      mathOnlyInner(inner.replace(/<[^>]+>/g, '')) ? inner.replace(/<[^>]+>/g, '').trim() : full)
-    .replace(/`([^`\n]+)`/g, (full, inner: string) => (mathOnlyInner(inner) ? inner.trim() : full));
+    .replace(/<code\b[^>]*>([\s\S]*?)<\/code\s*>/gi, (full, inner: string) => chipMath(inner) ?? full)
+    .replace(/`([^`\n]+)`/g, (full, inner: string) => chipMath(inner) ?? full);
 
   // Se o input já parece ser HTML sanitizado (com tags span/div/style injetadas pelo editor)
   // precisamos tomar cuidado para não escapar as tags HTML válidas que o editor usa
@@ -249,6 +258,7 @@ type Block =
   | { type: 'table'; header: string[]; rows: string[][] }
   | { type: 'html-table'; html: string }
   | { type: 'code'; lang: string; code: string }
+  | { type: 'diagram'; code: string }
   | {
       type: 'image';
       alt: string;
@@ -604,20 +614,32 @@ function unwrapHtmlBlocks(text: string): string {
       || /^\s*(?:\$\$|\[[ xX]\])/.test(plain)
       || /^\s*#{1,6}\s/.test(plain);
   };
-  return text
+  let out = text
     .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi,
       (_m, level: string, inner: string) => `\n\n${'#'.repeat(Number(level))} ${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, ' ').trim()}\n\n`)
     .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre\s*>/gi, (full, inner: string) => {
       const plain = inner.replace(/<\/?code\b[^>]*>/gi, '');
-      return plain.includes('|') && /-{3,}/.test(plain) ? `\n\n${plain.trim()}\n\n` : full;
+      const isDiagram = /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲]/.test(plain) || /FITA|CABE[ÇC]A DE LEITURA/i.test(plain);
+      return (plain.includes('|') && /-{3,}/.test(plain)) || isDiagram ? `\n\n${plain.trim()}\n\n` : full;
     })
-    .replace(/<li\b[^>]*>([\s\S]*?)<\/li\s*>/gi,
-      (_m, inner: string) => `\n- ${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, ' ').trim()}`)
+    .replace(/<li\b[^>]*>([\s\S]*?)<\/li\s*>/gi, (_m, inner: string) =>
+      /[|│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄]/.test(inner.replace(/<[^>]+>/g, ' '))
+        ? `\n${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, '\n').trim()}\n`
+        : `\n- ${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, ' ').trim()}`)
     .replace(/<\/?(?:ul|ol)\b[^>]*>/gi, '\n')
     .replace(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote\s*>/gi,
-      (_m, inner: string) => `\n\n> ${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, ' ').trim()}\n\n`)
-    .replace(/<(p|div)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, (full, _tag: string, inner: string) =>
-      innerNeedsLines(inner) ? `\n${inner.trim()}\n` : full);
+      (_m, inner: string) => innerNeedsLines(inner)
+        ? `\n\n${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, '\n').trim()}\n\n`
+        : `\n\n> ${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, ' ').trim()}\n\n`);
+  // <p>/<div> aninhados (<div><div><p>|...|<br>|---|</p></div></div>):
+  // desembrulha do mais interno para fora, repetindo até estabilizar.
+  for (let pass = 0; pass < 5; pass++) {
+    const next = out.replace(/<(p|div)\b[^>]*>((?:(?!<\/?(?:p|div)\b)[\s\S])*?)<\/\1\s*>/gi,
+      (full, _tag: string, inner: string) => (innerNeedsLines(inner) ? `\n${inner.trim()}\n` : full));
+    if (next === out) break;
+    out = next;
+  }
+  return out;
 }
 
 /** Quebra o conteúdo de uma seção em blocos tipados. */
@@ -661,6 +683,19 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
   for (const seg of segments) {
     if (seg.isCode) {
       const { lang, code } = seg.isCode;
+      // Cerca só com desenho box-drawing/fita é diagrama, não código:
+      // pre limpo, sem cabeçalho "Código · N linhas" nem pipes de tabela.
+      const plainCode = code.replace(/<[^>]+>/g, '');
+      const boxLines = plainCode.split('\n').filter((l) => /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝]/.test(l)).length;
+      const isFitaDiagram = boxLines >= 2
+        || (/FITA|CABE[ÇC]A DE LEITURA/i.test(plainCode) && /[▼▲│]/.test(plainCode));
+      if (isFitaDiagram) {
+        blocks.push({
+          type: 'diagram',
+          code: plainCode.replace(/\|/g, '│').split('\n').map((l) => l.replace(/\s+$/, '')).join('\n').trim(),
+        });
+        continue;
+      }
       // Seção inteira salva dentro de cerca markdown/text: renderiza o
       // markdown interno em vez de mostrar ###, ** e tabelas crus.
       const looksLikeMarkdownDoc = /^(#{1,6}\s|\|.*\||[-*+]\s|\d+[.)]\s)/m.test(code)
@@ -700,6 +735,43 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       paragraph = [];
     };
 
+    // Helpers de tabela pipe (markdown ou HTML desembrulhado). Células podem
+    // trazer <span> de estilo — inclusive span vazio fingindo coluna vazia —
+    // então detecção e "vazio" olham o texto sem tags.
+    const plainCell = (c: string) => c.replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').trim();
+    const stripRowPrefix = (t: string) => t.trim()
+      .replace(/^(?:<\/?(?:p|div|li|span)\b[^>]*>\s*)+(?=\|)/i, '')
+      .replace(/(?<=\|)\s*(?:<\/(?:p|div|li|span)>\s*)+$/i, '')
+      .replace(/^(?:>\s*)+(?=\|)/, '')
+      .replace(/^(?:[-*+]|\d+[.)])\s+(?=\|)/, '')
+      .replace(/^#{1,6}\s+(?=\|)/, '');
+    const isTableRow = (rawT: string) => {
+      const t = plainCell(stripRowPrefix(rawT));
+      return t.includes('|') && t.split('|').length >= 2 && /[A-Za-zÀ-ÿ0-9]/.test(t);
+    };
+    const isTableSep = (rawT: string) => {
+      const t = plainCell(stripRowPrefix(rawT));
+      return /^[|\s:.-]+$/.test(t) && t.includes('-') && t.includes('|');
+    };
+    // Pipes duplicados ('|| Conceito || Definição ||') normalizam; células
+    // vazias (ou só <span></span>) viram '' para a compactação de colunas.
+    const splitRowRaw = (rawT: string) => stripRowPrefix(rawT)
+      .replace(/\\\|/g, '\u0001')
+      .replace(/\|{2,}/g, '|')
+      .replace(/^\|/, '').replace(/\|$/, '')
+      .split('|')
+      .map((c) => {
+        const cell = c.trim().replace(/\u0001/g, '|');
+        return plainCell(cell) === '' ? '' : cell;
+      });
+    const dropEmptyExtremes = (cells: string[]) => {
+      const out = [...cells];
+      while (out.length > 1 && out[0] === '') out.shift();
+      while (out.length > 1 && out[out.length - 1] === '') out.pop();
+      return out;
+    };
+    const splitRow = (rawT: string) => dropEmptyExtremes(splitRowRaw(rawT));
+
     while (i < lines.length) {
       const line = lines[i];
       const trimmed = line.trim();
@@ -732,8 +804,17 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       }
 
       // heading hash residual; conteúdos antigos podem ter salvo o áudio dentro do título.
+      // Linha de tabela salva como heading (## | Campo | Valor |) NÃO é título:
+      // cai na detecção de tabela abaixo (stripRowPrefix remove os #).
+      // Item de lista salvo como heading (## * VLANs;) vira item, sem o *.
       const hMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
-      if (hMatch) {
+      if (hMatch && isTableSep(trimmed)) { i++; continue; }
+      if (hMatch && /^[*+\-•]\s+\S/.test(hMatch[2].trim())) {
+        flushParagraph();
+        blocks.push({ type: 'list', items: [hMatch[2].trim().replace(/^[*+\-•]\s+/, '')], ordered: false });
+        i++; continue;
+      }
+      if (hMatch && !isTableRow(trimmed)) {
         flushParagraph();
         const embedded = splitEmbeddedAudioPlayer(hMatch[2]);
         if (embedded) {
@@ -854,42 +935,58 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
             break;
           }
           if (!isArtLine(lines[i])) break;
-          art.push(lines[i].replace(/<\/?(?:p|div)\b[^>]*>/gi, '').replace(/\s+$/, ''));
+          art.push(lines[i].replace(/<[^>]+>/g, '').replace(/\|/g, '│').replace(/\s+$/, ''));
           i++;
         }
-        if (art.length) blocks.push({ type: 'code', lang: 'text', code: art.join('\n') });
+        if (art.length) blocks.push({ type: 'diagram', code: art.join('\n') });
         continue;
       }
 
-      // tabela markdown: detecta cabeçalho + separador
-      const stripRowPrefix = (t: string) => t.trim()
-        // Tags de bloco residuais do caminho HTML (<p>| ... |</p>)
-        .replace(/^(?:<\/?(?:p|div|li|span)\b[^>]*>\s*)+(?=\|)/i, '')
-        .replace(/(?<=\|)\s*(?:<\/(?:p|div|li|span)>\s*)+$/i, '')
-        .replace(/^(?:>\s*)+(?=\|)/, '')
-        .replace(/^(?:[-*+]|\d+[.)])\s+(?=\|)/, '')
-        .replace(/^#{1,6}\s+(?=\|)/, '');
-      const isTableRow = (rawT: string) => { const t = stripRowPrefix(rawT); return t.includes('|') && t.split('|').length >= 2 && /[A-Za-zÀ-ÿ0-9]/.test(t); };
-      const isTableSep = (rawT: string) => { const t = stripRowPrefix(rawT); return /^[|\s:.-]+$/.test(t) && t.includes('-') && t.includes('|'); };
-      // Pipes duplicados nas pontas/meio ('|| Conceito || Definição ||') e
-      // células vazias extremas ('| | --- | --- | | |') normalizam antes do parse.
-      const splitRow = (rawT: string) => {
-        const cells = stripRowPrefix(rawT)
-          .replace(/\\\|/g, '\u0001')
-          .replace(/\|{2,}/g, '|')
-          .replace(/^\|/, '').replace(/\|$/, '')
-          .split('|').map((c) => c.trim().replace(/\u0001/g, '|'));
-        while (cells.length > 1 && cells[0] === '') cells.shift();
-        while (cells.length > 1 && cells[cells.length - 1] === '') cells.pop();
+      // tabela markdown: detecta cabeçalho + separador.
+      // Formato quebrado da Parte 4: cabeçalho com colunas vazias no meio
+      // ('| | CONCEITO | | DEFINIÇÃO | | |') e corpo alternando termo fora
+      // dos pipes ('Algoritmo') com linha só da definição ('| | Coleção...').
+      // Nesse modo as colunas vazias são compactadas e a linha é reconstruída
+      // juntando termo + definição. Tabela normal preserva células vazias.
+      const normalizeTableRow = (rawT: string, headerLen: number, compact: boolean) => {
+        let cells = compact
+          ? splitRowRaw(rawT).filter((c) => c !== '')
+          : splitRow(rawT);
+        if (cells.length > headerLen) {
+          cells = [...cells.slice(0, headerLen - 1), cells.slice(headerLen - 1).join(' ')];
+        }
+        while (cells.length < headerLen) cells.push('');
         return cells;
       };
-      // Separadora pode vir após linhas em branco (cada linha da tabela num
-      // <p> próprio, desembrulhado com quebras entre elas).
+      const termOutsidePipes = (idx: number, headerLen: number, compact: boolean) => {
+        // Linha curta sem pipes seguida de linha pipe "deficiente"
+        // (menos células úteis que o cabeçalho) = termo + definição.
+        const term = plainCell(lines[idx].trim())
+          .replace(/^#{1,6}\s+/, '')
+          .replace(/^[*+\-•]\s+/, '')
+          .trim();
+        if (!term || term.length > 80 || term.includes('|')) return null;
+        if (/[.!?:]$/.test(term) || /^(?:[-*+]|\d+[.)])\s/.test(lines[idx].trim())) return null;
+        let j = idx + 1;
+        while (j < lines.length && !lines[j].trim()) j++;
+        if (j >= lines.length || j - idx > 3) return null;
+        const next = lines[j].trim();
+        if (!isTableRow(next) || isTableSep(next)) return null;
+        const cells = compact
+          ? splitRowRaw(next).filter((c) => c !== '')
+          : splitRow(next).filter((c) => c !== '');
+        if (cells.length === 0 || cells.length >= headerLen) return null;
+        const row = [term, ...cells];
+        while (row.length < headerLen) row.push('');
+        return { row: row.slice(0, headerLen), nextIdx: j + 1 };
+      };
       let sepIdx = i + 1;
       while (sepIdx < lines.length && !lines[sepIdx].trim()) sepIdx++;
       if (isTableRow(trimmed) && sepIdx < lines.length && sepIdx - i <= 3 && isTableSep(lines[sepIdx].trim())) {
         flushParagraph();
-        const header = splitRow(trimmed);
+        const headerTrimmed = splitRow(trimmed);
+        const compact = headerTrimmed.some((c) => c === '');
+        const header = compact ? headerTrimmed.filter((c) => c !== '') : headerTrimmed;
         i = sepIdx + 1; // pula header + brancos + sep
         const rows: string[][] = [];
         while (i < lines.length) {
@@ -898,12 +995,22 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
             // Tabela "solta": linha em branco entre linhas não encerra a tabela
             let j = i + 1;
             while (j < lines.length && !lines[j].trim()) j++;
-            if (j < lines.length && isTableRow(lines[j].trim()) && !isTableSep(lines[j].trim())) { i = j; continue; }
+            if (j < lines.length && ((isTableRow(lines[j].trim()) && !isTableSep(lines[j].trim()))
+              || termOutsidePipes(j, header.length, compact))) { i = j; continue; }
             break;
           }
-          if (!isTableRow(t) || isTableSep(t)) break;
-          rows.push(splitRow(t));
-          i++;
+          if (isTableRow(t) && !isTableSep(t)) {
+            rows.push(normalizeTableRow(t, header.length, compact));
+            i++;
+            continue;
+          }
+          const rebuilt = termOutsidePipes(i, header.length, compact);
+          if (rebuilt) {
+            rows.push(rebuilt.row);
+            i = rebuilt.nextIdx;
+            continue;
+          }
+          break;
         }
         blocks.push({ type: 'table', header, rows });
         continue;
@@ -911,18 +1018,25 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
 
       // tabela sem linha separadora: 3+ linhas com pipes e mesmo nº de colunas
       if (isTableRow(trimmed) && !isTableSep(trimmed)) {
-        const cols = splitRow(trimmed).length;
-        let j = i;
+        const headerTrimmed = splitRow(trimmed);
+        const compact = headerTrimmed.some((c) => c === '');
+        const header = compact ? headerTrimmed.filter((c) => c !== '') : headerTrimmed;
+        const cols = header.length;
+        let j = i + 1;
         const pipeRows: string[][] = [];
         while (j < lines.length) {
           const t = lines[j].trim();
-          if (!t || !isTableRow(t) || isTableSep(t) || splitRow(t).length !== cols) break;
-          pipeRows.push(splitRow(t));
+          if (!t || !isTableRow(t) || isTableSep(t)) break;
+          const cells = compact
+            ? splitRowRaw(t).filter((c) => c !== '')
+            : splitRow(t);
+          if (cells.length !== cols) break;
+          pipeRows.push(cells);
           j++;
         }
-        if (pipeRows.length >= 3 && cols >= 2) {
+        if (pipeRows.length >= 2 && cols >= 2) {
           flushParagraph();
-          blocks.push({ type: 'table', header: pipeRows[0], rows: pipeRows.slice(1) });
+          blocks.push({ type: 'table', header, rows: pipeRows });
           i = j;
           continue;
         }
@@ -938,10 +1052,10 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
           const t = lines[i];
           if (!t.trim()) break;
           if (!isAsciiArt(t.trim()) && !/^\s*\|.*\|\s*$/.test(t) && !/^\s*[▼▲►◄]\s*$/.test(t)) break;
-          art.push(t.replace(/\s+$/, ''));
+          art.push(t.replace(/<[^>]+>/g, '').replace(/\|/g, '│').replace(/\s+$/, ''));
           i++;
         }
-        if (art.length) blocks.push({ type: 'code', lang: 'text', code: art.join('\n') });
+        if (art.length) blocks.push({ type: 'diagram', code: art.join('\n') });
         continue;
       }
 
@@ -957,6 +1071,30 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
         continue;
       }
 
+      // checklist Redes: marcador '*' solto em linha própria antes de cada
+      // item ('*\nO que é uma rede...;\n*\nCamadas...;') vira lista de verdade.
+      if (/^[*•]$/.test(plainCell(trimmed))) {
+        const items: string[] = [];
+        let j = i;
+        while (j < lines.length) {
+          if (!/^[*•]$/.test(plainCell(lines[j].trim()))) break;
+          let k = j + 1;
+          while (k < lines.length && !lines[k].trim()) k++;
+          if (k >= lines.length || k - j > 3) break;
+          const itemLine = lines[k].trim();
+          if (/^[*•]$/.test(plainCell(itemLine)) || /^#{1,6}\s/.test(itemLine) || isTableRow(itemLine)) break;
+          items.push(itemLine.replace(/<\/?(?:p|div|li)\b[^>]*>/gi, '').trim());
+          j = k + 1;
+          while (j < lines.length && !lines[j].trim()) j++;
+        }
+        if (items.length) {
+          flushParagraph();
+          blocks.push({ type: 'list', items, ordered: false });
+          i = j;
+          continue;
+        }
+      }
+
       // lista (não-ordenada ou ordenada)
       const ulMatch = trimmed.match(/^[*+\-•]\s+(.+)$/);
       const olMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
@@ -964,15 +1102,18 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
         flushParagraph();
         const ordered = !!olMatch;
         const items: string[] = [];
+        // Item com marcador duplicado ('- * NAT;') perde o segundo marcador;
+        // item que é só o marcador ('- *', de <li>*</li>) é descartado.
+        const cleanItem = (raw: string) => raw.trim().replace(/^[*+•]\s+/, '').trim();
         while (i < lines.length) {
           const t = lines[i].trim();
           const u = t.match(/^[*+\-•]\s+(.+)$/);
           const o = t.match(/^\d+[.)]\s+(.+)$/);
-          if (ordered && o) { items.push(o[1]); i++; }
-          else if (!ordered && u) { items.push(u[1]); i++; }
+          if (ordered && o) { const it = cleanItem(o[1]); if (it && !/^[*•]$/.test(it)) items.push(it); i++; }
+          else if (!ordered && u) { const it = cleanItem(u[1]); if (it && !/^[*•]$/.test(it)) items.push(it); i++; }
           else break;
         }
-        blocks.push({ type: 'list', items, ordered });
+        if (items.length) blocks.push({ type: 'list', items, ordered });
         continue;
       }
 
@@ -1086,6 +1227,17 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
           <code className={`language-${lang}`}>{code}</code>
         </pre>
       )}
+    </figure>
+  );
+}
+
+/** Diagrama ASCII/box-drawing (fita): pre limpo, sem cabeçalho de código. */
+function DiagramBlock({ code }: { code: string }) {
+  return (
+    <figure className="my-4 sm:my-6 rounded-xl border border-border/60 bg-muted/40 overflow-hidden min-w-0 max-w-full">
+      <pre data-allow-copy className="m-0 p-3 sm:p-4 overflow-x-auto text-[12px] sm:text-[13px] leading-relaxed font-mono text-foreground/90 select-text max-w-full">
+        {code}
+      </pre>
     </figure>
   );
 }
@@ -1655,6 +1807,7 @@ export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle,
       {blocks.map((b, i) => {
         switch (b.type) {
           case 'code': return <CodeBlock key={i} lang={b.lang} code={b.code} />;
+          case 'diagram': return <DiagramBlock key={i} code={b.code} />;
           case 'image': return (
             <ImageBlock
               key={i}
