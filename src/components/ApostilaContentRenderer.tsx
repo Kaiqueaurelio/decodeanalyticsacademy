@@ -122,6 +122,8 @@ function renderInline(input: string): { __html: string } {
     // Importadores às vezes duplicam a barra: \\(x\\) deve virar \\(x\\)
     .replace(/\\\\([()\[\]])/g, '\\$1')
     // Aspas e cifrões escapados vazando do importador: \"S0\" -> "S0", \$x\$ -> $x$
+    .replace(/\\([δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])/g, '$1')
+    .replace(/\\([A-Za-z]\w*)\\/g, '$1')
     .replace(/\\"/g, '"')
     .replace(/\\\$/g, '$');
 
@@ -129,6 +131,7 @@ function renderInline(input: string): { __html: string } {
   // precisamos tomar cuidado para não escapar as tags HTML válidas que o editor usa
   // TipTap gera HTML como <span style="font-family: ...; font-size: ...; color: ...">texto</span>
   
+  input = input.replace(/^\s*\[ \]\s*/,'☐ ').replace(/^\s*\[[xX]\]\s*/,'☑ ');
   // 0. Extrai fórmulas matemáticas ANTES de qualquer escape
   const mathPlaceholders: string[] = [];
   let safe = input
@@ -537,7 +540,7 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       if (['markdown', 'md', 'text', ''].includes(lang) && looksLikeMarkdownDoc && depth < 2) {
         blocks.push(...parseBlocks(code, depth + 1));
       } else {
-        blocks.push({ type: 'code', lang, code });
+        blocks.push({ type: 'code', lang, code: code.split('\n').filter((l,idx,a)=>!(l.trim() && l===a[idx-1])).join('\n') });
       }
       continue;
     }
@@ -615,6 +618,8 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
             }
           }
           blocks.push({ type: 'audio', label: embedded.audio.label, url: embedded.audio.url });
+        } else if (/[;]$/.test(hMatch[2].trim()) || /^[a-z]\)\s/.test(hMatch[2].trim())) {
+          blocks.push({ type: 'paragraph', content: hMatch[2].trim() });
         } else {
           const headingContent = normalizeHeadingText(hMatch[2]);
           if (headingContent) {
@@ -701,10 +706,21 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
         i++; continue;
       }
 
+      // diagrama ASCII com pipes (fita): setas/caixas nas linhas vizinhas
+      const asciiNear = [trimmed, lines[i+1]?.trim()||'', lines[i+2]?.trim()||''].some(t=>/[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄]/.test(t));
+      if (asciiNear && (trimmed.includes('|') || /[▼▲│]/.test(trimmed))) {
+        flushParagraph();
+        const art: string[] = [];
+        while (i < lines.length && lines[i].trim() && (/[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄|]/.test(lines[i]))) { art.push(lines[i].replace(/\s+$/,'')); i++; }
+        if (art.length) blocks.push({ type: 'code', lang: 'text', code: art.join('\n') });
+        continue;
+      }
+
       // tabela markdown: detecta cabeçalho + separador
-      const isTableRow = (t: string) => t.includes('|') && t.split('|').length >= 2 && /[A-Za-zÀ-ÿ0-9]/.test(t);
+      const stripRowPrefix = (t: string) => t.replace(/^(?:[-*+]|\d+[.)])\s+(?=\|)/, '').replace(/^#{1,6}\s+(?=\|)/, '');
+      const isTableRow = (rawT: string) => { const t = stripRowPrefix(rawT); return t.includes('|') && t.split('|').length >= 2 && /[A-Za-zÀ-ÿ0-9]/.test(t); };
       const isTableSep = (t: string) => /^[|\s:.-]+$/.test(t) && t.includes('-') && t.includes('|');
-      const splitRow = (t: string) => t.replace(/^\|/, '').replace(/\|$/, '')
+      const splitRow = (rawT: string) => stripRowPrefix(rawT).replace(/^\|/, '').replace(/\|$/, '')
         .replace(/\\\|/g, '\u0001').split('|').map((c) => c.trim().replace(/\u0001/g, '|'));
       if (isTableRow(trimmed) && i + 1 < lines.length && isTableSep(lines[i + 1].trim())) {
         flushParagraph();

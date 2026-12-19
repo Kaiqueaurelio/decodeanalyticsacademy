@@ -229,3 +229,62 @@ describe('segunda rodada — Aspectos Teóricos partes 3 e 4', () => {
     expect(container.querySelector('table')?.textContent).toContain('1');
   });
 });
+
+describe('terceira rodada — casos exatos da tela', () => {
+  it('bloco misto símbolo Unicode + LaTeX renderiza', () => {
+    const { container } = render(<ApostilaContentRenderer content={'\\[ \\δ(S0,A)=S1 \\]\n\n\\[ Y=\\λ(S,X) \\]\n\n\\[ \\Σ \\⊆ \\\\Gamma \\]\n\n\\[ O(\\log n) \\]'} />);
+    expect(container.querySelectorAll('.katex').length).toBe(4);
+    expect(container.textContent).not.toContain('\\[');
+    expect(container.textContent).not.toContain('\\δ');
+  });
+  it('inline \\S0\\ e "Σ" e ∈', () => {
+    const { container } = render(<ApostilaContentRenderer content={'estado \\S0\\ e alfabeto "Σ", com a ∈ Σ.'} />);
+    expect(container.textContent).toContain('S0');
+    expect(container.textContent).not.toContain('\\S0');
+    expect(container.textContent).toContain('∈');
+  });
+  it('fórmula que some: texto preservado com espaços', () => {
+    const { container } = render(<ApostilaContentRenderer content={'o valor de $x$ recebe o próprio valor de $x = x + 2$ somado a 2.'} />);
+    expect(container.textContent).toContain('o valor de');
+    expect(container.textContent).not.toContain('derecebe');
+    expect(container.textContent).not.toContain('desomado');
+  });
+  it('tabela dentro de item numerado e após título sem branco', () => {
+    const a = render(<ApostilaContentRenderer content={'## Resumo\n| Conceito | Definição |\n| --- | --- |\n| Decidível | Para |'} />);
+    expect(a.container.querySelector('table')).not.toBeNull();
+    const b = render(<ApostilaContentRenderer content={'1. Tabela:\n   | A | B |\n   | --- | --- |\n   | 1 | 2 |'} />);
+    expect(b.container.querySelector('table')).not.toBeNull();
+  });
+  it('diagrama fita ASCII não vira tabela', () => {
+    const { container } = render(<ApostilaContentRenderer content={'| FITA | a | b |\n  ▼      ▼\n| q0 | X | Y |'} />);
+    expect(container.querySelector('table')).toBeNull();
+    expect(container.querySelector('pre')?.textContent).toContain('FITA');
+  });
+  it('checklist e célula ## e item não vira título', () => {
+    const { container } = render(<ApostilaContentRenderer content={'- [ ] revisar VLANs;\n- [x] HTTPS;\n\na) TCP'} />);
+    expect(container.textContent).toContain('VLANs');
+    expect(container.textContent).not.toContain('[ ]');
+    expect(container.querySelector('h1,h2,h3')).toBeNull();
+  });
+});
+
+describe('terceira rodada — variantes tabela/fórmula', () => {
+  it('separador com espaços e célula vazia', () => {
+    const { container } = render(<ApostilaContentRenderer content={'| Conceito | Definição |\n|  ---  |  |\n| Decidível | Para |'} />);
+    expect(container.querySelector('table')?.textContent).toContain('Decidível');
+  });
+  it('tabela com prefixo de lista', () => {
+    const { container } = render(<ApostilaContentRenderer content={'- | A | B |\n- | --- | --- |\n- | 1 | 2 |'} />);
+    expect(container.querySelector('table')?.textContent).toContain('1');
+  });
+  it('célula ## não vaza', () => {
+    const { container } = render(<ApostilaContentRenderer content={'| ## Tema | Valor |\n| --- | --- |\n| Redes | 10 |'} />);
+    expect(container.querySelector('table')?.textContent).toContain('Tema');
+    expect(container.textContent).not.toContain('##');
+  });
+  it('fórmula inválida mostra texto, não some', () => {
+    const { container } = render(<ApostilaContentRenderer content={'antes $\\frac{1}{$ depois e $x$ fim.'} />);
+    expect(container.textContent).toContain('antes');
+    expect(container.textContent).toContain('depois');
+  });
+});

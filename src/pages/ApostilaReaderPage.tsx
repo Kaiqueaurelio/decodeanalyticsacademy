@@ -316,6 +316,7 @@ export default function ApostilaReaderPage() {
   const [fetchedContents, setFetchedContents] = useState<Record<string, string>>({});
   // Progresso pela rolagem no modo contínuo (parte mais longe já vista).
   const [scrollViewedParts, setScrollViewedParts] = useState(0);
+  const [scrollFraction, setScrollFraction] = useState(0);
   const queryClient = useQueryClient();
 
 
@@ -562,6 +563,8 @@ export default function ApostilaReaderPage() {
       const atBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 8;
       if (atBottom) viewed = Math.max(viewed, sections.length);
       if (viewed > 0) setScrollViewedParts((v) => Math.max(v, viewed));
+      const maxScroll = container.scrollHeight - container.clientHeight;
+      setScrollFraction(maxScroll > 0 ? Math.min(1, Math.max(0, container.scrollTop / maxScroll)) : 0);
       if (current && current !== selectedLessonId) {
         skipTopScrollRef.current = true;
         setSelectedLessonId(current);
@@ -585,7 +588,10 @@ export default function ApostilaReaderPage() {
   const dbCompletedLessons = flat.filter((l) => l.progress_status === "completed").length;
   // Lateral acompanha a rolagem: mostra o maior entre concluído no banco e já visto.
   const completedLessons = Math.min(totalLessons, Math.max(dbCompletedLessons, scrollViewedParts));
-  const progressPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+  // 1 parte só: progresso é a fração rolada, não 100% ao abrir.
+  const progressPct = totalLessons === 1
+    ? Math.max(Math.round((dbCompletedLessons / 1) * 100) === 100 ? 100 : 0, Math.round(scrollFraction * 100))
+    : totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
 
   // Carregar conteúdo da lição + nota + marcar em_progresso
   useEffect(() => {
@@ -1330,12 +1336,12 @@ export default function ApostilaReaderPage() {
               {prevLesson ? (
                 <button
                   onClick={() => goToLesson(prevLesson.id)}
-                  className="group flex flex-1 items-center gap-3 rounded-lg border border-border/60 p-4 text-left hover:bg-accent"
+                  className="group flex w-full flex-1 items-center gap-3 rounded-lg border border-border/60 p-4 text-left hover:bg-accent"
                 >
                   <ChevronLeft className="h-5 w-5 text-muted-foreground group-hover:text-foreground" />
                   <div className="min-w-0">
                     <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                      Anterior
+                      Anterior · Parte {currentIndex} de {totalLessons}
                     </div>
                     <div className="truncate font-medium">{prevLesson.title}</div>
                   </div>
@@ -1346,11 +1352,11 @@ export default function ApostilaReaderPage() {
               {nextLesson ? (
                 <button
                   onClick={() => goToLesson(nextLesson.id)}
-                  className="group flex flex-1 items-center justify-end gap-3 rounded-lg border border-border/60 p-4 text-right hover:bg-accent"
+                  className="group flex w-full flex-1 items-center justify-end gap-3 rounded-lg border border-border/60 p-4 text-right hover:bg-accent"
                 >
                   <div className="min-w-0">
                     <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                      Próxima
+                      Próxima · Parte {currentIndex + 2} de {totalLessons}
                     </div>
                     <div className="truncate font-medium">{nextLesson.title}</div>
                   </div>
