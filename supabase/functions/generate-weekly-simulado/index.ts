@@ -1,27 +1,23 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { getCorsHeaders } from "../_shared/cors.ts";
 
-const ALLOWED_ORIGINS = new Set([
-  "https://decodeanalyticsacademy.lovable.app",
-  "https://decodeanalyticsacademy.vercel.app",
-  "https://id-preview--4dd1aec2-9175-4ae9-9401-8637f1ffe1a2.lovable.app",
-  "https://decodeanalyticsacademy.com.br",
-  "https://www.decodeanalyticsacademy.com.br",
-  "http://localhost:8080",
-  "http://localhost:5173",
-  "http://127.0.0.1:8080",
-]);
-
-function getCorsHeaders(req: Request): Record<string, string> {
-  const origin = req.headers.get("origin");
-  const headers: Record<string, string> = {
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Max-Age": "86400",
-    "Vary": "Origin",
-  };
-  if (origin && ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
-  return headers;
+/** Chave pública/secret do runtime, com os nomes novos (publishable/secret). */
+function runtimeKey(...names: string[]): string | undefined {
+  for (const name of names) {
+    const value = Deno.env.get(name);
+    if (!value) continue;
+    if (value.trim().startsWith("{")) {
+      try {
+        const parsed = JSON.parse(value) as Record<string, string>;
+        const first = Object.values(parsed)[0];
+        if (first) return first;
+      } catch { /* segue */ }
+      continue;
+    }
+    return value;
+  }
+  return undefined;
 }
 
 const QUESTIONS_PER_SIMULADO = 20;
@@ -41,14 +37,30 @@ serve(async (req) => {
 
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-    const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const SUPABASE_ANON_KEY = runtimeKey("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_PUBLISHABLE_KEYS");
+    const SUPABASE_SERVICE_ROLE_KEY = runtimeKey("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SECRET_KEYS");
+    if (!SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+      console.error("[weekly-simulado] chaves do runtime ausentes", {
+        hasAnon: Boolean(SUPABASE_ANON_KEY), hasService: Boolean(SUPABASE_SERVICE_ROLE_KEY),
+      });
+      return new Response(JSON.stringify({ error: "Servidor de simulado não configurado." }), {
+        status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+    }
 
-    const auth = req.headers.get("Authorization") ?? "";
+    // JWT do usuário explicitamente: getUser() sem argumento depende de
+    // sessão persistida (não existe no Deno) e do header global.
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+    if (!token) {
+      return new Response(JSON.stringify({ error: "Não autenticado" }), {
+        status: 401, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+    }
     const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      global: { headers: { Authorization: auth } },
+      auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: userData } = await userClient.auth.getUser();
+    const { data: userData, error: userError } = await userClient.auth.getUser(token);
+    if (userError) console.error("[weekly-simulado] getUser falhou:", userError.message);
     if (!userData?.user) {
       return new Response(JSON.stringify({ error: "Não autenticado" }), {
         status: 401, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
@@ -68,12 +80,16 @@ serve(async (req) => {
       });
     }
 
-    // 1) Simulado da semana: uma única instância por usuário.
+    // 1) Simulado da semana: uma única instância por usuário. Semana no
+    // fuso do aluno (servidor é UTC: domingo à noite no Brasil já é
+    // segunda em UTC e a semana virava antes da hora).
     const today = new Date();
-    const dow = today.getDay();
+    const spToday = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(today); // YYYY-MM-DD em São Paulo
     const weekStart = (() => {
-      const d = new Date(today);
-      d.setDate(d.getDate() - dow);
+      const d = new Date(`${spToday}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - d.getUTCDay());
       return d.toISOString().slice(0, 10);
     })();
 
@@ -168,13 +184,32 @@ serve(async (req) => {
       );
     }
 
-    const { data: rawPool, error: poolError } = await poolQuery.limit(500);
-    if (poolError) console.error("[weekly-simulado] pool error", poolError.message);
+    const { data: rawPool, error: poolError } = await poolQuery.limit(1000);
+    if (poolError) {
+      // Antes o erro era engolido e virava "sem exercícios com gabarito"
+      // (400 enganoso). Erro de consulta é 500 com log do código.
+      console.error("[weekly-simulado] pool error", poolError.code, poolError.message);
+      return new Response(JSON.stringify({ error: "Não foi possível consultar os exercícios agora. Tente novamente." }), {
+        status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+    }
     const pool = (rawPool ?? [])
-      .map((ex: any) => {
-        return { ...ex, correct_answer: ex.correct_answer ?? null, explanation: ex.explanation ?? null };
-      })
-      .filter((ex: any) => typeof ex.correct_answer === "string" && ex.correct_answer.trim().length > 0);
+      .map((ex: any) => ({
+        ...ex,
+        options: Array.isArray(ex.options) ? ex.options.map((o: unknown) => String(o ?? "")) : [],
+        correct_answer: typeof ex.correct_answer === "string" ? ex.correct_answer.trim().toUpperCase() : "",
+        explanation: ex.explanation ?? null,
+      }))
+      // Só questão respondível na tela: alternativas reais e gabarito como
+      // letra dentro das alternativas (a correção no servidor compara a
+      // letra escolhida). Sem isso o simulado montava quebrado/sem opções.
+      .filter((ex: any) =>
+        ex.options.length >= 2 &&
+        ex.options.every((o: string) => o.trim().length > 0) &&
+        /^[A-E]$/.test(ex.correct_answer) &&
+        ex.correct_answer.charCodeAt(0) - 65 < ex.options.length &&
+        typeof ex.question === "string" && ex.question.trim().length > 0
+      );
 
     if (pool.length === 0) {
       return new Response(JSON.stringify({ error: "Ainda não há exercícios com gabarito disponível para montar um simulado." }), {

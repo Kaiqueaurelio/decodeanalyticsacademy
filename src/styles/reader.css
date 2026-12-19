@@ -172,3 +172,11 @@
   .apostila-prose th,
   .apostila-prose td { min-width: 5.5rem; padding: 0.45em 0.6em; }
 }
+
+/* Destaque da busca dentro da apostila */
+mark.reader-search-hit {
+  background: hsl(var(--primary) / 0.35);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}

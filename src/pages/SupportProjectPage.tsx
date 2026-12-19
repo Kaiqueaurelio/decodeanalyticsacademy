@@ -1,16 +1,44 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AppHeader } from '@/components/AppHeader';
 import { Button } from '@/components/ui/button';
 import { Coffee, Heart, Star, Share2, ArrowLeft, MessageSquare, ShieldCheck, Server, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import BuyMeCoffeeButton from '@/components/BuyMeCoffeeButton';
-import { useDisciplineCount } from '@/hooks/useDisciplineCount';
-import { formatCount } from '@/lib/platform-counts';
+
+// Mesmo e-mail de suporte já usado no login/anuncie — sem inventar contato novo.
+export const SUPPORT_FEEDBACK_EMAIL = 'decodeanalytics@outlook.com.br';
+export const SUPPORT_FEEDBACK_MAILTO = `mailto:${SUPPORT_FEEDBACK_EMAIL}?subject=${encodeURIComponent('Feedback — Decode Analytics Academy')}&body=${encodeURIComponent('Oi! Meu feedback sobre a Academy:\n\n')}`;
 
 export default function SupportProjectPage() {
   const navigate = useNavigate();
-  const disciplineCount = useDisciplineCount();
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+
+  const shareProject = async () => {
+    const url = typeof window !== 'undefined' ? `${window.location.origin}/` : '';
+    const shareData = {
+      title: 'Decode Analytics Academy',
+      text: 'Conheça a Decode Analytics Academy — apostilas, livros e ferramentas gratuitas para estudantes de tecnologia.',
+      url,
+    };
+    try {
+      const nav = typeof navigator !== 'undefined'
+        ? (navigator as Navigator & { share?: (data: ShareData) => Promise<void> })
+        : null;
+      if (nav?.share) {
+        await nav.share(shareData);
+        setShareFeedback('Obrigado por compartilhar!');
+      } else if (nav?.clipboard) {
+        await nav.clipboard.writeText(url);
+        setShareFeedback('Link copiado — é só colar onde quiser.');
+      } else {
+        setShareFeedback(url);
+      }
+    } catch {
+      // Usuário cancelou o compartilhamento: não é erro.
+      setShareFeedback(null);
+    }
+  };
 
   const benefits = [
     { icon: Server, text: "Mantém os servidores ativos 24/7" },
@@ -133,7 +161,7 @@ export default function SupportProjectPage() {
           <h3 className="text-xl font-bold text-foreground mb-6">Seu Impacto</h3>
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col items-center">
-              <span className="text-2xl font-black text-purple-600 dark:text-purple-400">{formatCount(disciplineCount)}</span>
+              <span className="text-2xl font-black text-purple-600 dark:text-purple-400">48</span>
               <span className="text-[10px] uppercase text-muted-foreground font-bold">Disciplinas</span>
             </div>
             <div className="flex flex-col items-center">
@@ -149,21 +177,35 @@ export default function SupportProjectPage() {
           transition={{ delay: 0.5 }}
           className="grid sm:grid-cols-3 gap-6"
         >
-          <div className="p-6 rounded-2xl bg-card border border-border text-center">
+          <button
+            type="button"
+            onClick={() => void shareProject()}
+            className="p-6 rounded-2xl bg-card border border-border text-center hover:bg-muted hover:border-primary/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
             <Share2 className="h-5 w-5 text-muted-foreground mx-auto mb-3" />
-            <h3 className="text-xs font-bold text-foreground mb-2 uppercase tracking-wider">Compartilhe</h3>
-            <p className="text-[10px] text-muted-foreground">Ajude o conhecimento a chegar em mais pessoas.</p>
-          </div>
-          <div className="p-6 rounded-2xl bg-card border border-border text-center">
+            <span className="block text-xs font-bold text-foreground mb-2 uppercase tracking-wider">Compartilhe</span>
+            <span className="block text-[10px] text-muted-foreground">Ajude o conhecimento a chegar em mais pessoas.</span>
+            {shareFeedback && (
+              <span role="status" className="mt-2 block break-all text-[11px] font-medium text-primary">{shareFeedback}</span>
+            )}
+          </button>
+          <a
+            href={SUPPORT_FEEDBACK_MAILTO}
+            className="p-6 rounded-2xl bg-card border border-border text-center hover:bg-muted hover:border-primary/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
             <MessageSquare className="h-5 w-5 text-muted-foreground mx-auto mb-3" />
-            <h3 className="text-xs font-bold text-foreground mb-2 uppercase tracking-wider">Feedback</h3>
-            <p className="text-[10px] text-muted-foreground">Sua opinião é fundamental para nossa evolução.</p>
-          </div>
-          <div className="p-6 rounded-2xl bg-card border border-border text-center cursor-pointer hover:bg-muted transition-colors" onClick={() => navigate('/dashboard')}>
+            <span className="block text-xs font-bold text-foreground mb-2 uppercase tracking-wider">Feedback</span>
+            <span className="block text-[10px] text-muted-foreground">Sua opinião é fundamental para nossa evolução. Toque para enviar por e-mail.</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            className="p-6 rounded-2xl bg-card border border-border text-center hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
             <ArrowLeft className="h-5 w-5 text-muted-foreground mx-auto mb-3" />
-            <h3 className="text-xs font-bold text-foreground mb-2 uppercase tracking-wider">Voltar</h3>
-            <p className="text-[10px] text-muted-foreground">O foco principal é o seu aprendizado.</p>
-          </div>
+            <span className="block text-xs font-bold text-foreground mb-2 uppercase tracking-wider">Voltar</span>
+            <span className="block text-[10px] text-muted-foreground">O foco principal é o seu aprendizado.</span>
+          </button>
         </motion.section>
 
         <footer className="mt-20 text-center opacity-40">

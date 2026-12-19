@@ -32,7 +32,7 @@ export interface AiChatOptions {
   temperature?: number;
   /** Nunca abaixo de 2048 (ver cabeçalho). Padrão 4096. */
   maxTokens?: number;
-  /** Timeout por tentativa de provedor/modelo. Padrão 60s. */
+  /** Timeout por tentativa de modelo. Padrão 30s (stream: 25s até headers). */
   timeoutMs?: number;
 }
 
@@ -69,14 +69,66 @@ async function fetchWithTimeout(
   url: string,
   init: RequestInit,
   timeoutMs: number,
+  externalCtrl?: AbortController,
 ): Promise<Response> {
-  const ctrl = new AbortController();
+  const ctrl = externalCtrl ?? new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     return await fetch(url, { ...init, signal: ctrl.signal });
   } finally {
+    // Limpa nos headers: corpo em streaming não é cortado pelo timer.
     clearTimeout(timer);
   }
+}
+
+/**
+ * Hedge entre os dois modelos NVIDIA: se o principal não respondeu em 7s,
+ * o segundo parte em paralelo e vence quem entregar resultado utilizável
+ * primeiro (o perdedor é abortado). Antes era serial com timeout de
+ * 30–60s por modelo — um modelo lento custava 35–60s+ antes do fallback.
+ */
+const HEDGE_MS = 7_000;
+
+async function hedgedModels<T>(
+  attempt: (model: string, ctrl: AbortController) => Promise<T | null>,
+): Promise<T | null> {
+  type Entry = { ctrl: AbortController; promise: Promise<T | null> };
+  const entries: Entry[] = [];
+  const pending = new Map<Promise<T | null>, Entry>();
+  let nextIdx = 0;
+  const launch = () => {
+    if (nextIdx >= NVIDIA_MODELS.length) return false;
+    const ctrl = new AbortController();
+    const promise = attempt(NVIDIA_MODELS[nextIdx++], ctrl).catch(() => null);
+    const entry = { ctrl, promise };
+    entries.push(entry);
+    pending.set(promise, entry);
+    return true;
+  };
+  launch();
+  while (pending.size > 0) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const hedge = new Promise<"hedge">((resolve) => { timer = setTimeout(() => resolve("hedge"), HEDGE_MS); });
+    const settled = Promise.race(
+      [...pending.keys()].map((promise) => promise.then((value) => ({ promise, value }))),
+    );
+    const outcome = await Promise.race([settled, hedge]);
+    clearTimeout(timer);
+    if (outcome === "hedge") {
+      if (launch()) continue;
+      const { promise, value } = await settled;
+      pending.delete(promise);
+      if (value !== null) return value;
+      continue;
+    }
+    pending.delete(outcome.promise);
+    if (outcome.value !== null) {
+      for (const entry of entries) if (entry.promise !== outcome.promise) entry.ctrl.abort();
+      return outcome.value;
+    }
+    if (pending.size === 0) launch();
+  }
+  return null;
 }
 
 interface OpenAiChoice {
@@ -94,6 +146,7 @@ async function callOpenAiCompatible(
   messages: AiMessage[],
   opts: AiChatOptions | undefined,
   tool?: AiTool,
+  ctrl?: AbortController,
 ): Promise<OpenAiChoice | null> {
   const body: Record<string, unknown> = {
     model,
@@ -109,7 +162,7 @@ async function callOpenAiCompatible(
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  }, opts?.timeoutMs ?? 60000);
+  }, opts?.timeoutMs ?? 30000, ctrl);
   if (!resp.ok) {
     console.error(`ai-provider ${url} ${model} status ${resp.status}:`, (await resp.text()).slice(0, 300));
     return null;
@@ -147,18 +200,17 @@ export async function aiChatText(
   opts?: AiChatOptions,
 ): Promise<AiTextResult | null> {
   const nv = nvidiaKey();
-  if (nv) {
-    for (const model of NVIDIA_MODELS) {
-      try {
-        const choice = await callOpenAiCompatible(NVIDIA_URL, nv, model, messages, opts);
-        const text = choice?.message?.content?.trim();
-        if (text) return { text, provider: "nvidia" };
-      } catch (e) {
-        console.error(`ai-provider nvidia ${model} erro:`, e);
-      }
+  if (!nv) return null;
+  const text = await hedgedModels(async (model, ctrl) => {
+    try {
+      const choice = await callOpenAiCompatible(NVIDIA_URL, nv, model, messages, opts, undefined, ctrl);
+      return choice?.message?.content?.trim() || null;
+    } catch (e) {
+      console.error(`ai-provider nvidia ${model} erro:`, e);
+      return null;
     }
-  }
-  return null;
+  });
+  return text ? { text, provider: "nvidia" } : null;
 }
 
 /**
@@ -183,17 +235,16 @@ export async function aiChatTool(
   };
 
   const nv = nvidiaKey();
-  if (nv) {
-    for (const model of NVIDIA_MODELS) {
-      try {
-        const args = fromChoice(await callOpenAiCompatible(NVIDIA_URL, nv, model, messages, opts, tool));
-        if (args) return { args, provider: "nvidia" };
-      } catch (e) {
-        console.error(`ai-provider nvidia ${model} erro:`, e);
-      }
+  if (!nv) return null;
+  const args = await hedgedModels(async (model, ctrl) => {
+    try {
+      return fromChoice(await callOpenAiCompatible(NVIDIA_URL, nv, model, messages, opts, tool, ctrl));
+    } catch (e) {
+      console.error(`ai-provider nvidia ${model} erro:`, e);
+      return null;
     }
-  }
-  return null;
+  });
+  return args ? { args, provider: "nvidia" } : null;
 }
 
 /**
@@ -209,6 +260,7 @@ export async function aiChatStream(
     url: string,
     key: string,
     model: string,
+    ctrl?: AbortController,
   ): Promise<Response | null> => {
     const resp = await fetchWithTimeout(url, {
       method: "POST",
@@ -220,7 +272,7 @@ export async function aiChatStream(
         max_tokens: maxTokensOf(opts),
         ...(opts?.temperature !== undefined ? { temperature: opts.temperature } : {}),
       }),
-    }, opts?.timeoutMs ?? 30000);
+    }, opts?.timeoutMs ?? 25000, ctrl);
     if (!resp.ok || !resp.body) {
       console.error(`ai-provider stream ${url} ${model} status ${resp.status}`);
       await resp.body?.cancel().catch(() => {});
@@ -230,16 +282,14 @@ export async function aiChatStream(
   };
 
   const nv = nvidiaKey();
-  if (nv) {
-    for (const model of NVIDIA_MODELS) {
-      try {
-        const response = await openAiStream(NVIDIA_URL, nv, model);
-        if (response) return { response, provider: "nvidia" };
-      } catch (e) {
-        console.error(`ai-provider stream nvidia ${model} erro:`, e);
-      }
+  if (!nv) return null;
+  const response = await hedgedModels(async (model, ctrl) => {
+    try {
+      return await openAiStream(NVIDIA_URL, nv, model, ctrl);
+    } catch (e) {
+      console.error(`ai-provider stream nvidia ${model} erro:`, e);
+      return null;
     }
-  }
-
-  return null;
+  });
+  return response ? { response, provider: "nvidia" } : null;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -14,6 +14,8 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import type { Book } from '@/modules/library/types';
+import { dedupeBooks } from '@/lib/admin-library';
+import { Skeleton } from '@/components/ui/skeleton';
 import { detectFileType } from '@/modules/library/types';
 
 type UploadPhase = 'idle' | 'cover' | 'book' | 'saving' | 'done' | 'error';
@@ -60,6 +62,12 @@ export default function AdminBibliotecaPage() {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [books, setBooks] = useState<Book[]>([]);
+  // null = ainda carregando (nunca mostrar "Livros (0)" antes da resposta).
+  const [booksLoaded, setBooksLoaded] = useState(false);
+  const [booksError, setBooksError] = useState<string | null>(null);
+  const [brokenCovers, setBrokenCovers] = useState<Set<string>>(new Set());
+  // Duplicado (mesma obra registrada 2x) vira uma linha com selo — nada é apagado.
+  const visibleBooks = useMemo(() => dedupeBooks(books), [books]);
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [description, setDescription] = useState('');
@@ -118,8 +126,14 @@ export default function AdminBibliotecaPage() {
   };
 
   const load = async () => {
-    const { data } = await supabase.from('books').select('*').order('created_at', { ascending: false });
-    setBooks((data || []) as Book[]);
+    const { data, error } = await supabase.from('books').select('*').order('created_at', { ascending: false });
+    if (error) {
+      setBooksError('Não foi possível carregar o acervo. Isso não significa que ele esteja vazio.');
+    } else {
+      setBooksError(null);
+      setBooks((data || []) as Book[]);
+    }
+    setBooksLoaded(true);
   };
 
   const upload = async () => {
@@ -306,12 +320,41 @@ export default function AdminBibliotecaPage() {
           )}
         </Card>
 
-        <h2 className="font-semibold mb-3">Livros ({books.length})</h2>
+        <h2 className="font-semibold mb-3">
+          Livros ({booksLoaded ? visibleBooks.length : '—'})
+          {booksLoaded && books.length !== visibleBooks.length && (
+            <span className="ml-2 text-xs font-normal text-muted-foreground">
+              {books.length} registros · {books.length - visibleBooks.length} duplicado(s) agrupado(s)
+            </span>
+          )}
+        </h2>
+        {booksError && <p className="mb-3 text-sm text-destructive" role="alert">{booksError}</p>}
+        {!booksLoaded && (
+          <div className="space-y-2" role="status" aria-label="Carregando livros">
+            {[1, 2, 3].map((i) => <Skeleton key={i} className="h-[72px] w-full" />)}
+          </div>
+        )}
+        {booksLoaded && !booksError && visibleBooks.length === 0 && (
+          <p className="text-sm text-muted-foreground">Nenhum livro no acervo ainda.</p>
+        )}
         <div className="space-y-2">
-          {books.map((b) => (
+          {visibleBooks.map(({ book: b, copies }) => (
             <Card key={b.id} className="p-3 flex items-center gap-3">
-              <div className="w-10 h-14 bg-muted rounded flex-shrink-0 overflow-hidden">
-                {b.cover_url && <img src={b.cover_url} alt="" className="w-full h-full object-cover" />}
+              <div className="w-10 h-14 bg-muted rounded flex-shrink-0 overflow-hidden flex items-center justify-center" aria-hidden="true">
+                {b.cover_url && !brokenCovers.has(b.id) ? (
+                  <img
+                    src={b.cover_url}
+                    alt=""
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                    onError={() => setBrokenCovers((prev) => new Set(prev).add(b.id))}
+                  />
+                ) : (
+                  <span className="flex flex-col items-center gap-0.5 px-0.5 text-center text-muted-foreground">
+                    <ImageIcon className="h-4 w-4" />
+                    <span className="text-[8px] leading-tight">{b.cover_url ? 'Capa indisponível' : 'Sem capa'}</span>
+                  </span>
+                )}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
@@ -319,6 +362,11 @@ export default function AdminBibliotecaPage() {
                   <Badge variant={b.published ? 'default' : 'secondary'} className="text-[10px] flex-shrink-0">
                     {b.published ? <><Eye className="h-3 w-3 mr-1" />Publicado</> : <><EyeOff className="h-3 w-3 mr-1" />Rascunho</>}
                   </Badge>
+                  {copies > 1 && (
+                    <Badge variant="outline" className="text-[10px] flex-shrink-0 border-amber-500/40 text-amber-600 dark:text-amber-400" title="Mesma obra registrada mais de uma vez; exibindo um registro, nenhum foi apagado">
+                      Duplicado ×{copies}
+                    </Badge>
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground truncate">{b.author || '—'} · {b.file_type.toUpperCase()}</p>
               </div>

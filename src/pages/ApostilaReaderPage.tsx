@@ -50,6 +50,7 @@ import { exportApostilaToPDF } from "@/lib/apostila-pdf";
 import { parseApostilaContent } from "@/lib/apostila-parser";
 import { FlashcardsFromPart, QuickCheck, type QuickExercise } from "@/components/reader/PartExtras";
 import { saveApostilaOffline, loadApostilaOffline } from "@/lib/offline-apostila";
+import { searchReaderParts } from "@/lib/reader-search";
 import "@/styles/reader.css";
 
 
@@ -1017,18 +1018,66 @@ export default function ApostilaReaderPage() {
     }
   }
 
-  // Busca dentro da apostila
-  const searchResults = useMemo(() => {
-    if (!searchQuery.trim()) return [];
-    const q = searchQuery.toLowerCase();
-    return flat
-      .filter((l) =>
-        l.title.toLowerCase().includes(q) ||
-        l.chapterTitle.toLowerCase().includes(q) ||
-        l.moduleTitle.toLowerCase().includes(q),
-      )
-      .slice(0, 20);
-  }, [searchQuery, flat]);
+  // Busca dentro da apostila: título, capítulo, módulo e corpo, sem
+  // exigir acento, com trecho e destaque da ocorrência.
+  const [searchHighlight, setSearchHighlight] = useState("");
+  useEffect(() => {
+    // Partes estruturadas podem vir sem content_md na árvore: ao buscar,
+    // carrega o corpo que falta para a busca enxergar a apostila inteira.
+    if (!searchOpen || searchQuery.trim().length < 2) return;
+    const missing = flat.filter((l) => !l.content_md && !l.id.startsWith('page:') && fetchedContents[l.id] === undefined);
+    if (missing.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.from('apostila_lessons').select('id, content_md').in('id', missing.map((l) => l.id));
+      if (cancelled) return;
+      setFetchedContents((prev) => {
+        const next = { ...prev };
+        for (const l of missing) next[l.id] = '';
+        for (const row of data || []) next[row.id] = (row.content_md as string) || '';
+        return next;
+      });
+    })();
+    return () => { cancelled = true; };
+  }, [searchOpen, searchQuery, flat, fetchedContents]);
+
+  const searchResults = useMemo(
+    () => searchReaderParts(
+      flat.map((l) => ({ ...l, content: l.content_md || fetchedContents[l.id] || '' })),
+      searchQuery,
+    ),
+    [searchQuery, flat, fetchedContents],
+  );
+
+  // Destaque da ocorrência no corpo após navegar até a parte.
+  useEffect(() => {
+    if (!searchHighlight) return;
+    const timer = setTimeout(() => {
+      const container = contentRef.current;
+      if (!container) return;
+      const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const q = norm(searchHighlight.trim());
+      if (q.length < 2) return;
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const text = node.textContent || '';
+        const idx = norm(text).indexOf(q);
+        if (idx === -1) continue;
+        const range = document.createRange();
+        range.setStart(node, idx);
+        range.setEnd(node, idx + q.length);
+        const mark = document.createElement('mark');
+        mark.className = 'reader-search-hit';
+        try {
+          range.surroundContents(mark);
+          mark.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } catch { /* nó já repartido por outro destaque */ }
+        break;
+      }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [searchHighlight, selectedLessonId, visibleParts]);
 
   if (loadingTree) {
     return (
@@ -1310,30 +1359,51 @@ export default function ApostilaReaderPage() {
           <div className="border-b border-border/60 bg-background/95 backdrop-blur px-3 py-2 md:px-6 animate-in slide-in-from-top duration-200">
             <Input
               autoFocus
-              placeholder="Buscar lição, capítulo ou módulo..."
+              placeholder="Buscar na apostila (título ou conteúdo)..."
               className="h-10 text-sm"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            {searchResults.length > 0 && (
-              <div className="mt-2 max-h-64 overflow-y-auto rounded-md border">
-                {searchResults.map((r) => (
-                  <button
-                    key={r.id}
-                    onClick={() => {
-                      goToLesson(r.id);
-                      setSearchOpen(false);
-                      setSearchQuery("");
-                    }}
-                    className="flex w-full flex-col items-start gap-0.5 border-b px-3 py-2 text-left last:border-0 hover:bg-accent"
-                  >
-                    <div className="text-xs text-muted-foreground">
-                      {r.moduleTitle} · {r.chapterTitle}
-                    </div>
-                    <div className="text-sm font-medium">{r.title}</div>
-                  </button>
-                ))}
-              </div>
+            {searchQuery.trim().length >= 2 && (
+              searchResults.length > 0 ? (
+                <div className="mt-2 max-h-64 overflow-y-auto rounded-md border">
+                  <p className="border-b px-3 py-1.5 text-[11px] text-muted-foreground">
+                    {searchResults.length} {searchResults.length === 1 ? 'parte encontrada' : 'partes encontradas'}
+                  </p>
+                  {searchResults.map((hit) => (
+                    <button
+                      key={hit.part.id}
+                      onClick={() => {
+                        setSearchHighlight(searchQuery);
+                        goToLesson(hit.part.id);
+                        setSearchOpen(false);
+                      }}
+                      className="flex w-full flex-col items-start gap-0.5 border-b px-3 py-2 text-left last:border-0 hover:bg-accent"
+                    >
+                      <div className="text-xs text-muted-foreground">
+                        {hit.part.moduleTitle} · {hit.part.chapterTitle}
+                        {hit.occurrences > 1 ? ` · ${hit.occurrences} ocorrências` : ''}
+                      </div>
+                      <div className="text-sm font-medium">{hit.part.title}</div>
+                      {hit.snippet && (
+                        <div className="text-xs text-muted-foreground line-clamp-2">
+                          {hit.matchRange ? (
+                            <>
+                              {hit.snippet.slice(0, hit.matchRange[0])}
+                              <mark className="reader-search-hit">{hit.snippet.slice(hit.matchRange[0], hit.matchRange[1])}</mark>
+                              {hit.snippet.slice(hit.matchRange[1])}
+                            </>
+                          ) : hit.snippet}
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 rounded-md border px-3 py-2 text-xs text-muted-foreground">
+                  Nenhum resultado para “{searchQuery.trim()}” nesta apostila.
+                </p>
+              )
             )}
           </div>
         )}

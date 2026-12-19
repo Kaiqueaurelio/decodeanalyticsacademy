@@ -101,6 +101,16 @@ import { recordApostilaOperation, runApostilaChronologyValidation } from '@/lib/
 import { formatApostilaDate, getApostilaPageSavedDate, isMissingApostilaPageSavedDateColumn } from '@/lib/apostila-pages';
 import { confirmCreatedApostila, saveApostilaWithRevision } from '@/lib/apostila-persistence';
 import { SECURITY_COPY } from '@/lib/security-copy';
+import { Skeleton } from '@/components/ui/skeleton';
+import { isTestAccount } from '@/lib/test-account';
+
+// Abas cujo painel já tem busca e Atualizar próprios: esconder os do topo
+// evita 2 buscas/2 Atualizar (o do topo nem recarregava o painel).
+const TABS_WITH_OWN_SEARCH_AND_REFRESH = new Set<Tab>([
+  'security-alerts', 'academic-audit', 'changelog', 'apostila-validation', 'ella-audit', 'leads',
+]);
+// Abas com Atualizar próprio (sem busca própria): esconder só o do topo.
+const TABS_WITH_OWN_REFRESH = new Set<Tab>(['overview', 'diagnostics']);
 
 
 
@@ -350,7 +360,7 @@ function MergeButton({ onMerged }: { onMerged: () => void }) {
 // ─── Sidebar Navigation ────────────────────────────────────────
 function AdminSidebar({ tab, setTab, stats, sidebarOpen, setSidebarOpen, collapsed, onToggleCollapsed }: {
   tab: Tab; setTab: (t: Tab) => void;
-  stats: { apostilas: number; exercises: number; materials: number; users: number };
+  stats: { apostilas?: number; exercises?: number; materials?: number; users?: number };
   sidebarOpen: boolean; setSidebarOpen: (v: boolean) => void;
   collapsed: boolean; onToggleCollapsed: () => void;
 }) {
@@ -859,6 +869,12 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
   const [materials, setMaterials] = useState<Material[]>([]);
   const [users, setUsers] = useState<{ id: string; user_id: string; full_name: string; email: string; is_blocked: boolean; created_at: string }[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  // false até a primeira sincronização terminar: contadores/listas mostram
+  // skeleton ou "—", nunca zero enganoso.
+  const [initialLoaded, setInitialLoaded] = useState(false);
+  const [showTestAccounts, setShowTestAccounts] = useState(false);
+  // Vínculo material -> nº de apostilas (apostila_materials); null = não consultado.
+  const [materialLinkCounts, setMaterialLinkCounts] = useState<Record<string, number> | null>(null);
 
   // Filtros admin avançados
   // A aba administrativa precisa mostrar tudo por padrão. Manter o último
@@ -1059,7 +1075,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
   const loadAll = async () => {
     setRefreshing(true);
     try {
-      const [apResult, exResult, ansResult, matsResult, catsResult, profsResult] = await Promise.race([
+      const [apResult, exResult, ansResult, matsResult, catsResult, profsResult, linksResult] = await Promise.race([
         Promise.all([
         supabase.from('apostilas').select('*').order('created_at', { ascending: false }),
         (supabase as any).rpc('admin_list_exercises'),
@@ -1067,6 +1083,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
         supabase.from('materials').select('*').order('created_at', { ascending: false }),
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
         supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+        supabase.from('apostila_materials').select('material_id, apostila_id').limit(5000),
         ]),
         new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('admin-sync-timeout')), 20000)),
       ]);
@@ -1124,6 +1141,14 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
       }
       if (!ansResult.error) setAllAnswers(ans || []);
       if (!matsResult.error) setMaterials(mats || []);
+      if (!linksResult.error) {
+        const counts: Record<string, Set<string>> = {};
+        for (const link of linksResult.data || []) {
+          if (!link.material_id || !link.apostila_id) continue;
+          (counts[link.material_id] ||= new Set()).add(link.apostila_id);
+        }
+        setMaterialLinkCounts(Object.fromEntries(Object.entries(counts).map(([id, set]) => [id, set.size])));
+      }
       if (!profsResult.error) setUsers((profs || []).map(p => ({ id: p.id, user_id: p.user_id, full_name: p.full_name, email: p.email, is_blocked: (p as any).is_blocked ?? false, created_at: p.created_at, content_scope: (p as any).content_scope ?? 'full', account_type: (p as any).account_type } as any)));
       if (!catsResult.error) setDbCategories((cats || []).map(c => ({ id: c.id, name: c.name, sort_order: c.sort_order })));
     } catch (error) {
@@ -1133,6 +1158,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
         : 'Não foi possível sincronizar o painel. Os dados já carregados foram preservados.');
     } finally {
       setRefreshing(false);
+      setInitialLoaded(true);
     }
   };
 
@@ -1920,9 +1946,8 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
       if (filterStatus === 'draft' && a.published) return false;
       
       if (filterSemester !== 'all') {
-        const effectiveSemester = a.semester ?? guessSemesterFromCategory(a.category);
-        if (filterSemester === 'none') { if (effectiveSemester != null) return false; }
-        else if (String(effectiveSemester) !== filterSemester) return false;
+        if (filterSemester === 'none') { if (a.semester != null) return false; }
+        else if (String(a.semester) !== filterSemester) return false;
       }
       
       if (filterCourse !== 'all') {
@@ -1985,11 +2010,14 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
     return materials.filter(m => m.title.toLowerCase().includes(q) || m.type.toLowerCase().includes(q));
   }, [materials, searchQuery]);
 
+  const testUsersCount = useMemo(() => users.filter((u) => isTestAccount(u as any)).length, [users]);
+  const realUsers = useMemo(() => users.filter((u) => !isTestAccount(u as any)), [users]);
   const filteredUsers = useMemo(() => {
-    if (!searchQuery.trim()) return users;
+    const base = showTestAccounts ? users : realUsers;
+    if (!searchQuery.trim()) return base;
     const q = searchQuery.toLowerCase();
-    return users.filter(u => u.full_name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
-  }, [users, searchQuery]);
+    return base.filter(u => (u.full_name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q));
+  }, [users, realUsers, searchQuery, showTestAccounts]);
 
   const totalExercises = Object.values(exercises).flat().length;
 
@@ -1997,10 +2025,10 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
     ads: { title: 'Anúncios', desc: 'Gerencie banners e popups exibidos no app' },
     social: { title: 'Social', desc: 'Engajamento, curtidas e comentários' },
     overview: { title: 'Visão Geral', desc: 'Resumo completo da plataforma' },
-    apostilas: { title: 'Gerenciar Apostilas', desc: `${apostilas.length} apostilas cadastradas` },
-    exercises: { title: 'Gerenciar Exercícios', desc: `${totalExercises} exercícios cadastrados` },
-    materials: { title: 'Gerenciar Materiais', desc: `${materials.length} materiais disponíveis` },
-    users: { title: 'Gerenciar Usuários', desc: `${users.length} usuários cadastrados` },
+    apostilas: { title: 'Gerenciar Apostilas', desc: initialLoaded ? `${apostilas.length} apostilas cadastradas` : 'Carregando apostilas…' },
+    exercises: { title: 'Gerenciar Exercícios', desc: initialLoaded ? `${totalExercises} exercícios cadastrados` : 'Carregando exercícios…' },
+    materials: { title: 'Gerenciar Materiais', desc: initialLoaded ? `${materials.length} materiais disponíveis` : 'Carregando materiais…' },
+    users: { title: 'Gerenciar Usuários', desc: initialLoaded ? `${realUsers.length} alunos cadastrados${testUsersCount ? ` · ${testUsersCount} conta(s) de teste` : ''}` : 'Carregando alunos…' },
     announcements: { title: 'Mural de Avisos', desc: 'Gerencie avisos para os alunos' },
     calendar: { title: 'Calendário Acadêmico', desc: 'Importe cronogramas e gerencie provas/trabalhos' },
     testimonials: { title: 'Depoimentos', desc: 'Aprove ou rejeite depoimentos dos alunos' },
@@ -2043,7 +2071,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
         <div className="hidden lg:block">
           <AdminSidebar
             tab={tab} setTab={setTab}
-            stats={{ apostilas: apostilas.length, exercises: totalExercises, materials: materials.length, users: users.length }}
+            stats={initialLoaded ? { apostilas: apostilas.length, exercises: totalExercises, materials: materials.length, users: realUsers.length } : {}}
             sidebarOpen={false} setSidebarOpen={() => {}}
             collapsed={adminSidebarCollapsed}
             onToggleCollapsed={() => setAdminSidebarCollapsed(value => !value)}
@@ -2077,7 +2105,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
             </button>
 
 
-            {tab !== 'overview' && (
+            {tab !== 'overview' && !TABS_WITH_OWN_SEARCH_AND_REFRESH.has(tab) && (
               <div className="relative max-w-xs w-full hidden sm:block">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -2103,9 +2131,11 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
               </div>
             )}
 
-            <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={loadAll} disabled={refreshing} aria-label="Atualizar" title={refreshing ? 'Atualizando…' : 'Atualizar dados'}>
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </Button>
+            {!TABS_WITH_OWN_SEARCH_AND_REFRESH.has(tab) && !TABS_WITH_OWN_REFRESH.has(tab) && (
+              <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={loadAll} disabled={refreshing} aria-label="Atualizar" title={refreshing ? 'Atualizando…' : 'Atualizar dados'}>
+                <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+              </Button>
+            )}
           </header>
 
           {/* Menu deslizante (celular/tablet) — mesma organização da sidebar */}
@@ -2119,12 +2149,12 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                 <AdminNavPanel
                   tab={tab}
                   onSelect={(id) => { setTab(id as Tab); setSidebarOpen(false); }}
-                  counts={{
+                  counts={initialLoaded ? {
                     apostilas: apostilas.length,
                     exercises: totalExercises,
                     materials: materials.length,
-                    users: users.length,
-                  }}
+                    users: realUsers.length,
+                  } : {}}
                   autoFocusSearch={sidebarOpen}
                 />
               </div>
@@ -2141,7 +2171,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
           <main className="flex-1 p-4 pb-8 sm:p-6 lg:p-8 overflow-auto min-w-0 bg-muted/30">
 
             {/* Mobile search */}
-            {tab !== 'overview' && (
+            {tab !== 'overview' && !TABS_WITH_OWN_SEARCH_AND_REFRESH.has(tab) && (
               <div className="relative mb-4 sm:hidden">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Buscar..." aria-label="Buscar nesta seção" className="pl-9 pr-9 h-10 bg-muted/50" />
@@ -2161,6 +2191,16 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
               </div>
             )}
 
+            {!initialLoaded && ['apostilas', 'cc-apostilas', 'enem-apostilas', 'exercises', 'materials', 'users'].includes(tab) ? (
+              <div className="space-y-3" role="status" aria-label="Carregando dados da administração">
+                <Skeleton className="h-10 w-64" />
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-24 w-full" />)}
+                </div>
+                {[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
+                <p className="text-xs text-muted-foreground">Carregando dados… os contadores aparecem quando a sincronização terminar.</p>
+              </div>
+            ) : (
             <div key={tab} className="animate-fade-in">
             {/* OVERVIEW */}
             {tab === 'overview' && (
@@ -3754,6 +3794,11 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                 <div>
                   <h3 className="font-semibold text-sm mb-4 flex items-center gap-2">
                     <FolderOpen className="h-4 w-4 text-primary" /> Materiais ({filteredMaterials.length})
+                    {materialLinkCounts !== null && (
+                      <span className="text-[11px] font-normal text-muted-foreground">
+                        {materials.filter(m => (materialLinkCounts[m.id] || 0) > 0).length} vinculado(s) a apostilas · {materials.filter(m => !(materialLinkCounts[m.id] > 0)).length} sem vínculo
+                      </span>
+                    )}
                   </h3>
                   <div className="grid gap-2">
                     {filteredMaterials.map(m => {
@@ -3773,6 +3818,16 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                                     {m.type.toUpperCase()} · {new Date(m.created_at).toLocaleDateString('pt-BR')}
                                     {m.description && ` · ${m.description}`}
                                   </p>
+                                  <Badge
+                                    variant="outline"
+                                    className={`mt-1 text-[10px] ${materialLinkCounts === null ? '' : (materialLinkCounts[m.id] || 0) > 0 ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400' : 'border-amber-500/40 text-amber-600 dark:text-amber-400'}`}
+                                  >
+                                    {materialLinkCounts === null
+                                      ? 'Vínculo: consultando…'
+                                      : (materialLinkCounts[m.id] || 0) > 0
+                                        ? `Vinculado a ${materialLinkCounts[m.id]} apostila(s)`
+                                        : 'Sem vínculo com apostila'}
+                                  </Badge>
                                 </div>
                               </div>
                               <div className="flex items-center gap-1 shrink-0 justify-end pl-12 sm:pl-0">
@@ -3847,26 +3902,36 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                     <h2 className="text-lg font-bold">Alunos</h2>
                     <p className="text-[11px] text-muted-foreground">Cadastre, bloqueie ou ajuste o acesso das contas.</p>
                   </div>
-                  <AdminCreateUserDialog onCreated={loadAll} />
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {testUsersCount > 0 && (
+                      <Button size="sm" variant="outline" onClick={() => setShowTestAccounts((v) => !v)} aria-pressed={showTestAccounts}>
+                        {showTestAccounts ? 'Ocultar contas de teste' : `Mostrar contas de teste (${testUsersCount})`}
+                      </Button>
+                    )}
+                    <AdminCreateUserDialog onCreated={loadAll} />
+                  </div>
                 </div>
+                {testUsersCount > 0 && !showTestAccounts && (
+                  <p className="text-[11px] text-muted-foreground">{testUsersCount} conta(s) de teste oculta(s) desta lista e dos contadores — nada foi apagado.</p>
+                )}
 
                 {/* Stats */}
                 <div className="grid gap-3 grid-cols-3">
                   <Card>
                     <CardContent className="p-4 text-center">
-                      <p className="text-2xl font-bold text-foreground">{users.length}</p>
-                      <p className="text-xs text-muted-foreground">Total</p>
+                      <p className="text-2xl font-bold text-foreground">{realUsers.length}</p>
+                      <p className="text-xs text-muted-foreground">Total de alunos</p>
                     </CardContent>
                   </Card>
                   <Card>
                     <CardContent className="p-4 text-center">
-                      <p className="text-2xl font-bold text-[hsl(var(--success))]">{users.filter(u => !u.is_blocked).length}</p>
+                      <p className="text-2xl font-bold text-[hsl(var(--success))]">{realUsers.filter(u => !u.is_blocked).length}</p>
                       <p className="text-xs text-muted-foreground">Ativos</p>
                     </CardContent>
                   </Card>
                   <Card>
                     <CardContent className="p-4 text-center">
-                      <p className="text-2xl font-bold text-destructive">{users.filter(u => u.is_blocked).length}</p>
+                      <p className="text-2xl font-bold text-destructive">{realUsers.filter(u => u.is_blocked).length}</p>
                       <p className="text-xs text-muted-foreground">Bloqueados</p>
                     </CardContent>
                   </Card>
@@ -3875,7 +3940,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                 {/* User List */}
                 <div className="space-y-2">
                   {filteredUsers.map(u => {
-                    const isTestBot = (u.full_name || '').toLowerCase().includes('[teste bot]') || (u.email || '').includes('teste.evasive');
+                    const isTestBot = isTestAccount(u as any);
                     const isRA = (u as any).account_type === 'ra' || (u.email || '').endsWith('@ra.unip.local');
                     return (
                     <Card key={u.id} className={`hover:shadow-md transition-shadow ${u.is_blocked ? 'border-destructive/30' : ''} ${isTestBot ? 'border-amber-500/40 bg-amber-500/5' : ''}`}>
@@ -3888,7 +3953,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                             <div className="flex-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5 mb-1">
                                 <p className="text-sm font-medium break-words">{u.full_name || 'Sem nome'}</p>
-                                {isTestBot && <Badge className="text-[10px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/20">TESTE BOT</Badge>}
+                                {isTestBot && <Badge className="text-[10px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/20">TESTE</Badge>}
                                 {u.is_blocked && <Badge variant="destructive" className="text-[10px]">Bloqueado</Badge>}
                                 {isRA && <Badge variant="outline" className="text-[10px]">RA UNIP</Badge>}
                                 {(u as any).content_scope === 'enem_only' && (
@@ -4118,6 +4183,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
               <McpSettings />
             )}
             </div>
+            )}
           </main>
         </div>
       </div>

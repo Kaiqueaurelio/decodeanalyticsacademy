@@ -14,7 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ArrowLeft, Brain, ChevronLeft, ChevronRight, Download, Library, Loader2, Pencil, Save, Trophy } from 'lucide-react';
+import { ArrowLeft, Brain, ChevronLeft, ChevronRight, Download, Library, Loader2, Pencil, Plus, Save, Trophy } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 
@@ -33,7 +34,7 @@ function formatReviewDate(value: string | null) {
 
 export default function FlashcardsPage() {
   const navigate = useNavigate();
-  const { cards, allCards, loading, rateCard, updateCard } = useFlashcards();
+  const { cards, allCards, loading, rateCard, updateCard, createCard } = useFlashcards();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [reviewedCount, setReviewedCount] = useState(0);
   const [sessionTotal, setSessionTotal] = useState(0);
@@ -43,6 +44,10 @@ export default function FlashcardsPage() {
   const [editAnswer, setEditAnswer] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [creatingCard, setCreatingCard] = useState(false);
+  const [newQuestion, setNewQuestion] = useState('');
+  const [newAnswer, setNewAnswer] = useState('');
+  const [savingNew, setSavingNew] = useState(false);
 
   const totalCards = cards.length;
   const currentCard = cards[currentIndex];
@@ -102,6 +107,18 @@ export default function FlashcardsPage() {
     }
   };
 
+  const saveNewCard = async () => {
+    setSavingNew(true);
+    const created = await createCard(newQuestion, newAnswer);
+    setSavingNew(false);
+    if (created) {
+      setCreatingCard(false);
+      setNewQuestion('');
+      setNewAnswer('');
+      setSessionFinished(false);
+    }
+  };
+
   const handleExportPdf = async () => {
     if (allCards.length === 0) {
       toast.error('Você ainda não possui flashcards para exportar.');
@@ -142,6 +159,9 @@ export default function FlashcardsPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
+            <Button size="sm" className="gap-1.5" onClick={() => setCreatingCard(true)}>
+              <Plus className="h-3.5 w-3.5" /> Novo cartão
+            </Button>
             {currentCard ? (
               <Button variant="outline" size="sm" className="gap-1.5" onClick={() => openEditor(currentCard)}>
                 <Pencil className="h-3.5 w-3.5" /> Editar atual
@@ -194,7 +214,7 @@ export default function FlashcardsPage() {
                   <h2 className="text-xl font-bold sm:text-2xl">Tudo revisado!</h2>
                   <p className="text-sm text-muted-foreground">
                     {allCards.length === 0
-                      ? 'Você ainda não possui cartões. Crie cartões dentro de uma apostila.'
+                      ? 'Você ainda não possui cartões. Crie o primeiro com o botão Novo cartão.'
                       : 'Nenhum cartão está pendente agora. Você ainda pode editar ou baixar sua biblioteca abaixo.'}
                   </p>
                 </div>
@@ -271,7 +291,11 @@ export default function FlashcardsPage() {
             </Button>
           </div>
 
-          {allCards.length > 0 ? (
+          {loading ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Carregando cartões">
+              {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
+            </div>
+          ) : allCards.length > 0 ? (
             <div className="grid max-h-[520px] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
               {allCards.map((card, index) => (
                 <article
@@ -295,11 +319,37 @@ export default function FlashcardsPage() {
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              Seus flashcards aparecerão aqui assim que forem criados em uma apostila.
+              Nenhum cartão ainda. Use o botão Novo cartão para criar o primeiro.
             </div>
           )}
         </section>
       </div>
+
+      <Dialog open={creatingCard} onOpenChange={(open) => { if (!open && !savingNew) setCreatingCard(false); }}>
+        <DialogContent className="w-[calc(100vw-24px)] max-w-xl rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Novo cartão</DialogTitle>
+            <DialogDescription>O cartão entra na sua revisão de hoje.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="flashcard-new-question">Pergunta</Label>
+              <Textarea id="flashcard-new-question" value={newQuestion} onChange={(e) => setNewQuestion(e.target.value)} className="min-h-24 resize-y" maxLength={2000} placeholder="Ex.: O que é comutação de pacotes?" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="flashcard-new-answer">Resposta</Label>
+              <Textarea id="flashcard-new-answer" value={newAnswer} onChange={(e) => setNewAnswer(e.target.value)} className="min-h-32 resize-y" maxLength={5000} placeholder="Resposta curta e direta." />
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setCreatingCard(false)} disabled={savingNew}>Cancelar</Button>
+            <Button onClick={() => void saveNewCard()} disabled={savingNew || !newQuestion.trim() || !newAnswer.trim()} className="gap-1.5">
+              {savingNew ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              Criar cartão
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={Boolean(editingCard)} onOpenChange={(open) => { if (!open) closeEditor(); }}>
         <DialogContent className="w-[calc(100vw-24px)] max-w-xl rounded-2xl">

@@ -19,6 +19,10 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useGamification } from '@/hooks/useGamification';
+import { useDashboardStats, useExerciseCounts } from '@/hooks/queries/useDashboardData';
+import { accuracyPercent } from '@/lib/student-stats';
+import { fixKnownAccents } from '@/lib/content-formatting';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Watermark } from '@/components/Watermark';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -59,10 +63,14 @@ export default function PerformancePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const gamification = useGamification();
-  const [loading, setLoading] = useState(true);
+  const [loadingMeta, setLoadingMeta] = useState(true);
   const [perApostila, setPerApostila] = useState<ApostilaStat[]>([]);
-  const [stats, setStats] = useState({ hits: 0, errors: 0, total: 0, lastWeekHits: 0 });
-  const [streakData, setStreakData] = useState<{ current_streak: number } | null>(null);
+  const [lastWeekHits, setLastWeekHits] = useState(0);
+  const [apostilaMeta, setApostilaMeta] = useState<Array<{ id: string; title: string; category: string | null }>>([]);
+  const { data: rpcStats, isLoading: loadingStats } = useDashboardStats(user?.id);
+  const { data: exerciseCounts = {}, isLoading: loadingCounts } = useExerciseCounts();
+  const stats = rpcStats || { total: 0, hits: 0, errors: 0, byApostila: {} };
+  const loading = loadingMeta || loadingStats || loadingCounts;
 
   useEffect(() => {
     if (!user) return;
@@ -70,52 +78,32 @@ export default function PerformancePage() {
   }, [user]);
 
   const load = async () => {
-    setLoading(true);
-    const now = new Date();
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    setLoadingMeta(true);
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
-    const [{ data: apostilas }, { data: exercises }, { data: answers }, { data: streak }] = await Promise.all([
+    const [{ data: apostilas }, { data: recentAnswers }] = await Promise.all([
       supabase.from('apostilas').select('id, title, category').eq('published', true),
-      supabase.from('exercises').select('id, apostila_id'),
-      supabase.from('answers').select('exercise_id, is_correct, created_at').eq('user_id', user!.id),
-      supabase.from('study_streaks').select('current_streak').eq('user_id', user!.id).maybeSingle(),
+      // Só a tendência de 7 dias lê answers, já filtrada no servidor.
+      supabase.from('answers').select('is_correct')
+        .eq('user_id', user!.id).eq('is_correct', true)
+        .gte('created_at', sevenDaysAgo.toISOString()),
     ]);
 
-    const exByApostila: Record<string, string[]> = {};
-    const apIdByExercise: Record<string, string> = {};
-    (exercises || []).forEach((e) => {
-      apIdByExercise[e.id] = e.apostila_id;
-      if (!exByApostila[e.apostila_id]) exByApostila[e.apostila_id] = [];
-      exByApostila[e.apostila_id].push(e.id);
-    });
+    setLastWeekHits(recentAnswers?.length || 0);
+    setApostilaMeta((apostilas || []).map((ap) => ({
+      id: ap.id, title: fixKnownAccents(ap.title || ''),
+      category: ap.category ? fixKnownAccents(ap.category) : ap.category,
+    })));
+    setLoadingMeta(false);
+  };
 
-    const byApostila: Record<string, { hits: number; errors: number; answered: Set<string> }> = {};
-    let hits = 0;
-    let errors = 0;
-    let lastWeekHits = 0;
-
-    (answers || []).forEach((a) => {
-      const apId = apIdByExercise[a.exercise_id];
-      const createdAt = new Date(a.created_at);
-      const isLastWeek = createdAt >= sevenDaysAgo;
-
-      if (!apId) return;
-      if (!byApostila[apId]) byApostila[apId] = { hits: 0, errors: 0, answered: new Set() };
-      byApostila[apId].answered.add(a.exercise_id);
-      if (a.is_correct) {
-        byApostila[apId].hits++;
-        hits++;
-        if (isLastWeek) lastWeekHits++;
-      } else {
-        byApostila[apId].errors++;
-        errors++;
-      }
-    });
-
-    const rows: ApostilaStat[] = (apostilas || []).map((ap) => {
-      const st = byApostila[ap.id] || { hits: 0, errors: 0, answered: new Set() };
+  // Linhas por apostila derivadas da RPC + contagem de exercícios:
+  // mesma base do dashboard, sem truncar em 1000 respostas.
+  useEffect(() => {
+    const rows: ApostilaStat[] = apostilaMeta.map((ap) => {
+      const st = stats.byApostila[ap.id] || { hits: 0, errors: 0 };
       const total = st.hits + st.errors;
-      const totalEx = exByApostila[ap.id]?.length || 0;
+      const totalEx = exerciseCounts[ap.id] || 0;
       return {
         apostila_id: ap.id,
         title: ap.title,
@@ -125,24 +113,16 @@ export default function PerformancePage() {
         errors: st.errors,
         total,
         totalExercises: totalEx,
-        accuracy: total > 0 ? Math.round((st.hits / total) * 100) : 0,
-        progress: totalEx > 0 ? Math.round((st.answered.size / totalEx) * 100) : 0,
+        accuracy: accuracyPercent(st.hits, total),
+        progress: totalEx > 0 ? Math.min(100, Math.round((total / totalEx) * 100)) : 0,
       };
     });
-
-    // Ordena: com atividade primeiro, mais alto aproveitamento depois
-    rows.sort((a, b) => {
-      if (b.total !== a.total) return b.total - a.total;
-      return b.accuracy - a.accuracy;
-    });
-
+    rows.sort((a, b) => (b.total !== a.total ? b.total - a.total : b.accuracy - a.accuracy));
     setPerApostila(rows);
-    setStats({ hits, errors, total: hits + errors, lastWeekHits });
-    if (streak) setStreakData(streak);
-    setLoading(false);
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apostilaMeta, rpcStats, exerciseCounts]);
 
-  const overallAccuracy = stats.total > 0 ? Math.round((stats.hits / stats.total) * 100) : 0;
+  const overallAccuracy = accuracyPercent(stats.hits, stats.total);
 
   // Stats por grupo canônico
   const byGroup = useMemo(() => {
@@ -184,14 +164,14 @@ export default function PerformancePage() {
     .map((r) => ({ name: r.title, hits: r.hits, errors: r.errors }));
 
   const kpiCards = [
-    { icon: CheckCircle, label: 'Acertos', value: stats.hits, color: 'text-success', bg: 'bg-success/10' },
-    { icon: XCircle, label: 'Erros', value: stats.errors, color: 'text-destructive', bg: 'bg-destructive/10' },
-    { icon: Percent, label: 'Aproveitamento', value: overallAccuracy, suffix: '%', color: 'text-warning', bg: 'bg-warning/10' },
+    { icon: CheckCircle, label: 'Acertos', value: loading ? '…' : stats.hits, color: 'text-success', bg: 'bg-success/10' },
+    { icon: XCircle, label: 'Erros', value: loading ? '…' : stats.errors, color: 'text-destructive', bg: 'bg-destructive/10' },
+    { icon: Percent, label: 'Aproveitamento', value: loading ? '…' : overallAccuracy, suffix: '%', color: 'text-warning', bg: 'bg-warning/10' },
     { icon: Flame, label: 'Sequência', value: gamification.loading ? '…' : gamification.streak?.current_streak || 0, suffix: 'd', color: 'text-orange-500', bg: 'bg-orange-500/10' },
     { icon: Rocket, label: 'XP total', value: gamification.loading ? '…' : gamification.xp?.xp_points || 0, color: 'text-primary', bg: 'bg-primary/10' },
     { icon: Award, label: 'Nível', value: gamification.loading ? '…' : gamification.xp?.level || 1, color: 'text-accent', bg: 'bg-accent/10' },
-    { icon: Zap, label: 'Fogo', value: streakData?.current_streak || 0, color: 'text-orange-500', bg: 'bg-orange-500/10' },
-    { icon: TrendingUp, label: 'Tendência', value: stats.lastWeekHits, suffix: ' acertos', color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+    { icon: Zap, label: 'Questões', value: loading ? '…' : stats.total, color: 'text-orange-500', bg: 'bg-orange-500/10' },
+    { icon: TrendingUp, label: 'Tendência', value: loading ? '…' : lastWeekHits, suffix: ' acertos', color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
   ];
 
   return (
@@ -347,7 +327,11 @@ export default function PerformancePage() {
               <BookOpen className="h-4 w-4 text-primary" />
               Acertos e erros por apostila
             </h2>
-            {perApostila.filter((r) => r.total > 0).length === 0 ? (
+            {loading ? (
+              <div className="space-y-2" aria-label="Carregando desempenho por apostila">
+                {[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}
+              </div>
+            ) : perApostila.filter((r) => r.total > 0).length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-6">
                 Você ainda não respondeu exercícios. Comece estudando uma apostila!
               </p>
@@ -401,9 +385,7 @@ export default function PerformancePage() {
           </div>
         </Reveal>
 
-        {loading && (
-          <div className="text-center text-xs text-muted-foreground py-2">Carregando dados…</div>
-        )}
+
       </main>
     </div>
   );

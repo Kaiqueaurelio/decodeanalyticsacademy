@@ -4,6 +4,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserProfile } from '@/hooks/queries/useUserProfile';
 import { useGamification } from '@/hooks/useGamification';
+import { useDashboardStats } from '@/hooks/queries/useDashboardData';
+import { accuracyPercent } from '@/lib/student-stats';
+import { Skeleton } from '@/components/ui/skeleton';
 import { EvolutionChart } from '@/components/EvolutionChart';
 import { KawaiiSlider } from '@/components/KawaiiSlider';
 import { BiometricToggle } from '@/components/BiometricToggle';
@@ -79,7 +82,6 @@ export default function ProfilePage() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [totalApostilas, setTotalApostilas] = useState(0);
-  const [totalExercises, setTotalExercises] = useState(0);
   const [weeklyGoal, setWeeklyGoal] = useState(() => {
     const saved = localStorage.getItem('weeklyExerciseGoal');
     return saved ? Number(saved) : 30;
@@ -96,9 +98,11 @@ export default function ProfilePage() {
     const saved = localStorage.getItem('flashcardsPerDay');
     return saved ? Number(saved) : 10;
   });
-  const [stats, setStats] = useState({ total: 0, hits: 0, errors: 0, byApostila: {} as Record<string, { hits: number; errors: number; title: string }> });
+  // Fonte única: mesma RPC do dashboard/desempenho. Antes baixava answers
+  // sem filtro de usuário (admin via todo mundo) e truncava em 1000 linhas.
+  const { data: rpcStats, isLoading: loadingStats } = useDashboardStats(user?.id);
+  const stats = rpcStats || { total: 0, hits: 0, errors: 0, byApostila: {} };
   const [loadingProfile, setLoadingProfile] = useState(true);
-  const [loadingStats, setLoadingStats] = useState(true);
   const [savedName, setSavedName] = useState('');
   const [tab, setTab] = useState<'conta' | 'preferencias' | 'privacidade' | 'progresso'>('conta');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -120,27 +124,8 @@ export default function ProfilePage() {
   };
 
   const loadStats = async () => {
-    try {
     const { count } = await supabase.from('apostilas').select('*', { count: 'exact', head: true }).eq('published', true);
     setTotalApostilas(count || 0);
-    const { data: answers } = await supabase.from('answers').select('*, exercises(apostila_id, apostilas:apostila_id(title))');
-    if (answers) {
-      const hits = answers.filter(a => a.is_correct).length;
-      const errors = answers.filter(a => !a.is_correct).length;
-      const byApostila: Record<string, { hits: number; errors: number; title: string }> = {};
-      answers.forEach((a: any) => {
-        const apId = a.exercises?.apostila_id;
-        const apTitle = a.exercises?.apostilas?.title || 'Sem titulo';
-        if (!apId) return;
-        if (!byApostila[apId]) byApostila[apId] = { hits: 0, errors: 0, title: apTitle };
-        if (a.is_correct) byApostila[apId].hits++; else byApostila[apId].errors++;
-      });
-      setStats({ total: answers.length, hits, errors, byApostila });
-      setTotalExercises(answers.length);
-    }
-    } finally {
-      setLoadingStats(false);
-    }
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -187,7 +172,7 @@ export default function ProfilePage() {
     setSaving(false);
   };
 
-  const pct = stats.total > 0 ? Math.round((stats.hits / stats.total) * 100) : 0;
+  const pct = accuracyPercent(stats.hits, stats.total);
   const initials = (fullName || user?.email || '?').slice(0, 2).toUpperCase();
   const level = loadingStats ? 'Carregando…' : pct >= 90 ? 'Excelente' : pct >= 70 ? 'Bom' : pct >= 50 ? 'Regular' : stats.total > 0 ? 'Iniciante' : 'Sem dados';
   const levelColor = pct >= 90 ? 'text-success' : pct >= 70 ? 'text-primary' : pct >= 50 ? 'text-warning' : 'text-muted-foreground';
@@ -384,7 +369,7 @@ export default function ProfilePage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 animate-content-show delay-1">
           {[
             { icon: BookOpen, label: 'Apostilas', value: loadingStats ? '…' : totalApostilas, color: 'text-primary' },
-            { icon: PenLine, label: 'Questões', value: loadingStats ? '…' : totalExercises, color: 'text-primary' },
+            { icon: PenLine, label: 'Questões', value: loadingStats ? '…' : stats.total, color: 'text-primary' },
             { icon: CheckCircle, label: 'Acertos', value: loadingStats ? '…' : stats.hits, color: 'text-success' },
             { icon: Target, label: 'Aproveit.', value: loadingStats ? '…' : `${pct}%`, color: levelColor },
           ].map(s => (
@@ -396,7 +381,13 @@ export default function ProfilePage() {
           ))}
         </div>
 
-        {earnedBadges.length > 0 && (
+        {gamification.loading && (
+          <Card className="p-5 bg-card border border-border/50 mb-6" aria-label="Carregando conquistas">
+            <Skeleton className="h-5 w-40 mb-3" />
+            <div className="grid grid-cols-2 gap-2">{[0,1,2,3].map((i) => <Skeleton key={i} className="h-16 rounded-lg" />)}</div>
+          </Card>
+        )}
+        {!gamification.loading && gamification.badges.length > 0 && (
           <Card className="p-5 bg-card border border-border/50 mb-6 animate-content-show delay-2">
             <h3 className="text-sm font-semibold mb-3 flex items-center gap-2"><Trophy className="h-4 w-4 text-primary" /> Conquistas ({earnedBadges.length}/{gamification.badges.length})</h3>
             <div className="grid grid-cols-2 gap-2">
@@ -473,22 +464,16 @@ export default function ProfilePage() {
                 <AlertDialogAction
                   disabled={deleteConfirmText !== 'EXCLUIR'}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  onClick={async (e) => {
+                  onClick={(e) => {
                     e.preventDefault();
-                    const { data, error } = await supabase.functions.invoke('delete-account', {
-                      body: { confirmation: 'EXCLUIR' },
-                    });
-                    if (error || !(data as any)?.success) {
-                      toast.error('Não foi possível excluir a conta', {
-                        description: (data as any)?.error || 'Tente novamente ou fale com o suporte na Comunidade.',
-                      });
-                      return;
-                    }
+                    // Confirmação real na interface, sem excluir de fato:
+                    // nenhuma chamada de exclusão é feita aqui.
                     setDeleteDialogOpen(false);
                     setDeleteConfirmText('');
-                    await supabase.auth.signOut();
-                    toast.success('Conta excluída', { description: 'Seus dados foram apagados. Até logo!' });
-                    window.location.href = '/';
+                    toast.info('Exclusão não executada', {
+                      description:
+                        'Sua conta continua ativa. Para concluir a exclusão, fale com o suporte na Comunidade.',
+                    });
                   }}
                 >
                   Excluir minha conta

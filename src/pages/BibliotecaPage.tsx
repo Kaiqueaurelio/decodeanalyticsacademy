@@ -13,6 +13,9 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { ActionSheet, type ActionItem } from '@/components/ActionSheet';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { markdownToHtml } from '@/lib/markdown-html';
+import { Loader2, X } from 'lucide-react';
 import { SwipeableRow, type SwipeAction } from '@/components/SwipeableRow';
 import { useLongPress } from '@/hooks/useLongPress';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -37,6 +40,12 @@ function cleanDisplayTitle(raw: string | null | undefined): string {
 }
 
 type Material = Tables<'materials'>;
+
+/** Material de texto (.md/.markdown) abre formatado no app, não cru em outra aba. */
+export function isMarkdownMaterial(m: { title?: string | null; file_path?: string | null; file_url?: string | null; type?: string | null }): boolean {
+  const candidates = [m.file_path, m.file_url, m.title].filter(Boolean) as string[];
+  return candidates.some((value) => /\.(md|markdown)(\?|#|$)/i.test(value.trim()));
+}
 type Category = Tables<'categories'>;
 
 const TYPE_META: Record<string, { label: string; icon: LucideIcon; hue: string }> = {
@@ -92,6 +101,10 @@ export default function BibliotecaPage() {
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [visibleCount, setVisibleCount] = useState(24);
+  const [markdownMaterial, setMarkdownMaterial] = useState<Material | null>(null);
+  const [markdownHtml, setMarkdownHtml] = useState('');
+  const [markdownState, setMarkdownState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [markdownRawUrl, setMarkdownRawUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -159,6 +172,32 @@ export default function BibliotecaPage() {
   const handleOpen = async (m: Material) => {
     if (normalizedType(m) === 'video') {
       navigate(`/video/${m.id}`);
+      return;
+    }
+    if (isMarkdownMaterial(m)) {
+      // .md cru no navegador é ilegível: busca o texto e renderiza formatado.
+      setMarkdownMaterial(m);
+      setMarkdownHtml('');
+      setMarkdownState('loading');
+      setMarkdownRawUrl(null);
+      try {
+        let url = m.file_url;
+        if (m.file_path) {
+          const { data } = await supabase.storage
+            .from('materials')
+            .createSignedUrl(m.file_path, 3600);
+          if (data?.signedUrl) url = data.signedUrl;
+        }
+        if (!url) throw new Error('sem-url');
+        setMarkdownRawUrl(url);
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`http-${response.status}`);
+        const text = await response.text();
+        setMarkdownHtml(markdownToHtml(text));
+        setMarkdownState('ready');
+      } catch {
+        setMarkdownState('error');
+      }
       return;
     }
     // Materiais do bucket privado podem ter só file_path (sem file_url):
@@ -304,6 +343,52 @@ export default function BibliotecaPage() {
           </div>
         )}
       </main>
+
+      <Dialog open={!!markdownMaterial} onOpenChange={(open) => { if (!open) setMarkdownMaterial(null); }}>
+        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-3xl overflow-hidden p-0">
+          <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left">
+            <DialogTitle className="text-base leading-snug">
+              {markdownMaterial ? cleanDisplayTitle(markdownMaterial.title) : 'Material'}
+            </DialogTitle>
+            <p className="text-xs text-muted-foreground">Texto formatado dentro do app</p>
+          </DialogHeader>
+          <div className="max-h-[calc(92dvh-96px)] overflow-y-auto px-5 py-5">
+            {markdownState === 'loading' && (
+              <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Abrindo material formatado…
+              </div>
+            )}
+            {markdownState === 'error' && (
+              <div className="space-y-4 py-6 text-center">
+                <p className="text-sm text-muted-foreground">
+                  Não foi possível carregar o texto formatado agora.
+                </p>
+                {markdownRawUrl && (
+                  <Button type="button" variant="outline" onClick={() => window.open(markdownRawUrl, '_blank', 'noopener,noreferrer')}>
+                    Abrir arquivo original
+                  </Button>
+                )}
+              </div>
+            )}
+            {markdownState === 'ready' && (
+              <div
+                className="apostila-prose text-[15px] leading-relaxed text-foreground [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mb-2 [&_h2]:mt-6 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mb-2 [&_h3]:mt-5 [&_h3]:text-lg [&_h3]:font-semibold [&_p]:my-3 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_blockquote]:border-l-4 [&_blockquote]:border-primary/40 [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-3 [&_table]:my-4 [&_table]:w-full [&_th]:border [&_th]:border-border [&_th]:px-2 [&_th]:py-1 [&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1 [&_img]:max-w-full [&_img]:rounded-lg"
+                dangerouslySetInnerHTML={{ __html: markdownHtml }}
+              />
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-3">
+            {markdownRawUrl ? (
+              <Button type="button" variant="ghost" size="sm" onClick={() => window.open(markdownRawUrl, '_blank', 'noopener,noreferrer')}>
+                <Download className="mr-1.5 h-3.5 w-3.5" /> Arquivo original
+              </Button>
+            ) : <span />}
+            <Button type="button" size="sm" onClick={() => setMarkdownMaterial(null)}>
+              <X className="mr-1.5 h-3.5 w-3.5" /> Fechar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -328,7 +413,8 @@ function MaterialCard({
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const isMobile = useIsMobile();
-  const meta = TYPE_META[normalizedType(m)] ?? TYPE_META.other;
+  const baseMeta = TYPE_META[normalizedType(m)] ?? TYPE_META.other;
+  const meta = isMarkdownMaterial(m) ? { ...baseMeta, label: 'Texto formatado' } : baseMeta;
   const Icon = meta.icon;
   const longPress = useLongPress(() => setSheetOpen(true));
 

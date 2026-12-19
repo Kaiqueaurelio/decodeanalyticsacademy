@@ -28,6 +28,8 @@ verify_jwt = true
 [functions.delete-account]
 verify_jwt = true
 
+# ella-chat e generate-weekly-simulado: JWT do usuário obrigatório no gateway
+# (cliente manda apikey + Authorization Bearer; token vencido = 401).
 [functions.ella-chat]
 verify_jwt = true
 
@@ -79,8 +81,12 @@ verify_jwt = true
 [functions.list-ads]
 verify_jwt = true
 
+# mcp: o handler (@lovable.dev/mcp-js) faz o OAuth próprio e cada tool exige
+# usuário autenticado (RLS com o token dele). verify_jwt=true no gateway
+# bloqueava o discovery OAuth de clientes MCP externos com 401 genérico.
+# O header apikey continua obrigatório no gateway.
 [functions.mcp]
-verify_jwt = true
+verify_jwt = false
 
 [functions.news-reader]
 verify_jwt = true

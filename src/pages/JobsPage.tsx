@@ -44,23 +44,71 @@ const JOB_TYPE_LABELS: Record<JobType, string> = {
   freelance: 'Freelance',
 };
 
-function getJobTimePeriods(job: Job): TimeFilter[] {
-  const text = `${job.title} ${job.description} ${job.requirements || ''}`.toLowerCase();
+function normalizeJobText(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+/**
+ * Tipo efetivo da vaga. O importador antigo gravava tudo que não era estágio
+ * como 'job' — inclusive freelance — então o filtro Freelance vinha vazio
+ * mesmo com vaga freelance anunciada no texto. O mapeamento lê o texto
+ * quando o tipo gravado é genérico, e normaliza sinônimos do campo type.
+ */
+export function effectiveJobType(job: Pick<Job, 'type' | 'title' | 'description' | 'requirements'>): JobType {
+  const raw = normalizeJobText(String(job.type || '')).trim();
+  if (['freelance', 'freela', 'freelancer', 'autonomo', 'autonoma'].includes(raw)) return 'freelance';
+  if (['internship', 'estagio', 'estagiario', 'estagiaria'].includes(raw)) return 'internship';
+  const text = normalizeJobText(`${job.title} ${job.description} ${job.requirements || ''}`);
+  if (/\bfreelanc\w*\b|\bfreela\b|trabalho autonomo|profissional autonomo|por projeto\b/.test(text)) return 'freelance';
+  if (/\bestagio\b|\bestagiari[oa]\b/.test(normalizeJobText(job.title))) return 'internship';
+  return 'job';
+}
+
+export function getJobTimePeriods(job: Pick<Job, 'title' | 'description' | 'requirements'>): TimeFilter[] {
+  let text = normalizeJobText(`${job.title} ${job.description} ${job.requirements || ''}`);
+  // "faculdade/curso/aulas noturnas" é a rotina do aluno, não o turno da vaga.
+  text = text
+    .replace(/(faculdade|curso|aulas?|graduacao|estudos?)\s+(no\s+)?(periodo\s+)?(noturn\w*|da noite)/g, ' ')
+    .replace(/(periodo\s+)?noturn\w*\s+(da|do|na|no)\s+(faculdade|curso)/g, ' ');
   const periods = new Set<TimeFilter>();
-  if (/manh[ãa]|matutino|matutina|pela manhã|per[ií]odo da manh[ãa]/i.test(text)) periods.add('morning');
-  if (/tarde|vespertino|vespertina|per[ií]odo da tarde/i.test(text)) periods.add('afternoon');
-  if (/noite|noturno|noturna|per[ií]odo noturno/i.test(text)) periods.add('night');
+  if (/\bmanha\b|matutin\w*|primeiro turno|1[ºo]?\s*turno/.test(text)) periods.add('morning');
+  if (/\btarde\b|vespertin\w*/.test(text)) periods.add('afternoon');
+  // Segundo turno no Brasil costuma ir da tarde até ~22h: entra nos dois.
+  if (/segundo turno|2[ºo]?\s*turno/.test(text)) { periods.add('afternoon'); periods.add('night'); }
+  if (/\bnoite\b|noturn\w*|terceiro turno|3[ºo]?\s*turno|\bmadrugada\b/.test(text)) periods.add('night');
 
-  const rangeRegex = /(\d{1,2})(?::|h)?(\d{2})?\s*(?:às|a|-|até)\s*(\d{1,2})(?::|h)?(\d{2})?/gi;
+  const addInterval = (start: number, end: number) => {
+    if (start > 23 || end > 24) return;
+    const segments: Array<[number, number]> = end > start ? [[start, end]] : [[start, 24], [0, end]];
+    for (const [a, b] of segments) {
+      if (a < 12 && b > 0) periods.add('morning');
+      if (a < 18 && b > 12) periods.add('afternoon');
+      if (b > 18) periods.add('night');
+    }
+  };
+
+  // Faixas: "9h às 18h", "18:00-23:00", "18 horas até 23 horas", "das 14 às 22"
+  const rangeRegex = /(\d{1,2})(?:[:h](\d{2})?|\s*horas?)?\s*(?:as|a|-|–|ate)\s*(\d{1,2})(?:[:h](\d{2})?|\s*horas?)?/g;
   for (const match of text.matchAll(rangeRegex)) {
-    const start = Number(match[1]);
-    const end = Number(match[3]);
+    const start = Number(match[1]) + Number(match[2] || 0) / 60;
+    const end = Number(match[3]) + Number(match[4] || 0) / 60;
     if (Number.isNaN(start) || Number.isNaN(end)) continue;
-    if (start < 12 || (start >= 12 && end > start && end <= 18 && start < 15)) periods.add('morning');
-    if ((start >= 12 && start < 18) || (end > 12 && end <= 18)) periods.add('afternoon');
-    if (start >= 18 || end >= 18) periods.add('night');
+    // Evita casar anos/quantidades ("2026 a 2027" já cai no >23; "6 a 8 horas" é carga, não turno)
+    if (/^\s*(horas?\s+)?(semanais|diarias|por\s|anos|meses|dias|vagas)/.test(text.slice((match.index ?? 0) + match[0].length))) continue;
+    addInterval(start, end);
   }
-
+  // Horário único de início/fim: "início às 19h", "a partir das 18h", "até às 23h"
+  const singleRegex = /(inicio|comeca|comecando|a partir|entrada|das|ate)\s*(?:as|das)?\s*(\d{1,2})(?:[:h](\d{2})?|\s*horas?)\b/g;
+  for (const match of text.matchAll(singleRegex)) {
+    let hour = Number(match[2]) + Number(match[3] || 0) / 60;
+    if (hour > 23) continue;
+    if (/^\s*(semanais|diarias|por\s|anos|meses)/.test(text.slice((match.index ?? 0) + match[0].length))) continue;
+    // "até às 18h" é fim de turno: o período é o de antes das 18h, não a noite.
+    if (match[1] === 'ate') hour = Math.max(0, hour - 0.01);
+    if (hour < 12) periods.add('morning');
+    else if (hour < 18) periods.add('afternoon');
+    else periods.add('night');
+  }
   return [...periods];
 }
 
@@ -138,7 +186,7 @@ export default function JobsPage() {
     const normalizedQuery = query.trim().toLowerCase();
     return dedupedJobs.filter((job) => {
       const searchable = `${job.title} ${job.company_name} ${job.description} ${job.requirements || ''} ${job.location || ''}`.toLowerCase();
-      const matchesType = typeFilter === 'all' || job.type === typeFilter;
+      const matchesType = typeFilter === 'all' || effectiveJobType(job) === typeFilter;
       const matchesTime = timeFilter === 'all' || getJobTimePeriods(job).includes(timeFilter);
       return (!normalizedQuery || searchable.includes(normalizedQuery)) && matchesType && matchesTime;
     });
@@ -190,7 +238,7 @@ export default function JobsPage() {
   const stats = [
     { label: 'Oportunidades abertas', value: dedupedJobs.length, icon: BriefcaseBusiness },
     { label: 'Empresas divulgando', value: new Set(dedupedJobs.map((job) => job.company_name)).size, icon: Building2 },
-    { label: 'Vagas de estágio', value: dedupedJobs.filter((job) => job.type === 'internship').length, icon: Globe2 },
+    { label: 'Vagas de estágio', value: dedupedJobs.filter((job) => effectiveJobType(job) === 'internship').length, icon: Globe2 },
     { label: 'Candidatura por e-mail', value: dedupedJobs.filter((job) => !!job.application_email).length, icon: Mail },
   ];
 
@@ -219,10 +267,10 @@ export default function JobsPage() {
             <select value={timeFilter} onChange={(event) => setTimeFilter(event.target.value as TimeFilter)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="all">Qualquer horário</option><option value="morning">🌅 Manhã</option><option value="afternoon">☀️ Tarde</option><option value="night">🌙 Noite</option></select>
           </div>
         </section>
-        {loading ? <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando oportunidades...</div> : filteredJobs.length === 0 ? <div className="rounded-2xl border border-dashed border-border p-14 text-center"><BriefcaseBusiness className="mx-auto mb-3 h-10 w-10 text-primary/40" /><p className="text-sm font-medium">Nenhuma vaga encontrada</p><p className="mt-1 text-xs text-muted-foreground">Tente mudar a busca ou volte mais tarde para conferir novas oportunidades.</p></div> : <section className="grid gap-4 lg:grid-cols-2">{filteredJobs.slice(0, visibleCount).map((job) => <article key={job.id} className="rounded-2xl border border-border bg-card/80 p-4 shadow-sm transition-colors hover:border-primary/35 sm:p-5"><div className="flex gap-3 sm:gap-4"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:h-12 sm:w-12">{job.company_logo_url ? <img src={job.company_logo_url} alt={job.company_name} className="h-10 w-10 rounded-lg object-contain sm:h-11 sm:w-11" /> : <BriefcaseBusiness className="h-5 w-5" />}</div><div className="min-w-0 flex-1 space-y-3"><div className="flex flex-wrap items-center gap-1.5"><Badge variant="outline" className="h-5 rounded-full px-2 text-[10px]">{JOB_TYPE_LABELS[job.type]}</Badge>{job.type === 'internship' && <Badge variant="secondary" className="h-5 rounded-full px-2 text-[10px]">Entrada para estudantes</Badge>}{formatPublishedAt(job.published_at) && <Badge variant="outline" className="h-5 rounded-full px-2 text-[10px]">Publicada em {formatPublishedAt(job.published_at)}</Badge>}</div><div><h2 className="text-base font-bold leading-snug sm:text-lg">{job.title}</h2><p className="mt-1 text-xs font-medium text-primary">{job.company_name}</p></div><div className="grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-2"><span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-primary" /> {job.location || 'Remoto'}</span><span className="inline-flex items-center gap-1.5"><WalletCards className="h-3.5 w-3.5 text-primary" /> {job.salary_range || 'Salário a combinar'}</span></div><p className="line-clamp-3 text-xs leading-5 text-muted-foreground sm:text-sm">{job.description}</p><div className="flex flex-wrap items-center gap-2 pt-1">{isValidApplicationUrl(job.application_link) ? <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => openApplication(job)}><ExternalLink className="h-3.5 w-3.5" /> Candidatar-se no site</Button> : job.application_email ? <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => openEmailApplication(job)}><Mail className="h-3.5 w-3.5" /> Enviar currículo por e-mail</Button> : null}{isValidApplicationUrl(job.application_link) && job.application_email && <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => openEmailApplication(job)}><Mail className="h-3.5 w-3.5" /> Ou enviar por e-mail</Button>}<Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openDetails(job)}>Saiba mais</Button></div></div></div></article>)}</section>}{!loading && filteredJobs.length > visibleCount && <div className="mt-6 text-center"><Button variant="outline" onClick={() => setVisibleCount((count) => count + 12)}>Mostrar mais vagas ({filteredJobs.length - visibleCount} restantes)</Button></div>}
+        {loading ? <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando oportunidades...</div> : filteredJobs.length === 0 ? <div className="rounded-2xl border border-dashed border-border p-14 text-center"><BriefcaseBusiness className="mx-auto mb-3 h-10 w-10 text-primary/40" /><p className="text-sm font-medium">Nenhuma vaga encontrada</p><p className="mt-1 text-xs text-muted-foreground">Tente mudar a busca ou volte mais tarde para conferir novas oportunidades.</p></div> : <section className="grid gap-4 lg:grid-cols-2">{filteredJobs.slice(0, visibleCount).map((job) => <article key={job.id} className="rounded-2xl border border-border bg-card/80 p-4 shadow-sm transition-colors hover:border-primary/35 sm:p-5"><div className="flex gap-3 sm:gap-4"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:h-12 sm:w-12">{job.company_logo_url ? <img src={job.company_logo_url} alt={job.company_name} className="h-10 w-10 rounded-lg object-contain sm:h-11 sm:w-11" /> : <BriefcaseBusiness className="h-5 w-5" />}</div><div className="min-w-0 flex-1 space-y-3"><div className="flex flex-wrap items-center gap-1.5"><Badge variant="outline" className="h-5 rounded-full px-2 text-[10px]">{JOB_TYPE_LABELS[effectiveJobType(job)]}</Badge>{effectiveJobType(job) === 'internship' && <Badge variant="secondary" className="h-5 rounded-full px-2 text-[10px]">Entrada para estudantes</Badge>}{formatPublishedAt(job.published_at) && <Badge variant="outline" className="h-5 rounded-full px-2 text-[10px]">Publicada em {formatPublishedAt(job.published_at)}</Badge>}</div><div><h2 className="text-base font-bold leading-snug sm:text-lg">{job.title}</h2><p className="mt-1 text-xs font-medium text-primary">{job.company_name}</p></div><div className="grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-2"><span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-primary" /> {job.location || 'Remoto'}</span><span className="inline-flex items-center gap-1.5"><WalletCards className="h-3.5 w-3.5 text-primary" /> {job.salary_range || 'Salário a combinar'}</span></div><p className="line-clamp-3 text-xs leading-5 text-muted-foreground sm:text-sm">{job.description}</p><div className="flex flex-wrap items-center gap-2 pt-1">{isValidApplicationUrl(job.application_link) ? <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => openApplication(job)}><ExternalLink className="h-3.5 w-3.5" /> Candidatar-se no site</Button> : job.application_email ? <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => openEmailApplication(job)}><Mail className="h-3.5 w-3.5" /> Enviar currículo por e-mail</Button> : null}{isValidApplicationUrl(job.application_link) && job.application_email && <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => openEmailApplication(job)}><Mail className="h-3.5 w-3.5" /> Ou enviar por e-mail</Button>}<Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openDetails(job)}>Saiba mais</Button></div></div></div></article>)}</section>}{!loading && filteredJobs.length > visibleCount && <div className="mt-6 text-center"><Button variant="outline" onClick={() => setVisibleCount((count) => count + 12)}>Mostrar mais vagas ({filteredJobs.length - visibleCount} restantes)</Button></div>}
         <div className="mt-8"><AdBanner position="inline" /></div>
       </main>
-      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}><DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">{selected && <><DialogHeader><DialogTitle className="pr-6 text-xl">{selected.title}</DialogTitle><p className="text-sm text-primary">{selected.company_name} · {selected.location || 'Remoto'}</p></DialogHeader><div className="space-y-5 text-sm"><div className="flex flex-wrap gap-2"><Badge variant="outline">{JOB_TYPE_LABELS[selected.type]}</Badge><Badge variant="outline">{selected.salary_range || 'Salário a combinar'}</Badge>{selected.openings_count ? <Badge variant="outline">{selected.openings_count} vaga(s)</Badge> : null}<Badge variant="outline">{selected.candidates_count != null ? `${selected.candidates_count} candidatura(s) informada(s)` : 'Candidaturas: não divulgado'}</Badge></div><Separator /><div><h3 className="mb-2 font-semibold text-foreground">Resumo da vaga</h3><div className="whitespace-pre-wrap leading-6 text-muted-foreground">{selected.description}</div></div>{selected.requirements && <div><h3 className="mb-2 font-semibold text-foreground">Requisitos</h3><div className="whitespace-pre-wrap leading-6 text-muted-foreground">{selected.requirements}</div></div>}{selected.application_method && <div><h3 className="mb-2 font-semibold text-foreground">Como se candidatar</h3><p className="mb-2 text-muted-foreground">Método: <strong className="text-foreground">{selected.application_method}</strong></p><div className="whitespace-pre-wrap leading-6 text-muted-foreground">{selected.application_instructions || 'Siga as instruções da empresa anunciadas na vaga.'}</div>{selected.application_email && <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3"><p className="font-medium text-foreground">E-mail para candidatura</p><p className="mt-1 break-all text-primary">{selected.application_email}</p></div>}</div>}</div><DialogFooter className="flex-wrap">{selected.application_email && <Button variant="outline" onClick={() => openEmailApplication(selected)} className="gap-1.5"><Mail className="h-4 w-4" /> Enviar currículo por e-mail</Button>}{isValidApplicationUrl(selected.application_link) && <Button onClick={() => openApplication(selected)} className="gap-1.5"><ExternalLink className="h-4 w-4" /> Candidatar-se no site</Button>}</DialogFooter></>}</DialogContent></Dialog>
+      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}><DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">{selected && <><DialogHeader><DialogTitle className="pr-6 text-xl">{selected.title}</DialogTitle><p className="text-sm text-primary">{selected.company_name} · {selected.location || 'Remoto'}</p></DialogHeader><div className="space-y-5 text-sm"><div className="flex flex-wrap gap-2"><Badge variant="outline">{JOB_TYPE_LABELS[effectiveJobType(selected)]}</Badge><Badge variant="outline">{selected.salary_range || 'Salário a combinar'}</Badge>{selected.openings_count ? <Badge variant="outline">{selected.openings_count} vaga(s)</Badge> : null}<Badge variant="outline">{selected.candidates_count != null ? `${selected.candidates_count} candidatura(s) informada(s)` : 'Candidaturas: não divulgado'}</Badge></div><Separator /><div><h3 className="mb-2 font-semibold text-foreground">Resumo da vaga</h3><div className="whitespace-pre-wrap leading-6 text-muted-foreground">{selected.description}</div></div>{selected.requirements && <div><h3 className="mb-2 font-semibold text-foreground">Requisitos</h3><div className="whitespace-pre-wrap leading-6 text-muted-foreground">{selected.requirements}</div></div>}{selected.application_method && <div><h3 className="mb-2 font-semibold text-foreground">Como se candidatar</h3><p className="mb-2 text-muted-foreground">Método: <strong className="text-foreground">{selected.application_method}</strong></p><div className="whitespace-pre-wrap leading-6 text-muted-foreground">{selected.application_instructions || 'Siga as instruções da empresa anunciadas na vaga.'}</div>{selected.application_email && <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3"><p className="font-medium text-foreground">E-mail para candidatura</p><p className="mt-1 break-all text-primary">{selected.application_email}</p></div>}</div>}</div><DialogFooter className="flex-wrap">{selected.application_email && <Button variant="outline" onClick={() => openEmailApplication(selected)} className="gap-1.5"><Mail className="h-4 w-4" /> Enviar currículo por e-mail</Button>}{isValidApplicationUrl(selected.application_link) && <Button onClick={() => openApplication(selected)} className="gap-1.5"><ExternalLink className="h-4 w-4" /> Candidatar-se no site</Button>}</DialogFooter></>}</DialogContent></Dialog>
     </>
   );
   // Logado: mesmo layout do app (menu lateral/topbar). Público: cabeçalho próprio.

@@ -24,13 +24,9 @@ import {
 } from "./security.ts";
 
 
-// Provedor único e obrigatório: API oficial do Google (endpoint OpenAI-compatível,
-// com suporte a tool calling e streaming). Nenhum outro provedor é usado.
-const GOOGLE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-// Modelos estáveis documentados pelo Google para a compatibilidade OpenAI.
-// O fallback lite reduz custo/latência quando o modelo principal está indisponível.
-const GOOGLE_MODEL = "gemini-2.5-flash";
-const GOOGLE_FALLBACK_MODEL = "gemini-2.5-flash-lite";
+// Provedor único: NVIDIA (GLM 5.3 Flash → Nemotron 3.5 Lightning, chave no
+// segredo NVIDIA_API_KEY), com tool calling e streaming. Nenhum outro
+// provedor é usado.
 
 type ChatMsg = {
   role: "system" | "user" | "assistant" | "tool";
@@ -1088,14 +1084,17 @@ Deno.serve(async (req) => {
     const userId = userData.user.id;
     const adminClient = createClient(SUPABASE_URL, SERVICE_KEY);
 
-    // Valida papel e escopo (não bloqueia alunos — apenas restringe tools).
-    const [{ data: isAdminData }, { data: prof }] = await Promise.all([
-      adminClient.rpc("has_role", { _user_id: userId, _role: "admin" }),
-      adminClient.from("profiles").select("content_scope, full_name").eq("user_id", userId).maybeSingle(),
+    // Valida papel/escopo, cota e corpo em paralelo (antes era serial e
+    // somava latência antes do primeiro token).
+    const [[{ data: isAdminData }, { data: prof }], rate, body] = await Promise.all([
+      Promise.all([
+        adminClient.rpc("has_role", { _user_id: userId, _role: "admin" }),
+        adminClient.from("profiles").select("content_scope, full_name").eq("user_id", userId).maybeSingle(),
+      ]),
+      checkRate(adminClient, userId),
+      req.json(),
     ]);
     const firstName = String((prof as any)?.full_name ?? "").split(" ")[0] || "";
-
-    const body = await req.json();
 
     // Identificador da requisição — usado na auditoria e nos logs.
     const requestId = crypto.randomUUID();
@@ -1114,7 +1113,6 @@ Deno.serve(async (req) => {
 
     // Proteção contra abuso: cota por usuário, verificada no servidor antes de
     // qualquer chamada ao provedor. Bloqueios temporários também caem aqui.
-    const rate = await checkRate(adminClient, userId);
     if (!rate.allowed) {
       console.warn(`[ella-chat] limite atingido (${rate.kind}) user ${userId.slice(0, 8)}`);
       return new Response(
@@ -1201,11 +1199,20 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     let effort: string | null = providers[0].effort ? "low" : null;
     console.log(`[ella-chat] provider=${providers[0].name} model=${currentModel} stream=${wantsStream}`);
 
-    const callModel = (model: string, stream: boolean) => {
+    // Latência: antes cada modelo tinha 30s até os headers e o fallback só
+    // começava depois — GLM lento = 30s + Nemotron = os 35–60s relatados.
+    // Agora: hedge de 7s. Se o modelo principal não respondeu (headers) em
+    // 7s, o segundo modelo NVIDIA parte em paralelo e vence quem responder
+    // OK primeiro; o perdedor é abortado. Erro imediato também cai para o
+    // próximo sem esperar. Teto por tentativa: 25s até os headers (o corpo
+    // em streaming não é abortado pelo timer, que limpa nos headers).
+    const MODEL_HEADER_TIMEOUT_MS = 25_000;
+    const MODEL_HEDGE_MS = 7_000;
+
+    const callModel = (model: string, stream: boolean, externalCtrl?: AbortController) => {
       const p = providers[pIdx];
-      // NVIDIA às vezes demora: se não começar a responder em 30s, cai para o próximo.
-      const ctrl = new AbortController();
-      const timer = p.name === "nvidia" ? setTimeout(() => ctrl.abort(), 30000) : null;
+      const ctrl = externalCtrl ?? new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), MODEL_HEADER_TIMEOUT_MS);
       return fetch(p.url, {
         method: "POST",
         signal: ctrl.signal,
@@ -1217,42 +1224,82 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
           tool_choice: "auto",
           stream,
           max_tokens: 4096,
-          ...(stream && p.name !== "nvidia" ? { stream_options: { include_usage: false } } : {}),
           ...(effort ? { reasoning_effort: effort } : {}),
         }),
-      }).finally(() => { if (timer) clearTimeout(timer); });
+      }).finally(() => clearTimeout(timer));
     };
 
-    // Tenta cada modelo de cada provedor até um responder.
     const requestModel = async (stream: boolean): Promise<Response | { errorStatus: number; errorText: string }> => {
-      const safeCall = async (m: string) => {
-        try { return await callModel(m, stream); }
-        catch (e) { return new Response(String(e), { status: 504 }); }
+      const models = providers[pIdx].models;
+      const startedAt = Date.now();
+      type Attempt = { model: string; ctrl: AbortController; promise: Promise<Response> };
+      const attempts: Attempt[] = [];
+      const startAttempt = (model: string): Attempt => {
+        const ctrl = new AbortController();
+        const promise = callModel(model, stream, ctrl)
+          .catch((e) => new Response(String(e), { status: 504 }));
+        const attempt = { model, ctrl, promise };
+        attempts.push(attempt);
+        return attempt;
       };
-      let res = await safeCall(currentModel);
-      if (res.status === 400 && effort) {
-        effort = null;
-        res = await safeCall(currentModel);
+
+      let nextIdx = models.indexOf(currentModel);
+      if (nextIdx < 0) nextIdx = 0;
+      const pending = new Map<Promise<Response>, Attempt>();
+      const launchNext = () => {
+        if (nextIdx >= models.length) return false;
+        const attempt = startAttempt(models[nextIdx++]);
+        pending.set(attempt.promise, attempt);
+        return true;
+      };
+      launchNext();
+
+      let lastError: Response | null = null;
+      while (pending.size > 0) {
+        let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
+        const hedge = new Promise<"hedge">((resolve) => {
+          hedgeTimer = setTimeout(() => resolve("hedge"), MODEL_HEDGE_MS);
+        });
+        const settled = Promise.race(
+          [...pending.keys()].map((promise) => promise.then((res) => ({ promise, res }))),
+        );
+        const outcome = await Promise.race([settled, hedge]);
+        clearTimeout(hedgeTimer);
+
+        if (outcome === "hedge") {
+          if (launchNext()) {
+            console.log(`[ella-chat] hedge após ${MODEL_HEDGE_MS}ms -> ${models[nextIdx - 1]}`);
+            continue;
+          }
+          // Sem próximo modelo: espera quem já está em voo.
+          const { promise, res } = await settled;
+          pending.delete(promise);
+          if (res.ok) {
+            currentModel = attempts.find((a) => a.promise === promise)?.model ?? currentModel;
+            console.log(`[ella-chat] model=${currentModel} headers em ${Date.now() - startedAt}ms`);
+            return res;
+          }
+          lastError = res;
+          continue;
+        }
+
+        pending.delete(outcome.promise);
+        if (outcome.res.ok) {
+          currentModel = attempts.find((a) => a.promise === outcome.promise)?.model ?? currentModel;
+          for (const attempt of attempts) {
+            if (attempt.promise !== outcome.promise) attempt.ctrl.abort();
+          }
+          console.log(`[ella-chat] model=${currentModel} headers em ${Date.now() - startedAt}ms`);
+          return outcome.res;
+        }
+        lastError = outcome.res;
+        const failText = await outcome.res.clone().text().catch(() => "");
+        console.log(`[ella-chat] falha ${outcome.res.status}: ${failText.slice(0, 160)}`);
+        if (pending.size === 0) launchNext();
       }
-      while (!res.ok) {
-        const p = providers[pIdx];
-        const mi = p.models.indexOf(currentModel);
-        if (mi >= 0 && mi < p.models.length - 1) {
-          currentModel = p.models[mi + 1];
-        } else if (pIdx < providers.length - 1) {
-          pIdx++;
-          currentModel = providers[pIdx].models[0];
-          effort = null;
-        } else break;
-        const failText = await res.text().catch(() => "");
-        console.log(`[ella-chat] falha ${res.status}: ${failText.slice(0, 160)} -> tentando ${providers[pIdx].name}/${currentModel}`);
-        res = await safeCall(currentModel);
-      }
-      if (!res.ok) {
-        const errorText = await res.text();
-        return { errorStatus: res.status, errorText };
-      }
-      return res;
+
+      const errorText = lastError ? await lastError.text().catch(() => "") : "sem resposta do provedor";
+      return { errorStatus: lastError?.status ?? 504, errorText };
     };
 
     const friendlyError = (status: number, text: string) => {

@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, ArrowRight, Target, Trophy, Wand2, RefreshCw, Loader2, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { getSubjectColor } from '@/lib/subject-colors';
+import { ensureFreshAccessToken } from '@/lib/auth-session';
 
 type Question = {
   id: string;
@@ -97,10 +98,28 @@ export default function SimuladoPage() {
     if (!user) return;
     setGenerating(true);
     try {
-      const { error } = await supabase.functions.invoke('generate-weekly-simulado', {
+      // Token fresco antes de invocar: access_token vencido = 401 no gateway
+      // (verify_jwt=true) e o simulado "não montava" com usuário logado.
+      await ensureFreshAccessToken();
+      let { error } = await supabase.functions.invoke('generate-weekly-simulado', {
         body: { restart: true },
       });
-      if (error) throw error;
+      const status = (error as { context?: { status?: number } } | null)?.context?.status;
+      if (error && status === 401) {
+        await ensureFreshAccessToken(true);
+        ({ error } = await supabase.functions.invoke('generate-weekly-simulado', {
+          body: { restart: true },
+        }));
+      }
+      if (error) {
+        // FunctionsHttpError esconde o corpo: mostra a mensagem do servidor.
+        let serverMessage = '';
+        try {
+          const body = await (error as { context?: Response }).context?.clone().json();
+          serverMessage = body?.error || '';
+        } catch { /* corpo não-JSON */ }
+        throw new Error(serverMessage || 'Falha ao gerar simulado. Tente novamente.');
+      }
       toast.success('Simulado pronto! Boa sorte.');
       await loadLatest();
     } catch (e: any) {

@@ -40,6 +40,7 @@ export default function ReviewPage() {
         .from('flashcards')
         .select('*')
         .eq('user_id', user.id)
+        .not('front', 'ilike', '[Teste%')
         .or(`next_review.lte.${new Date().toISOString()},next_review.is.null`)
         .order('next_review', { ascending: true, nullsFirst: true })
         .limit(50);

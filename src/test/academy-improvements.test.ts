@@ -18,7 +18,8 @@ describe('melhorias da Academy', () => {
 
   it('não expulsa o admin de link direto /admin na dupla chegada da sessão', () => {
     const auth = read('src/hooks/useAuth.tsx');
-    expect(auth).toContain('sameUserAlreadyChecking');
+    expect(auth).toContain('roleResolvedForRef.current !== nextUser.id');
+    expect(auth).not.toContain("authEvent !== 'SIGNED_IN'");
     expect(auth).not.toContain('cached?.userId === userId');
   });
 
