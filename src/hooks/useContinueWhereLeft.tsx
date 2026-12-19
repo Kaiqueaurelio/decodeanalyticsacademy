@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { fixKnownAccents } from '@/lib/content-formatting';
-import { readingProgressPercent } from '@/lib/student-stats';
+import { honestReadingPercent } from '@/lib/student-stats';
 
 export type ContinueItem =
   | {
@@ -175,9 +175,15 @@ export function useContinueWhereLeft(limit = 3) {
               fraction = Number(localStorage.getItem(`apostila_scroll_fraction_${user.id}_${apId}`) || 0);
             } catch { fraction = 0; }
           }
-          const fractionPct = fraction > 0 ? Math.max(1, Math.min(100, Math.round(fraction * 100))) : 0;
           return {
-            progress: Math.max(readingProgressPercent(viewed, total), fractionPct),
+            // Fração rolada manda; 100% só com fim real (nunca 1 parte
+            // vista de 1 com 0 tópicos concluídos).
+            progress: honestReadingPercent({
+              fraction,
+              completed: completedParts.get(apId)?.size || 0,
+              viewed,
+              total,
+            }),
             completedLessons: completedParts.get(apId)?.size || 0,
             totalLessons: total || undefined,
           };
@@ -285,7 +291,7 @@ export function useContinueWhereLeft(limit = 3) {
           const lastRead = JSON.parse(localStorage.getItem(`apostila_last_read_${user.id}`) || 'null');
           if (lastRead?.id && lastRead?.at) {
             const existing = merged.find((item) => item.kind === 'apostila' && item.id === lastRead.id);
-            const fractionPct = Math.max(0, Math.min(100, Math.round(Number(lastRead.fraction || 0) * 100)));
+            const fractionPct = honestReadingPercent({ fraction: Number(lastRead.fraction || 0) });
             if (existing && existing.kind === 'apostila') {
               if (new Date(lastRead.at) > new Date(existing.lastAt)) existing.lastAt = lastRead.at;
               existing.progress = Math.max(existing.progress || 0, fractionPct);

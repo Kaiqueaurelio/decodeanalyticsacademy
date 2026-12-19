@@ -71,3 +71,31 @@ export function readingProgressPercent(viewed: number, total: number): number {
   const pct = Math.round((Math.min(viewed, total) / total) * 100);
   return viewed > 0 ? Math.max(1, Math.min(100, pct)) : 0;
 }
+
+/**
+ * Progresso honesto do card "Continue": a fração rolada manda.
+ * Parte "vista" (in_progress) não é parte concluída — apostila de
+ * 1 parte só aberta marcava 100% com 0 tópicos concluídos.
+ * 100% só com fim real: fração >= 99,5% ou todas as partes concluídas.
+ */
+export function honestReadingPercent(input: {
+  fraction?: number;
+  completed?: number;
+  viewed?: number;
+  total?: number;
+}): number {
+  const fraction = Math.min(1, Math.max(0, Number(input.fraction || 0)));
+  const completed = Math.max(0, input.completed || 0);
+  const viewed = Math.max(0, input.viewed || 0);
+  const total = Math.max(0, input.total || 0);
+  const reachedEnd = fraction >= 0.995 || (total > 0 && completed >= total);
+  const fractionPct = fraction > 0 ? Math.max(1, Math.round(fraction * 100)) : 0;
+  const completedPct = total > 0 ? Math.round((Math.min(completed, total) / total) * 100) : 0;
+  // Sem fração gravada, partes vistas só estimam em apostila multipartes
+  // (1 parte vista de 1 é só "abriu", não progresso).
+  const viewedPct = total > 1 && viewed > 0
+    ? Math.max(1, Math.round((Math.min(viewed, total) / total) * 100))
+    : 0;
+  const pct = Math.max(fractionPct, completedPct, viewedPct);
+  return reachedEnd ? 100 : Math.min(99, pct);
+}

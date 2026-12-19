@@ -28,18 +28,43 @@ export interface StreamResult {
  * entregando o texto token a token. Se o servidor responder JSON comum
  * (fallback), o campo `reply` é entregue de uma vez.
  */
+export interface StreamTimeouts {
+  /** Sem nenhum trecho de texto neste prazo, aborta com erro honesto. */
+  firstDeltaMs?: number;
+  /** Sem trecho novo neste prazo durante a resposta, aborta. */
+  idleMs?: number;
+}
+
 export async function streamFunction(
   name: string,
   body: unknown,
   handlers: StreamHandlers = {},
   signal?: AbortSignal,
+  timeouts: StreamTimeouts = {},
 ): Promise<StreamResult> {
+  // Timeout no cliente: sem ele, uma função lenta deixava a Ella em
+  // "Pensando…" por 30-60s sem saída nem explicação.
+  const ctrl = new AbortController();
+  let timedOut = false;
+  let lastDeltaAt = Date.now();
+  let sawDelta = false;
+  const onExternalAbort = () => ctrl.abort();
+  signal?.addEventListener("abort", onExternalAbort);
+  const firstDeltaMs = timeouts.firstDeltaMs ?? 30_000;
+  const idleMs = timeouts.idleMs ?? 25_000;
+  const watchdog = setInterval(() => {
+    const limit = sawDelta ? idleMs : firstDeltaMs;
+    if (Date.now() - lastDeltaAt > limit) {
+      timedOut = true;
+      ctrl.abort();
+    }
+  }, 1000);
   try {
     const doFetch = async (forceRefresh: boolean) => {
       const accessToken = await ensureFreshAccessToken(forceRefresh);
       return fetch(`${FUNCTIONS_BASE}/${name}`, {
         method: "POST",
-        signal,
+        signal: ctrl.signal,
         headers: {
           "Content-Type": "application/json",
           apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -67,7 +92,7 @@ export async function streamFunction(
       }
       // Resposta JSON (modo não-streaming)
       if (parsed?.confirmation_required) handlers.onConfirmationRequired?.(parsed.confirmation_required);
-      if (parsed?.reply) handlers.onDelta?.(String(parsed.reply));
+      if (parsed?.reply) { sawDelta = true; lastDeltaAt = Date.now(); handlers.onDelta?.(String(parsed.reply)); }
       handlers.onDone?.(parsed?.actions ?? []);
       return { error: null };
     }
@@ -96,7 +121,11 @@ export async function streamFunction(
         let evt: { type?: string; text?: string; name?: string; actions?: StreamAction[]; error?: unknown; confirmation_required?: { tool: string; args: Record<string, unknown>; confirmation_token: string }; payload?: { tool: string; args: Record<string, unknown>; confirmation_token: string } };
         try { evt = JSON.parse(payload); } catch { continue; }
 
-        if (evt.type === "delta" && typeof evt.text === "string") handlers.onDelta?.(evt.text);
+        if (evt.type === "delta" && typeof evt.text === "string") {
+          sawDelta = true;
+          lastDeltaAt = Date.now();
+          handlers.onDelta?.(evt.text);
+        }
         else if (evt.type === "tool" && evt.name) handlers.onTool?.(String(evt.name));
         else if (evt.type === "confirmation_required") handlers.onConfirmationRequired?.(evt.confirmation_required ?? evt.payload);
         else if (evt.type === "done") { doneCalled = true; handlers.onDone?.(evt.actions ?? []); }
@@ -107,7 +136,17 @@ export async function streamFunction(
     if (!doneCalled && !errorMsg) handlers.onDone?.([]);
     return { error: errorMsg };
   } catch (e) {
+    if (timedOut) {
+      return {
+        error: sawDelta
+          ? "A resposta demorou demais e foi interrompida. Tente perguntar de novo."
+          : "A Ella demorou demais para responder agora. Tente de novo em alguns instantes.",
+      };
+    }
     if (e instanceof Error && e.name === "AbortError") return { error: null };
     return { error: e instanceof Error ? e.message : "Erro de rede" };
+  } finally {
+    clearInterval(watchdog);
+    signal?.removeEventListener("abort", onExternalAbort);
   }
 }

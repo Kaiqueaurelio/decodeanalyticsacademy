@@ -328,6 +328,9 @@ export default function ApostilaReaderPage() {
   const [visibleParts, setVisibleParts] = useState(3);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const skipTopScrollRef = useRef(false);
+  // Enquanto restaura a posição salva, a rolagem programática não pode
+  // gravar fração menor por cima da salva nem voltar ao topo.
+  const restoringScrollRef = useRef(false);
   const scrollSpyRafRef = useRef<number | null>(null);
   const progressSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedProgressRef = useRef<Set<string>>(new Set());
@@ -546,33 +549,72 @@ export default function ApostilaReaderPage() {
   
   // Retomar leitura: grava última leitura (card Continue ordena por ela)
   // e restaura a rolagem na fração salva ao reabrir, sem deep-link.
-  const restoredScrollRef = useRef(false);
+  // A restauração repete até a altura estabilizar: o conteúdo chega
+  // progressivo (fetch das partes, imagens, fórmulas) e aplicar a fração
+  // na altura inicial deixava o aluno perto do topo. A rolagem suave do
+  // contêiner (scroll-smooth) também brigava com a posição programática.
+  const restoredScrollRef = useRef<string | null>(null);
   useEffect(() => {
     if (!id || !user?.id || !apostilaTitle || flat.length === 0) return;
+    let cleanup: (() => void) | undefined;
     try {
       const key = `apostila_last_read_${user.id}`;
       const prev = JSON.parse(localStorage.getItem(key) || 'null');
-      const fraction = prev?.id === id ? Number(prev.fraction || 0) : 0;
+      const fromLastRead = prev?.id === id ? Number(prev.fraction || 0) : 0;
+      const fromFraction = Number(
+        localStorage.getItem(`apostila_scroll_fraction_${user.id}_${id}`) || 0,
+      );
+      const fraction = Math.max(fromLastRead, fromFraction);
       localStorage.setItem(key, JSON.stringify({
         id, title: apostilaTitle, fraction, at: new Date().toISOString(),
       }));
-      if (!restoredScrollRef.current && fraction > 0.02
+      if (restoredScrollRef.current !== id && fraction > 0.02
         && !searchParams.get('section') && !searchParams.get('lesson')) {
-        restoredScrollRef.current = true;
+        restoredScrollRef.current = id;
         skipTopScrollRef.current = true;
+        restoringScrollRef.current = true;
         setVisibleParts(flat.length);
-        let tries = 0;
-        const timer = setInterval(() => {
+        const startedAt = Date.now();
+        let lastHeight = -1;
+        let stableChecks = 0;
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          restoringScrollRef.current = false;
           const c = contentRef.current;
-          tries += 1;
-          if (c && c.scrollHeight > c.clientHeight) {
-            c.scrollTop = fraction * (c.scrollHeight - c.clientHeight);
+          if (c) c.style.scrollBehavior = '';
+          window.clearInterval(timer);
+          c?.removeEventListener('pointerdown', finish);
+          c?.removeEventListener('wheel', finish);
+          c?.removeEventListener('touchstart', finish);
+        };
+        const timer = window.setInterval(() => {
+          const c = contentRef.current;
+          if (!c) return;
+          // Sem animação durante a restauração: posição exata, já.
+          c.style.scrollBehavior = 'auto';
+          const max = c.scrollHeight - c.clientHeight;
+          if (max > 0) c.scrollTop = fraction * max;
+          stableChecks = c.scrollHeight === lastHeight ? stableChecks + 1 : 0;
+          lastHeight = c.scrollHeight;
+          const elapsed = Date.now() - startedAt;
+          // Altura estável por ~1s (e pelo menos 1,5s de render) ou teto
+          // de 20s: reaplica a fração na altura final e encerra.
+          if ((elapsed > 1500 && stableChecks >= 4) || elapsed > 20000) {
+            if (max > 0) c.scrollTop = fraction * max;
+            finish();
           }
-          if (tries >= 8) clearInterval(timer);
-        }, 400);
-        return () => clearInterval(timer);
+        }, 250);
+        // Gesto do aluno cancela a restauração na hora.
+        const c0 = contentRef.current;
+        c0?.addEventListener('pointerdown', finish, { passive: true });
+        c0?.addEventListener('wheel', finish, { passive: true });
+        c0?.addEventListener('touchstart', finish, { passive: true });
+        cleanup = finish;
       }
     } catch { /* sem storage */ }
+    return cleanup;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user?.id, apostilaTitle, flat.length]);
 
@@ -680,6 +722,7 @@ export default function ApostilaReaderPage() {
         // Grava progresso da rolagem contínua: partes vistas viram
         // in_progress (a última, completed ao chegar no fim) para o card
         // do dashboard refletir a leitura, não ficar 0%.
+        if (restoringScrollRef.current) return;
         if (progressSaveTimerRef.current) clearTimeout(progressSaveTimerRef.current);
         const viewedSnapshot = viewed;
         const atBottomSnapshot = atBottom;
@@ -810,7 +853,7 @@ export default function ApostilaReaderPage() {
             progress_status: lesson.progress_status === "completed" ? "completed" : "in_progress",
           })));
         }
-        if (!skipTopScrollRef.current) contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+        if (!skipTopScrollRef.current && !restoringScrollRef.current) contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
         skipTopScrollRef.current = false;
         return;
       }
@@ -849,7 +892,7 @@ export default function ApostilaReaderPage() {
           progress_status: l.progress_status === "completed" ? "completed" : "in_progress",
         })));
       }
-      if (!skipTopScrollRef.current) contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      if (!skipTopScrollRef.current && !restoringScrollRef.current) contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
       skipTopScrollRef.current = false;
       } catch (error) {
         if (!cancelled) {

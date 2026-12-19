@@ -144,16 +144,24 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
       requestAnimationFrame(flush);
     };
 
+    let gotDelta = false;
+    const slowHint = setTimeout(() => {
+      if (!gotDelta) setStatusHint("Ainda pensando… pode levar alguns segundos.");
+    }, 8000);
     const { error } = await streamFunction(
       "ella-chat",
       {
-        messages: history.map((m) => ({ role: m.role, content: m.content })),
+        // Só as últimas trocas: histórico inteiro só atrasava a resposta.
+        messages: history.slice(-12).map((m) => ({ role: m.role, content: m.content })),
         context: `Notion Gallery (v3.63.0), Notification Filter (v3.63.1), Cover Redundancy (v3.63.1). Ella Real-Time Feedback Active. Context: ${contextHint || ""}`,
         environment: adminEnvironment ? 'admin' : 'student',
         stream: true,
       },
       {
         onDelta: (chunk) => {
+          gotDelta = true;
+          clearTimeout(slowHint);
+          setStatusHint(null);
           pending += chunk;
           if (!flushing) { flushing = true; requestAnimationFrame(flush); }
         },
@@ -191,7 +199,10 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
           }
         },
       },
+      undefined,
+      { firstDeltaMs: 25_000, idleMs: 20_000 },
     );
+    clearTimeout(slowHint);
 
     if (error) {
       setStatusHint(null);

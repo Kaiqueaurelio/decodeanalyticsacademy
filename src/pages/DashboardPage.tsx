@@ -45,6 +45,7 @@ import { Button } from '@/components/ui/button';
 import { NewUpdatePopup } from '@/components/NewUpdatePopup';
 import { McpSyncButton } from '@/components/dashboard/McpSyncButton';
 import { FeaturedJobsWidget } from '@/components/dashboard/FeaturedJobsWidget';
+import { preloadApostilaReaderWhenIdle } from '@/lib/preload-reader';
 
 
 
@@ -66,6 +67,10 @@ export default function DashboardPage() {
     return null; 
   });
   const [sortOrder, setSortOrder] = useState<'category' | 'date'>('category');
+
+  // Leitor pré-carregado no idle: clicar numa apostila troca de tela
+  // na hora, sem a URL mudar e a tela ficar no Dashboard.
+  useEffect(() => { preloadApostilaReaderWhenIdle(); }, []);
 
   // Acesso definido pelo admin (semestres + matérias). Vazio = sem restrição.
   const { data: studentAccess } = useQuery({

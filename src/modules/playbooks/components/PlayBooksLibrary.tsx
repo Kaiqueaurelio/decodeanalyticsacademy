@@ -126,6 +126,14 @@ export function PlayBooksLibrary({ onOpen, onUploadClick }: Props) {
     () => (searching ? books.filter((b) => bookMatchesSearch(b, search)) : books),
     [books, search, searching],
   );
+  // Títulos sem arquivo legível (sondagem respondeu false): listados no
+  // aviso para a administração reenviar — nada é inventado nem escondido.
+  const unavailableTitles = useMemo(
+    () => groupBooks(books)
+      .filter((g) => g.variants.every((v) => availability[v.id] === false))
+      .map((g) => g.primary.title),
+    [books, availability],
+  );
   const allGroups = useMemo(() => groupBooks(books), [books]);
   const filteredGroups = useMemo(() => groupBooks(filtered), [filtered]);
   const groupOf = (list: PBBook[]) => {
@@ -187,6 +195,20 @@ export function PlayBooksLibrary({ onOpen, onUploadClick }: Props) {
           <UploadIcon className="h-4 w-4" />
         </button>
       </div>
+
+      {unavailableTitles.length > 0 && (
+        <div role="note" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+          <p className="font-medium">
+            {unavailableTitles.length === 1
+              ? '1 título está sem arquivo legível na plataforma'
+              : `${unavailableTitles.length} títulos estão sem arquivo legível na plataforma`}
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            {unavailableTitles.join(' · ')}. Eles continuam no catálogo, mas não abrem
+            até o arquivo ser reenviado pelo botão Enviar livro.
+          </p>
+        </div>
+      )}
 
       {/* Busca vale em qualquer aba: antes ela só filtrava na aba Biblioteca
           e a Início continuava mostrando as prateleiras sem filtrar. */}

@@ -10,6 +10,7 @@ import { buildCoverDataUri } from '@/lib/cover-render';
 import type { ApostilaSummary } from '@/hooks/queries/useDashboardData';
 
 import { Badge } from '@/components/ui/badge';
+import { preloadApostilaReader } from '@/lib/preload-reader';
 
 
 interface Props {
@@ -93,6 +94,9 @@ export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress 
   return (
     <div
       onClick={handleClick}
+      onPointerEnter={preloadApostilaReader}
+      onTouchStart={preloadApostilaReader}
+      onFocus={preloadApostilaReader}
       data-testid="apostila-cover-card"
       className={`group flex flex-col rounded-lg overflow-hidden border border-border bg-card transition-all duration-300 active:scale-[0.99] cursor-pointer ${
         isPlaceholder 
