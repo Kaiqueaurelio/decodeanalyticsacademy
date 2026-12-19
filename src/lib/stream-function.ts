@@ -1,5 +1,5 @@
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from "@/integrations/supabase/client";
-import { getCurrentAccessToken } from "@/lib/auth-session";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/integrations/supabase/client";
+import { ensureFreshAccessToken } from "@/lib/auth-session";
 
 const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`;
 
@@ -35,22 +35,25 @@ export async function streamFunction(
   signal?: AbortSignal,
 ): Promise<StreamResult> {
   try {
-    let accessToken = getCurrentAccessToken();
-    if (!accessToken) {
-      const { data } = await supabase.auth.getSession();
-      accessToken = data.session?.access_token ?? null;
-    }
+    const doFetch = async (forceRefresh: boolean) => {
+      const accessToken = await ensureFreshAccessToken(forceRefresh);
+      return fetch(`${FUNCTIONS_BASE}/${name}`, {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+    };
 
-    const res = await fetch(`${FUNCTIONS_BASE}/${name}`, {
-      method: "POST",
-      signal,
-      headers: {
-        "Content-Type": "application/json",
-        apikey: SUPABASE_PUBLISHABLE_KEY,
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      },
-      body: JSON.stringify(body),
-    });
+    let res = await doFetch(false);
+    if (res.status === 401) {
+      await res.text().catch(() => "");
+      res = await doFetch(true);
+    }
 
     const contentType = res.headers.get("content-type") ?? "";
 

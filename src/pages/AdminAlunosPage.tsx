@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { toast } from 'sonner';
 import { ArrowLeft, Pencil, Search } from 'lucide-react';
 import { BY_SEMESTER } from '@/lib/subject-semester-map';
+import { isTestAccount } from '@/lib/test-account';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type Student = {
   user_id: string; full_name: string | null; email: string | null; ra: string | null; semester: number | null;
@@ -27,6 +29,8 @@ export default function AdminAlunosPage() {
   const [subs, setSubs] = useState<string[]>([]);
   const [ra, setRa] = useState('');
   const [saving, setSaving] = useState(false);
+  // Contas de teste ficam ocultas por padrão (marcadas, nunca apagadas).
+  const [showTestAccounts, setShowTestAccounts] = useState(false);
 
   const load = async () => {
     const { data, error } = await rpc('admin_list_students');
@@ -35,12 +39,14 @@ export default function AdminAlunosPage() {
   };
   useEffect(() => { load(); }, []);
 
+  const testCount = useMemo(() => (list || []).filter((s) => isTestAccount(s)).length, [list]);
   const filtered = useMemo(() => (list || []).filter((s) => {
+    if (!showTestAccounts && isTestAccount(s)) return false;
     const t = `${s.full_name ?? ''} ${s.email ?? ''} ${s.ra ?? ''}`.toLowerCase();
     if (q && !t.includes(q.toLowerCase())) return false;
     if (semFilter && !(s.semesters.includes(semFilter) || s.semester === semFilter)) return false;
     return true;
-  }), [list, q, semFilter]);
+  }), [list, q, semFilter, showTestAccounts]);
 
   const openEdit = (s: Student) => {
     setEdit(s); setRa(s.ra || '');
@@ -82,14 +88,29 @@ export default function AdminAlunosPage() {
           ))}
         </div>
       </div>
-      {list === null && <p className="text-sm text-muted-foreground">Carregando…</p>}
-      <p className="font-mono text-xs text-muted-foreground">{filtered.length} aluno(s)</p>
+      {list === null && (
+        <div className="space-y-2" role="status" aria-label="Carregando alunos">
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-[72px] w-full" />)}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-xs text-muted-foreground">
+          {list === null ? '— aluno(s)' : `${filtered.length} aluno(s)`}
+          {testCount > 0 && !showTestAccounts ? ` · ${testCount} conta(s) de teste oculta(s)` : ''}
+        </p>
+        {testCount > 0 && (
+          <Button size="sm" variant="outline" onClick={() => setShowTestAccounts((v) => !v)} aria-pressed={showTestAccounts}>
+            {showTestAccounts ? 'Ocultar contas de teste' : `Mostrar contas de teste (${testCount})`}
+          </Button>
+        )}
+      </div>
       <div className="space-y-2">
         {filtered.map((s) => (
           <div key={s.user_id} className="flex flex-col gap-2 rounded-md border border-border p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="truncate font-medium text-foreground">{s.full_name || 'Sem nome'}</p>
+                {isTestAccount(s) && <Badge className="bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30">TESTE</Badge>}
                 {s.is_admin && <Badge>Admin</Badge>}
                 {s.is_blocked && <Badge variant="destructive">Bloqueado</Badge>}
                 {!s.confirmed && <Badge variant="outline">E-mail não confirmado</Badge>}

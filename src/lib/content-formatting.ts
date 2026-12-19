@@ -137,28 +137,69 @@ export function mergeDistinctPages<T extends { content?: string; id: string }>(p
  * (mesma lista da migration de correção): título exibido sai certo
  * mesmo antes de a migration rodar, sem tocar outras palavras.
  */
+// Palavras cuja forma sem acento não existe em português (importação
+// perdeu os acentos): seguras para corrigir em título, categoria e corpo.
+const KNOWN_ACCENT_WORDS: Array<[string, string]> = [
+  ['introducao', 'introdução'], ['referencias', 'referências'],
+  ['comutacao', 'comutação'], ['precisao', 'precisão'],
+  ['aproximacao', 'aproximação'], ['gerencia', 'gerência'],
+  ['memoria', 'memória'], ['gramaticas', 'gramáticas'],
+  ['gramatica', 'gramática'], ['metodos', 'métodos'], ['metodo', 'método'],
+  ['logica', 'lógica'], ['programacao', 'programação'],
+  ['matematica', 'matemática'], ['comunicacao', 'comunicação'],
+  ['expressao', 'expressão'], ['computacao', 'computação'],
+  ['informacao', 'informação'], ['organizacao', 'organização'],
+  ['calculo', 'cálculo'], ['algebra', 'álgebra'], ['fisica', 'física'],
+  ['estatistica', 'estatística'], ['analise', 'análise'],
+  ['teoricos', 'teóricos'], ['teoricas', 'teóricas'],
+  ['inteligencia', 'inteligência'], ['automatos', 'autômatos'],
+  ['grafica', 'gráfica'], ['numerico', 'numérico'],
+  ['visao', 'visão'], ['ciencia', 'ciência'], ['gestao', 'gestão'],
+  ['seguranca', 'segurança'], ['maquina', 'máquina'],
+  ['topicos', 'tópicos'], ['conclusao', 'conclusão'],
+  ['etica', 'ética'], ['cientifica', 'científica'],
+  ['praticas', 'práticas'], ['mineracao', 'mineração'],
+  ['elaboracao', 'elaboração'], ['funcao', 'função'],
+  ['funcoes', 'funções'], ['questao', 'questão'], ['questoes', 'questões'],
+  ['exercicio', 'exercício'], ['exercicios', 'exercícios'],
+  ['capitulo', 'capítulo'], ['capitulos', 'capítulos'],
+  ['indice', 'índice'], ['sumario', 'sumário'], ['glossario', 'glossário'],
+  ['dicionario', 'dicionário'], ['vocabulario', 'vocabulário'],
+  ['conteudo', 'conteúdo'], ['conteudos', 'conteúdos'],
+  ['codigo', 'código'], ['codigos', 'códigos'],
+  ['numero', 'número'], ['numeros', 'números'],
+  ['area', 'área'], ['areas', 'áreas'], ['serie', 'série'],
+  ['historia', 'história'], ['geografia', 'geografia'],
+  ['portugues', 'português'], ['ingles', 'inglês'],
+  ['revisao', 'revisão'], ['correcao', 'correção'],
+  ['solucao', 'solução'], ['solucoes', 'soluções'],
+  ['definicao', 'definição'], ['definicoes', 'definições'],
+  ['operacao', 'operação'], ['operacoes', 'operações'],
+  ['aplicacao', 'aplicação'], ['aplicacoes', 'aplicações'],
+  ['avaliacao', 'avaliação'], ['simulacao', 'simulação'],
+  ['compilacao', 'compilação'], ['execucao', 'execução'],
+  ['transmissao', 'transmissão'], ['conexao', 'conexão'],
+  ['redes', 'redes'], ['vertices', 'vértices'], ['vertice', 'vértice'],
+  ['arvore', 'árvore'], ['arvores', 'árvores'],
+];
+
+const KNOWN_ACCENT_REGEXES: Array<[RegExp, string]> = KNOWN_ACCENT_WORDS
+  .filter(([plain, accented]) => plain !== accented)
+  .flatMap(([plain, accented]) => {
+    const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+    return [
+      [new RegExp(`\\b${plain.toUpperCase()}\\b`, 'g'), accented.toUpperCase()],
+      [new RegExp(`\\b${cap(plain)}\\b`, 'g'), cap(accented)],
+      [new RegExp(`\\b${plain}\\b`, 'g'), accented],
+    ] as Array<[RegExp, string]>;
+  });
+
 export function fixKnownAccents(value: string): string {
-  return (value || '')
-    .replace(/\bINTRODUCAO\b/g, 'INTRODUÇÃO')
-    .replace(/\bIntroducao\b/g, 'Introdução')
-    .replace(/\bintroducao\b/g, 'introdução')
-    .replace(/\bREFERENCIAS\b/g, 'REFERÊNCIAS')
-    .replace(/\bReferencias\b/g, 'Referências')
-    .replace(/\breferencias\b/g, 'referências')
-    .replace(/\bCOMUTACAO\b/g, 'COMUTAÇÃO')
-    .replace(/\bComutacao\b/g, 'Comutação')
-    .replace(/\bcomutacao\b/g, 'comutação')
-    .replace(/\bPRECISAO\b/g, 'PRECISÃO')
-    .replace(/\bPrecisao\b/g, 'Precisão')
-    .replace(/\bprecisao\b/g, 'precisão')
-    .replace(/\bAPROXIMACAO\b/g, 'APROXIMAÇÃO')
-    .replace(/\bAproximacao\b/g, 'Aproximação')
-    .replace(/\baproximacao\b/g, 'aproximação')
+  let out = (value || '')
     .replace(/Elebora[cç][aã]o/g, 'Elaboração')
-    .replace(/resumo para op exame/gi, 'Resumo para o exame')
-    .replace(/Gerencia de Memoria/g, 'Gerência de Memória')
-    .replace(/\bGramaticas\b/g, 'Gramáticas')
-    .replace(/\bMetodos\b/g, 'Métodos');
+    .replace(/resumo para op exame/gi, 'Resumo para o exame');
+  for (const [re, replacement] of KNOWN_ACCENT_REGEXES) out = out.replace(re, replacement);
+  return out;
 }
 
 /** Página/lição claramente de teste não aparece para o aluno (sem apagar). */

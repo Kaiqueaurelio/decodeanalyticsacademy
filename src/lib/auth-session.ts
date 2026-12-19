@@ -29,6 +29,33 @@ export function getCurrentAccessToken(): string | null {
   return current?.access_token ?? null;
 }
 
+/**
+ * Token pronto para chamar uma Edge Function (verify_jwt=true).
+ *
+ * O cache pode guardar um access_token já expirado quando o auto-refresh do
+ * supabase-js atrasou (aba suspensa, rede caída, outra aba rotacionou o
+ * refresh_token). Enviar esse token é 401 garantido no gateway — era assim
+ * que "Sincronizar dados" e o simulado falhavam mesmo com o usuário logado.
+ * Se o token expira em menos de 60s (ou `force`), renova uma vez antes.
+ * Nunca passa um refresh_token explícito: o supabase-js lê o mais recente do
+ * storage; reusar um token já rotacionado por outra aba pode revogar a
+ * família inteira de refresh tokens (reuse detection) e derrubar a sessão.
+ */
+export async function ensureFreshAccessToken(force = false): Promise<string | null> {
+  const expiresAtMs = current?.expires_at ? current.expires_at * 1000 : 0;
+  const needsRefresh = force || !current?.access_token || expiresAtMs - Date.now() < 60_000;
+  if (!needsRefresh) return current?.access_token ?? null;
+  try {
+    const refreshed = await safeRefreshSession();
+    if (refreshed?.access_token) return refreshed.access_token;
+  } catch { /* mantém o token atual: quem chama decide pelo status HTTP */ }
+  if (!current?.access_token) {
+    const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+    if (data.session) setCurrentSession(data.session);
+  }
+  return current?.access_token ?? null;
+}
+
 export async function safeRefreshSession(refreshToken?: string | null): Promise<Session | null> {
   if (refreshPromise) {
     console.log('[AUTH FLOW]', { event: 'refresh_join', timestamp: Date.now(), hasSession: Boolean(current) });

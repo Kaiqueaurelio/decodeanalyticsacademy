@@ -5,7 +5,6 @@ import type { Session, User } from '@supabase/supabase-js';
 import { safeRefreshSession, setCurrentSession } from '@/lib/auth-session';
 import { toast } from 'sonner';
 import { recordAuthEvent } from '@/lib/auth-log';
-import { SECURITY_COPY } from '@/lib/security-copy';
 
 const ROLE_CACHE_KEY = 'decode_role_cache';
 const LAST_SESSION_MARKER = 'decode_last_session_user';
@@ -68,6 +67,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const bootstrappedRef = useRef(false);
   const lastRoleUserIdRef = useRef<string | null>(null);
   const referralTriedFor = useRef<string | null>(null);
+  // Sessão só termina com saída manual: só o signOut() explícito (nesta aba)
+  // autoriza limpar o estado. Evento nulo do supabase-js (refresh que falhou,
+  // outra aba rotacionando token, rede) dispara recuperação, não expulsão.
+  const explicitSignOutRef = useRef(false);
+  const hadAuthenticatedUserRef = useRef<string | null>(null);
+  const lastAccessTokenRef = useRef<string | null>(null);
+  // Papel só é "resolvido" com resposta definitiva do servidor para este
+  // usuário. Falha transitória nunca vira isAdmin=false + roleChecked=true
+  // (era isso que expulsava o admin p/ /dashboard e sumia com o botão
+  // "Entrar na Administração" até recarregar a página).
+  const roleResolvedForRef = useRef<string | null>(null);
+  const roleCheckInFlightRef = useRef<{ userId: string; promise: Promise<boolean> } | null>(null);
+  const roleRetryTimerRef = useRef<number | null>(null);
+  const recoveryInFlightRef = useRef<Promise<void> | null>(null);
 
   // Indicação: registra quem convidou assim que há sessão, em qualquer tela.
   useEffect(() => {
@@ -101,66 +114,73 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const checkRoles = async (userId: string, attempt = 0): Promise<boolean> => {
-    try {
-      const [adminRes, adminRoleRes, profileRes] = await Promise.race([
-        Promise.all([
-        supabase.from('user_roles').select('role').eq('user_id', userId).eq('role', 'admin').maybeSingle(),
-        // has_role é a fonte de verdade no banco e não depende da política de
-        // leitura da tabela user_roles. Mantemos a consulta direta como
-        // compatibilidade, mas não deixamos uma falha dela rebaixar um admin.
-        supabase.rpc('has_role', { _user_id: userId, _role: 'admin' }),
-        supabase.from('profiles').select('is_blocked, email').eq('user_id', userId).maybeSingle(),
-        ]),
-        new Promise<never>((_, reject) => {
-          window.setTimeout(() => reject(new Error('role_check_timeout')), ROLE_CHECK_TIMEOUT_MS);
-        }),
-      ]);
-      // O acesso administrativo é definido exclusivamente por user_roles.
-      // account_type é um dado de perfil e não pode autorizar privilégios.
-      if ((adminRes.error || adminRoleRes.error || profileRes.error) && attempt < 1) {
-        return await new Promise<boolean>((resolve) => {
-          setTimeout(() => resolve(checkRoles(userId, attempt + 1)), 500);
-        });
+  const checkRoles = (userId: string): Promise<boolean> => {
+    const inFlight = roleCheckInFlightRef.current;
+    if (inFlight?.userId === userId) return inFlight.promise;
+
+    const promise = (async (): Promise<boolean> => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const [adminRes, adminRoleRes, profileRes] = await Promise.race([
+            Promise.all([
+              supabase.from('user_roles').select('role').eq('user_id', userId).eq('role', 'admin').maybeSingle(),
+              // has_role é a fonte de verdade no banco e não depende da política de
+              // leitura da tabela user_roles. Mantemos a consulta direta como
+              // compatibilidade, mas não deixamos uma falha dela rebaixar um admin.
+              supabase.rpc('has_role', { _user_id: userId, _role: 'admin' }),
+              supabase.from('profiles').select('is_blocked, email').eq('user_id', userId).maybeSingle(),
+            ]),
+            new Promise<never>((_, reject) => {
+              window.setTimeout(() => reject(new Error('role_check_timeout')), ROLE_CHECK_TIMEOUT_MS);
+            }),
+          ]);
+          if (!mountedRef.current || lastRoleUserIdRef.current !== userId) return false;
+
+          // Positivo de qualquer fonte é definitivo. Negativo só é definitivo
+          // se as DUAS fontes responderam sem erro: erro de rede/RLS/429 numa
+          // delas é transitório e não pode rebaixar um admin já resolvido.
+          const adminValue = adminRoleRes.data === true || Boolean(adminRes.data);
+          const negativeDefinitive = !adminRes.error && !adminRoleRes.error && !adminValue;
+          if (!adminValue && !negativeDefinitive) {
+            throw new Error(adminRoleRes.error?.message || adminRes.error?.message || 'role_check_inconclusive');
+          }
+
+          setIsAdmin(adminValue);
+          if (!profileRes.error) {
+            setIsBlocked(Boolean((profileRes.data as { is_blocked?: boolean } | null)?.is_blocked));
+          }
+          roleResolvedForRef.current = userId;
+          setRoleChecked(true);
+          writeRoleCache(userId, adminValue);
+          logAuthFlow('role_resolved', { userId, isAdmin: adminValue, attempt });
+          return adminValue;
+        } catch (error) {
+          if (!mountedRef.current || lastRoleUserIdRef.current !== userId) return false;
+          logAuthFlow('role_resolution_retry', {
+            userId,
+            attempt,
+            message: error instanceof Error ? error.message : 'unknown error',
+          });
+          if (attempt < 2) {
+            await new Promise((resolve) => window.setTimeout(resolve, attempt === 0 ? 500 : 1_500));
+          }
+        }
       }
-
-      if (!mountedRef.current) return false;
-
-      const adminValue = adminRoleRes.data === true || Boolean(adminRes.data);
-
-      const blockedValue = Boolean((profileRes.data as { is_blocked?: boolean } | null)?.is_blocked);
-
-
-
-
-      setIsAdmin(adminValue);
-      setIsBlocked(blockedValue);
-      setRoleChecked(true);
-      writeRoleCache(userId, adminValue);
-
-      logAuthFlow('role_resolved', {
-        userId,
-        isAdmin: adminValue,
-        isBlocked: blockedValue,
-      });
-
-      return adminValue;
-    } catch (error) {
-      if (!mountedRef.current) return false;
-      // Timeout transitório merece uma nova tentativa antes de concluir
-      // que o usuário não é admin.
-      if (attempt < 1) {
-        return await new Promise<boolean>((resolve) => {
-          setTimeout(() => resolve(checkRoles(userId, attempt + 1)), 500);
-        });
+      // Transitório persistente: mantém isAdmin/roleChecked como estavam
+      // (admin já resolvido continua admin; não resolvido continua
+      // "carregando" no guard, sem expulsar) e tenta de novo sozinho.
+      if (mountedRef.current && lastRoleUserIdRef.current === userId) {
+        if (roleRetryTimerRef.current) window.clearTimeout(roleRetryTimerRef.current);
+        roleRetryTimerRef.current = window.setTimeout(() => { void checkRoles(userId); }, 10_000);
       }
-      setRoleChecked(true);
-      logAuthFlow('role_resolution_error', {
-        userId,
-        message: error instanceof Error ? error.message : 'unknown error',
-      });
       return false;
-    }
+    })();
+
+    roleCheckInFlightRef.current = { userId, promise };
+    void promise.finally(() => {
+      if (roleCheckInFlightRef.current?.promise === promise) roleCheckInFlightRef.current = null;
+    });
+    return promise;
   };
 
   useEffect(() => {
@@ -173,59 +193,124 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     //   localStorage.removeItem('decode_session_cache');
     // } catch { /* best-effort local persistence */ }
 
+    const clearSessionState = (reason: string) => {
+      lastRoleUserIdRef.current = null;
+      hadAuthenticatedUserRef.current = null;
+      lastAccessTokenRef.current = null;
+      roleResolvedForRef.current = null;
+      if (roleRetryTimerRef.current) window.clearTimeout(roleRetryTimerRef.current);
+      setCurrentSession(null);
+      setSession(null);
+      setUser(null);
+      setIsAdmin(false);
+      setIsBlocked(false);
+      setRoleChecked(true);
+      setStatus('unauthenticated');
+      setIsSessionHydrated(true);
+      writeRoleCache(null, false);
+      logAuthFlow('session_cleared', { reason });
+    };
+
+    const hasStoredAuthToken = () => {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key?.startsWith('sb-') && key.endsWith('-auth-token') && localStorage.getItem(key)) return true;
+        }
+      } catch { /* sem storage */ }
+      return false;
+    };
+
+    // Sessão nula sem saída manual não expulsa ninguém: tenta recuperar do
+    // storage/refresh. Só aceita o fim da sessão se o token sumiu do storage
+    // (logout manual em outra aba, ou refresh_token revogado e removido pelo
+    // supabase-js) — aí não há mais o que recuperar.
+    const recoverSession = (): Promise<void> => {
+      if (recoveryInFlightRef.current) return recoveryInFlightRef.current;
+      const promise = (async () => {
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (data.session?.user) { applySession(data.session, 'storage_sync', 'TOKEN_REFRESHED'); return; }
+          const refreshed = await safeRefreshSession().catch(() => null);
+          if (refreshed?.user) { applySession(refreshed, 'storage_sync', 'TOKEN_REFRESHED'); return; }
+        } catch { /* segue para a decisão abaixo */ }
+        if (!mountedRef.current || explicitSignOutRef.current) return;
+        if (!hasStoredAuthToken() || !hadAuthenticatedUserRef.current) {
+          // Sem token guardado, ou sem usuário conhecido nesta aba: settle
+          // em unauthenticated em vez de travar no loading para sempre.
+          clearSessionState('recovery_failed');
+        } else {
+          // Mantém usuário/papel na tela; keepalive e próxima chamada com
+          // token fresco tentam de novo. Sair continua sendo manual.
+          logAuthFlow('session_kept_after_failed_recovery', { userId: hadAuthenticatedUserRef.current });
+        }
+      })();
+      recoveryInFlightRef.current = promise;
+      void promise.finally(() => {
+        if (recoveryInFlightRef.current === promise) recoveryInFlightRef.current = null;
+      });
+      return promise;
+    };
+
     const applySession = (nextSession: Session | null, source: 'bootstrap' | 'listener' | 'storage_sync', authEvent?: string) => {
       if (!mountedRef.current) return;
-
       const nextUser = nextSession?.user ?? null;
-      const nextStatus: AuthStatus = nextUser
-        ? 'authenticated'
-        : bootstrappedRef.current
-          ? 'unauthenticated'
-          : 'hydrating';
+
+      if (!nextUser) {
+        if (explicitSignOutRef.current || (!hadAuthenticatedUserRef.current && !hasStoredAuthToken())) {
+          // Nunca logou nesta aba (ou saiu manualmente): estado limpo.
+          if (bootstrappedRef.current || explicitSignOutRef.current || source !== 'listener') {
+            clearSessionState(explicitSignOutRef.current ? 'explicit_sign_out' : 'no_session');
+          } else {
+            setIsSessionHydrated(true);
+          }
+        } else {
+          logAuthFlow('null_session_ignored_recovering', { source, authEvent: authEvent ?? null });
+          void recoverSession();
+        }
+        return;
+      }
+
+      explicitSignOutRef.current = false;
+      hadAuthenticatedUserRef.current = nextUser.id;
+      const sameUser = lastRoleUserIdRef.current === nextUser.id;
+      const sameToken = lastAccessTokenRef.current === nextSession.access_token;
 
       setCurrentSession(nextSession);
-      setSession(nextSession);
-      setUser(nextUser);
-      setStatus(nextStatus);
-      // BUGFIX: quando source === 'bootstrap', bootstrappedRef.current já foi setado
-      // para true ANTES de chamar applySession. Forçamos true aqui para garantir
-      // que o status 'authenticated' libere o ProtectedRoute sem travar no loading.
+      // Eventos duplicados (INITIAL_SESSION + bootstrap + storage_sync +
+      // SIGNED_IN reemitido no foco/outra aba) com o mesmo token não podem
+      // trocar a identidade de user/session: era isso que recarregava o
+      // painel e re-disparava os efeitos dependentes de `user`.
+      if (!sameUser || !sameToken) {
+        lastAccessTokenRef.current = nextSession.access_token;
+        setSession(nextSession);
+        setUser(nextUser);
+      }
+      setStatus('authenticated');
       setIsSessionHydrated(true);
 
-      if (nextUser) {
-        // Nunca usamos o cache local como autorização. LocalStorage é controlável
-        // pelo cliente e uma role antiga não pode liberar uma rota administrativa.
-        // A fonte de verdade é o checkRoles() no servidor.
-        //
-        // O mesmo usuário chega duas vezes na abertura (listener + bootstrap).
-        // Na segunda chegada não podemos zerar isAdmin nem marcar roleChecked:
-        // isso fazia o ProtectedRoute expulsar o admin de um link direto
-        // /admin para o dashboard antes de o checkRoles() terminar.
-        const sameUserAlreadyChecking =
-          lastRoleUserIdRef.current === nextUser.id && authEvent !== 'SIGNED_IN';
-        if (!sameUserAlreadyChecking) {
-          setIsAdmin(false);
-          setIsBlocked(false);
-          setRoleChecked(false);
-          lastRoleUserIdRef.current = nextUser.id;
-          queueMicrotask(() => {
-            void checkRoles(nextUser.id);
-          });
-        }
-      } else {
-        lastRoleUserIdRef.current = null;
+      // Nunca usamos o cache local como autorização. A fonte de verdade é o
+      // checkRoles() no servidor. Mas SIGNED_IN do MESMO usuário (foco da
+      // aba, outra aba, refresh) não zera papel resolvido — zerar aqui, com
+      // uma falha transitória no recheck, expulsava o admin de /admin.
+      if (!sameUser) {
         setIsAdmin(false);
         setIsBlocked(false);
-        setRoleChecked(true);
-        writeRoleCache(null, false);
+        setRoleChecked(false);
+        roleResolvedForRef.current = null;
+        lastRoleUserIdRef.current = nextUser.id;
+        queueMicrotask(() => { void checkRoles(nextUser.id); });
+      } else if (roleResolvedForRef.current !== nextUser.id) {
+        queueMicrotask(() => { void checkRoles(nextUser.id); });
       }
 
       logAuthFlow('state_change', {
         source,
         authEvent: authEvent ?? null,
-        status: nextStatus,
-        hasSession: Boolean(nextSession),
-        userId: nextUser?.id ?? null,
+        status: 'authenticated',
+        hasSession: true,
+        userId: nextUser.id,
+        deduped: sameUser && sameToken,
       });
     };
 
@@ -239,43 +324,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         bootstrappedRef.current = true;
 
         if (error) {
-          setCurrentSession(null);
-          setSession(null);
-          setUser(null);
-          setStatus('unauthenticated');
-          setRoleChecked(true);
-          setIsSessionHydrated(true);
           logAuthFlow('bootstrap_error', { message: error.message });
+          // Se o listener já entregou uma sessão, um erro transitório do
+          // getSession não pode derrubá-la (reload direto em /admin).
+          if (!hadAuthenticatedUserRef.current) void recoverSession();
+          setIsSessionHydrated(true);
           return;
         }
 
-        // Boot refresh: se a sessão guardada está expirada ou prestes a expirar
-        // (<5min), tenta renovar imediatamente usando o refresh_token persistido.
-        // Isso mantém o usuário logado mesmo após dias/semanas sem abrir o app,
-        // contanto que o refresh_token ainda esteja dentro da janela do servidor.
+        // Boot refresh: sessão expirada/prestes a expirar (<5min) renova já.
+        // Sem passar refresh_token explícito (outra aba pode ter rotacionado)
+        // e, se a renovação falhar, a sessão guardada é MANTIDA — o
+        // keepalive/auto-refresh tenta de novo; ninguém é deslogado sozinho.
         let boot = data.session ?? null;
         const hadPreviousSession = (() => {
           try { return Boolean(localStorage.getItem(LAST_SESSION_MARKER)); } catch { return false; }
         })();
         if (boot?.refresh_token) {
           const expiresAt = boot.expires_at ? boot.expires_at * 1000 : 0;
-          const msLeft = expiresAt - Date.now();
-          if (msLeft < 5 * 60 * 1000) {
+          if (expiresAt - Date.now() < 5 * 60 * 1000) {
             setIsRefreshingToken(true);
             try {
-              const refreshed = await safeRefreshSession(boot.refresh_token);
+              const refreshed = await safeRefreshSession();
               if (refreshed) boot = refreshed;
             } catch (err) {
-              logAuthFlow('bootstrap_refresh_error', {
+              logAuthFlow('bootstrap_refresh_error_kept_session', {
                 message: err instanceof Error ? err.message : 'unknown',
               });
-              boot = null;
-              try { localStorage.removeItem(LAST_SESSION_MARKER); } catch { /* best-effort local persistence */ }
-              if (hadPreviousSession) {
-                toast.error(SECURITY_COPY.sessionRefreshTitle, {
-                  description: SECURITY_COPY.sessionRefreshDescription,
-                });
-              }
             } finally {
               setIsRefreshingToken(false);
             }
@@ -284,8 +359,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (boot?.user) {
           try { localStorage.setItem(LAST_SESSION_MARKER, boot.user.id); } catch { /* best-effort local persistence */ }
-          if (hadPreviousSession) {
-            // Sessão restaurada silenciosamente após fechar/reabrir o navegador.
+          if (hadPreviousSession && !hadAuthenticatedUserRef.current) {
             setTimeout(() => {
               toast.success('Sessão restaurada', {
                 description: 'Você continua conectado — bem-vindo(a) de volta.',
@@ -300,15 +374,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch((error) => {
         if (!mountedRef.current) return;
         bootstrappedRef.current = true;
-        setCurrentSession(null);
-        setSession(null);
-        setUser(null);
-        setStatus('unauthenticated');
-        setRoleChecked(true);
-        setIsSessionHydrated(true);
         logAuthFlow('bootstrap_exception', {
           message: error instanceof Error ? error.message : 'unknown error',
         });
+        if (!hadAuthenticatedUserRef.current) void recoverSession();
+        setIsSessionHydrated(true);
       });
 
     // Cross-tab sync: quando outra aba faz login/logout, o supabase-js grava
@@ -326,6 +396,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       mountedRef.current = false;
+      if (roleRetryTimerRef.current) window.clearTimeout(roleRetryTimerRef.current);
       subscription.unsubscribe();
       window.removeEventListener('storage', onStorage);
       logAuthFlow('provider_cleanup');
@@ -338,15 +409,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!session?.refresh_token) return;
 
+    let retryTimer: number | null = null;
     const maybeRefresh = async () => {
       try {
         const expiresAt = session.expires_at ? session.expires_at * 1000 : 0;
         const msLeft = expiresAt - Date.now();
         if (msLeft > 10 * 60 * 1000) return;
         setIsRefreshingToken(true);
-        const refreshed = await safeRefreshSession(session.refresh_token);
+        // Sem refresh_token explícito: o guardado no estado pode já ter sido
+        // rotacionado por outra aba; reusá-lo dispara reuse detection e
+        // revoga a sessão inteira. O supabase-js lê o mais recente do storage.
+        const refreshed = await safeRefreshSession();
         if (!refreshed) throw new Error('refresh_returned_null');
       } catch (err) {
+        if (retryTimer) window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(() => void maybeRefresh(), 60_000);
         logAuthFlow('keepalive_refresh_error', {
           message: err instanceof Error ? err.message : 'unknown',
         });
@@ -372,6 +449,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onFocus);
       window.clearInterval(heartbeat);
+      if (retryTimer) window.clearTimeout(retryTimer);
     };
   }, [session?.refresh_token, session?.expires_at]);
 
@@ -379,6 +457,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logAuthFlow('sign_in_attempt', { email });
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (!error && data?.user) {
+      explicitSignOutRef.current = false;
       try { localStorage.setItem(LAST_SESSION_MARKER, data.user.id); localStorage.setItem('decode_stay_logged_in', 'true'); } catch { /* best-effort local persistence */ }
     }
     logAuthFlow(error ? 'sign_in_error' : 'sign_in_success', {
@@ -400,9 +479,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     logAuthFlow('explicit_sign_out_start');
+    // Única via que autoriza limpar a sessão (ver applySession).
+    explicitSignOutRef.current = true;
     writeRoleCache(null, false);
     try { localStorage.removeItem(LAST_SESSION_MARKER); } catch { /* best-effort local persistence */ }
     lastRoleUserIdRef.current = null;
+    roleResolvedForRef.current = null;
+    if (roleRetryTimerRef.current) window.clearTimeout(roleRetryTimerRef.current);
     await supabase.auth.signOut();
     logAuthFlow('explicit_sign_out_done');
   };

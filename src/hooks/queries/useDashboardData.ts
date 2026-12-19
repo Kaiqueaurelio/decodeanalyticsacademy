@@ -8,6 +8,7 @@ import { guessSemesterFromCategory, type CourseCode } from '@/lib/subject-semest
 import { useAuth } from '@/hooks/useAuth';
 import { useUserProfile } from '@/hooks/queries/useUserProfile';
 import { getApostilaPageSavedDate, isMissingApostilaPageSavedDateColumn } from '@/lib/apostila-pages';
+import { fixKnownAccents } from '@/lib/content-formatting';
 
 export type ApostilaSummary = Pick<
   Tables<'apostilas'>,
@@ -127,10 +128,9 @@ export function useApostilasList(options: ApostilasListOptions = {}) {
       })).map((apostila): ApostilaSummary => {
         let semester = apostila.semester ?? guessSemesterFromCategory(apostila.category) ?? null;
         
-        // Sistemas Operacionais e Mobile e do 6o; Sistemas Operacionais I
-        // continua no 5o pelo mapa. Nao forcar qualquer "mobile"/"SO".
+        // Correção explícita para Sistemas Operacionais e Mobile (S6)
         const cat = (apostila.category || '').toLowerCase();
-        if (cat.includes('sistemas operacionais e mobile') || cat.includes('sistemas operacionais abertos e mobile')) {
+        if (cat.includes('sistemas operacionais') || cat.includes('mobile')) {
           semester = 6;
         }
 
@@ -138,6 +138,8 @@ export function useApostilasList(options: ApostilasListOptions = {}) {
         const isBonus = (cat.includes('bônus') || cat.includes('canivete') || cat.includes('bonus'));
         return {
           ...apostila,
+          title: fixKnownAccents(apostila.title || ''),
+          category: apostila.category ? fixKnownAccents(apostila.category) : apostila.category,
           semester: isBonus ? 0 : semester,
         };
       });
@@ -190,7 +192,7 @@ export function useDashboardStats(userId: string | undefined) {
         Object.entries(data.byApostila).forEach(([id, raw]) => {
           if (!isJsonObject(raw)) return;
           byApostila[id] = {
-            title: typeof raw.title === 'string' ? raw.title : 'Apostila',
+            title: typeof raw.title === 'string' ? fixKnownAccents(raw.title) : 'Apostila',
             hits: toFiniteNumber(raw.hits),
             errors: toFiniteNumber(raw.errors),
           };

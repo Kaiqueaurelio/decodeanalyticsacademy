@@ -25,6 +25,55 @@ function cleanDisplayTitle(raw: string | null | undefined): string {
   return t || 'Sem título';
 }
 
+/** Normaliza para busca/agrupamento: sem acento, sem extensão, minúsculas. */
+export function normalizeBookText(raw: string | null | undefined): string {
+  return cleanDisplayTitle(raw)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Capa só é usada se for uma URL plausível; vazia/espaço/"null" cai no fallback gerado. */
+export function usableCoverUrl(cover: string | null | undefined): string | null {
+  const c = (cover || '').trim();
+  if (!c || c === '#' || /^(null|undefined)$/i.test(c)) return null;
+  if (/^(https?:|data:image\/|blob:)/i.test(c) || c.startsWith('/') || c.startsWith('./')) return c;
+  return null;
+}
+
+export interface PBBookGroup {
+  key: string;
+  primary: PBBook;
+  variants: PBBook[];
+  cover: string | null;
+}
+
+/** Mesmo título+autor em PDF e EPUB vira um card só, com escolha de formato. */
+export function groupBooks(books: PBBook[]): PBBookGroup[] {
+  const map = new Map<string, PBBook[]>();
+  for (const b of books) {
+    const key = `${normalizeBookText(b.title)}|${normalizeBookText(b.author)}`;
+    const arr = map.get(key);
+    if (arr) arr.push(b); else map.set(key, [b]);
+  }
+  return [...map.entries()].map(([key, variants]) => {
+    const primary = variants.find((v) => usableCoverUrl(v.cover)) || variants[0];
+    const cover = variants.map((v) => usableCoverUrl(v.cover)).find(Boolean) || null;
+    return { key, primary, variants, cover };
+  });
+}
+
+export function bookMatchesSearch(book: PBBook, query: string): boolean {
+  const q = normalizeBookText(query);
+  if (!q) return true;
+  const haystack = [book.title, book.author, book.description, book.format]
+    .map((v) => normalizeBookText(v))
+    .join(' ');
+  return q.split(' ').every((term) => haystack.includes(term));
+}
+
 interface Props {
   onOpen: (book: PBBook) => void;
   onUploadClick: () => void;
@@ -61,11 +110,17 @@ export function PlayBooksLibrary({ onOpen, onUploadClick }: Props) {
 
   const recently = useMemo(() => recentIds.map((id) => books.find((b) => b.id === id)).filter(Boolean) as PBBook[], [recentIds, books]);
 
-  const filtered = useMemo(() => {
-    if (!search.trim()) return books;
-    const q = search.toLowerCase();
-    return books.filter((b) => b.title.toLowerCase().includes(q) || (b.author || '').toLowerCase().includes(q));
-  }, [books, search]);
+  const searching = search.trim().length > 0;
+  const filtered = useMemo(
+    () => (searching ? books.filter((b) => bookMatchesSearch(b, search)) : books),
+    [books, search, searching],
+  );
+  const allGroups = useMemo(() => groupBooks(books), [books]);
+  const filteredGroups = useMemo(() => groupBooks(filtered), [filtered]);
+  const groupOf = (list: PBBook[]) => {
+    const keys = new Set(list.map((b) => `${normalizeBookText(b.title)}|${normalizeBookText(b.author)}`));
+    return allGroups.filter((g) => keys.has(g.key));
+  };
 
   if (loading) {
     return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
@@ -122,23 +177,37 @@ export function PlayBooksLibrary({ onOpen, onUploadClick }: Props) {
         </button>
       </div>
 
-      {tab === 'home' && (
+      {/* Busca vale em qualquer aba: antes ela só filtrava na aba Biblioteca
+          e a Início continuava mostrando as prateleiras sem filtrar. */}
+      {searching ? (
+        <section aria-live="polite">
+          <div className="flex items-center justify-between gap-3 mb-3 px-0.5">
+            <h2 className="text-base font-semibold">
+              {filteredGroups.length === 1 ? '1 livro encontrado' : `${filteredGroups.length} livros encontrados`}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="text-xs font-medium text-primary hover:underline shrink-0"
+            >
+              Limpar busca
+            </button>
+          </div>
+          <BookGrid groups={filteredGroups} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
+        </section>
+      ) : tab === 'home' ? (
         <>
           {continueReading.length > 0 && (
-            <Shelf title="Continue lendo" books={continueReading} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} variant="continue" />
+            <Shelf title="Continue lendo" groups={groupOf(continueReading)} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} variant="continue" />
           )}
           {recently.length > 0 && (
-            <Shelf title="Abertos recentemente" books={recently} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
+            <Shelf title="Abertos recentemente" groups={groupOf(recently)} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
           )}
-          <Shelf title="Seus livros" books={books.slice(0, 12)} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
+          <Shelf title="Seus livros" groups={allGroups.slice(0, 12)} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
         </>
-      )}
-
-      {tab === 'library' && (
-        <BookGrid books={filtered} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
-      )}
-
-      {tab === 'audiobooks' && (
+      ) : tab === 'library' ? (
+        <BookGrid groups={filteredGroups} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
+      ) : tab === 'audiobooks' && (
         <Card className="p-8 sm:p-10 text-center">
           <Headphones className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
           <p className="text-sm font-medium">Audiolivros em breve</p>
@@ -149,41 +218,54 @@ export function PlayBooksLibrary({ onOpen, onUploadClick }: Props) {
   );
 }
 
-function Shelf({ title, books, progress, downloaded, favorites, onOpen, variant }: {
+type ProgressMap = Record<string, { percentage: number }>;
+
+function groupProgress(group: PBBookGroup, progress: ProgressMap): number | undefined {
+  const values = group.variants.map((v) => progress[v.id]?.percentage ?? 0);
+  const max = Math.max(0, ...values);
+  return max > 0 ? max : undefined;
+}
+
+function Shelf({ title, groups, progress, downloaded, favorites, onOpen, variant }: {
   title: string;
-  books: PBBook[];
-  progress: Record<string, { percentage: number }>;
+  groups: PBBookGroup[];
+  progress: ProgressMap;
   downloaded: Set<string>;
   favorites: Set<string>;
   onOpen: (b: PBBook) => void;
   variant?: 'continue';
 }) {
-  if (books.length === 0) return null;
+  if (groups.length === 0) return null;
   const cardWidth = variant === 'continue' ? 132 : 112;
   return (
     <section>
       <h2 className="text-base font-semibold mb-3 px-0.5">{title}</h2>
       {/* Sangra para a borda da tela em mobile (compensa px-4 do container) */}
-      <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-3 -mx-4 sm:-mx-6 px-4 sm:px-6 scroll-px-4 sm:scroll-px-6 snap-x snap-proximity scrollbar-hide">
-        {books.map((b) => (
-          <div key={b.id} className="snap-start shrink-0" style={{ width: cardWidth }}>
-            <BookCard book={b} progress={progress[b.id]?.percentage} isDownloaded={downloaded.has(b.id)} isFavorite={favorites.has(b.id)} onOpen={() => onOpen(b)} />
+      <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-3 -mx-4 sm:-mx-2 px-4 sm:px-2 snap-x snap-mandatory scrollbar-hide">
+        {groups.map((g) => (
+          <div key={g.key} className="snap-start shrink-0" style={{ width: cardWidth }}>
+            <BookCard
+              group={g}
+              progress={groupProgress(g, progress)}
+              isDownloaded={g.variants.some((v) => downloaded.has(v.id))}
+              isFavorite={g.variants.some((v) => favorites.has(v.id))}
+              onOpen={onOpen}
+            />
           </div>
         ))}
-        <div aria-hidden="true" className="w-1 shrink-0" />
       </div>
     </section>
   );
 }
 
-function BookGrid({ books, progress, downloaded, favorites, onOpen }: {
-  books: PBBook[];
-  progress: Record<string, { percentage: number }>;
+function BookGrid({ groups, progress, downloaded, favorites, onOpen }: {
+  groups: PBBookGroup[];
+  progress: ProgressMap;
   downloaded: Set<string>;
   favorites: Set<string>;
   onOpen: (b: PBBook) => void;
 }) {
-  if (books.length === 0) {
+  if (groups.length === 0) {
     return (
       <Card className="p-8 sm:p-10 text-center">
         <BookOpen className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
@@ -193,50 +275,59 @@ function BookGrid({ books, progress, downloaded, favorites, onOpen }: {
   }
   return (
     <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5 sm:gap-y-6">
-      {books.map((b) => (
+      {groups.map((g) => (
         <BookCard
-          key={b.id}
-          book={b}
-          progress={progress[b.id]?.percentage}
-          isDownloaded={downloaded.has(b.id)}
-          isFavorite={favorites.has(b.id)}
-          onOpen={() => onOpen(b)}
+          key={g.key}
+          group={g}
+          progress={groupProgress(g, progress)}
+          isDownloaded={g.variants.some((v) => downloaded.has(v.id))}
+          isFavorite={g.variants.some((v) => favorites.has(v.id))}
+          onOpen={onOpen}
         />
       ))}
     </div>
   );
 }
 
-function BookCard({ book, progress, isDownloaded, isFavorite, onOpen }: {
-  book: PBBook;
+function BookCard({ group, progress, isDownloaded, isFavorite, onOpen }: {
+  group: PBBookGroup;
   progress?: number;
   isDownloaded: boolean;
   isFavorite: boolean;
-  onOpen: () => void;
+  onOpen: (b: PBBook) => void;
 }) {
+  const book = group.primary;
   const pct = progress ? Math.round(progress) : 0;
-  const [coverOk, setCoverOk] = useState(!!book.cover);
+  const [coverOk, setCoverOk] = useState(!!group.cover);
+  // Se a capa do grupo mudar (ex.: chegou a variante com capa), tenta de novo.
+  useEffect(() => { setCoverOk(!!group.cover); }, [group.cover]);
   const displayTitle = cleanDisplayTitle(book.title);
+  const formats = [...new Map(group.variants.map((v) => [v.format, v])).values()];
   return (
-    <button
-      onClick={onOpen}
-      className="group flex flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md w-full active:scale-[0.97] transition-transform"
-    >
-      <div className="relative aspect-[2/3] w-full rounded-md overflow-hidden bg-muted shadow-[0_4px_12px_-2px_rgba(0,0,0,0.18)] group-hover:shadow-[0_10px_24px_-4px_rgba(0,0,0,0.28)] transition-all duration-300 group-hover:-translate-y-1">
-        {book.cover && coverOk ? (
+    <div className="group flex flex-col text-left w-full">
+      <button
+        type="button"
+        onClick={() => onOpen(book)}
+        aria-label={`Abrir ${displayTitle}`}
+        className="relative aspect-[2/3] w-full rounded-md overflow-hidden bg-muted shadow-[0_4px_12px_-2px_rgba(0,0,0,0.18)] group-hover:shadow-[0_10px_24px_-4px_rgba(0,0,0,0.28)] transition-all duration-300 group-hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97]"
+      >
+        {group.cover && coverOk ? (
           <img
-            src={book.cover}
+            src={group.cover}
             alt={displayTitle}
             className="w-full h-full object-cover"
             loading="lazy"
             onError={() => setCoverOk(false)}
+            onLoad={(e) => { if (e.currentTarget.naturalWidth < 2) setCoverOk(false); }}
           />
         ) : (
           <GeneratedCover title={displayTitle} author={book.author} />
         )}
-        <Badge className="absolute top-1.5 right-1.5 text-[9px] uppercase tracking-wide px-1.5 py-0 h-4 font-medium backdrop-blur-sm bg-background/80 text-foreground border-0" variant="secondary">
-          {book.format}
-        </Badge>
+        {formats.length === 1 && (
+          <Badge className="absolute top-1.5 right-1.5 text-[9px] uppercase tracking-wide px-1.5 py-0 h-4 font-medium backdrop-blur-sm bg-background/80 text-foreground border-0" variant="secondary">
+            {book.format}
+          </Badge>
+        )}
         {isDownloaded && (
           <div className="absolute top-1.5 left-1.5 h-5 w-5 rounded-full bg-emerald-500/90 flex items-center justify-center" title="Disponível offline">
             <Download className="h-3 w-3 text-white" />
@@ -250,13 +341,27 @@ function BookCard({ book, progress, isDownloaded, isFavorite, onOpen }: {
             <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
           </div>
         )}
-      </div>
+      </button>
       <div className="mt-2 px-0.5 flex flex-col gap-0.5">
         <h3 className="font-medium text-[12px] sm:text-[13px] leading-snug line-clamp-2">{displayTitle}</h3>
         {book.author && <p className="text-[10px] sm:text-[11px] text-muted-foreground line-clamp-1">{book.author}</p>}
         {pct > 0 && <p className="text-[10px] text-primary font-medium">{pct}% lido</p>}
+        {formats.length > 1 && (
+          <div className="mt-1 flex flex-wrap gap-1" aria-label="Formatos disponíveis">
+            {formats.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => onOpen(v)}
+                className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground hover:border-primary hover:text-primary transition-colors"
+              >
+                Abrir {v.format}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-    </button>
+    </div>
   );
 }
 

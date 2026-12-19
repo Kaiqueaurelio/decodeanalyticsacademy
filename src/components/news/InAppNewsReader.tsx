@@ -40,6 +40,15 @@ function estimateReadTime(chars: number): number {
   return Math.max(1, Math.round(words / 220));
 }
 
+/** Resumo do fallback: uma vez só, e nunca repetindo o título. */
+export function newsFallbackSummary(summary: string | null | undefined, title: string | null | undefined): string {
+  const cleanSummary = decodeHtmlEntities((summary || '').trim());
+  const cleanTitle = decodeHtmlEntities((title || '').trim());
+  if (!cleanSummary) return '';
+  if (cleanSummary.toLowerCase() === cleanTitle.toLowerCase()) return '';
+  return cleanSummary;
+}
+
 function SanitizedArticle({ html }: { html: string }) {
   const clean = useMemo(
     () =>
@@ -53,7 +62,7 @@ function SanitizedArticle({ html }: { html: string }) {
   );
   return (
     <div
-      className="news-article prose prose-invert max-w-none prose-p:leading-relaxed prose-p:text-[15px] prose-headings:font-bold prose-a:text-primary prose-img:rounded-xl prose-img:my-4"
+      className="news-article apostila-prose max-w-none text-[15px] leading-relaxed text-foreground [&_p]:my-3 [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mb-2 [&_h2]:mt-6 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mb-2 [&_h3]:mt-5 [&_h3]:text-lg [&_h3]:font-semibold [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_img]:my-4 [&_img]:max-w-full [&_img]:rounded-xl [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_blockquote]:border-l-4 [&_blockquote]:border-primary/40 [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground"
       dangerouslySetInnerHTML={{ __html: clean }}
     />
   );
@@ -143,6 +152,7 @@ export function InAppNewsReader({ item, onClose }: Props) {
   };
 
   const title = decodeHtmlEntities(data?.title || item.title);
+  const fallbackSummary = newsFallbackSummary(item.summary, item.title);
   const image = data?.image || item.image;
   const publishedAt = data?.publishedAt || item.publishedAt;
   const readTime = data ? estimateReadTime(data.textLength) : null;
@@ -222,19 +232,23 @@ export function InAppNewsReader({ item, onClose }: Props) {
 
           {!loading && error && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200 flex gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100 flex gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <p className="font-semibold">Não conseguimos extrair o texto desta matéria.</p>
-                  <p className="text-xs opacity-80 mt-1">{decodeHtmlEntities(item.summary) || 'Você pode abrir no site original para ler a matéria completa.'}</p>
+                  <p className="font-semibold">Não conseguimos extrair o texto completo desta matéria.</p>
+                  <p className="text-xs mt-1">
+                    {fallbackSummary
+                      ? 'Abaixo está o resumo da fonte. Para ler tudo, abra no site original.'
+                      : 'Você pode abrir no site original para ler a matéria completa.'}
+                  </p>
                 </div>
               </div>
 
-              {/* Resumo da notícia quando a extração falha */}
-              {item.summary && (
-                <div className="rounded-xl border border-border bg-card/50 p-4 space-y-2">
-                  <p className="text-xs font-semibold text-muted-foreground">RESUMO DA NOTÍCIA</p>
-                  <p className="text-sm leading-relaxed">{decodeHtmlEntities(item.summary)}</p>
+              {/* Resumo uma única vez (antes aparecia também dentro do alerta) */}
+              {fallbackSummary && (
+                <div className="rounded-xl border border-border bg-card p-4 space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Resumo da notícia</p>
+                  <p className="text-sm leading-relaxed text-foreground">{fallbackSummary}</p>
                 </div>
               )}
 

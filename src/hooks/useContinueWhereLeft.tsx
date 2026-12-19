@@ -11,6 +11,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { fixKnownAccents } from '@/lib/content-formatting';
+import { readingProgressPercent } from '@/lib/student-stats';
 
 export type ContinueItem =
   | {
@@ -54,7 +56,7 @@ export function useContinueWhereLeft(limit = 3) {
     (async () => {
       setLoading(true);
       try {
-        const [lessonProgress, chats, annots, pomos, pageProgress, reads] = await Promise.all([
+        const [lessonProgress, chats, annots, pomos, pageProgress, allLessons, allPages, reads] = await Promise.all([
           supabase
             .from('apostila_lesson_progress')
             .select('lesson_id, status, updated_at, apostila_lessons(title, apostila_chapters(title, apostila_modules(apostila_id, apostilas(title, category))))')
@@ -86,6 +88,14 @@ export function useContinueWhereLeft(limit = 3) {
             .order('updated_at', { ascending: false })
             .limit(500),
           supabase
+            .from('apostila_lessons')
+            .select('id, apostila_chapters(apostila_modules(apostila_id))')
+            .limit(5000),
+          supabase
+            .from('apostila_pages')
+            .select('id, apostila_id')
+            .limit(5000),
+          supabase
             .from('reading_progress')
             .select('book_id, updated_at, current_page, progress_percentage')
             .eq('user_id', user.id)
@@ -110,6 +120,42 @@ export function useContinueWhereLeft(limit = 3) {
           if (!pageLessonByApostila.has(row.apostila_id)) pageLessonByApostila.set(row.apostila_id, `page:${row.page_key}`);
           push(row.apostila_id, row.updated_at, 'annotation');
         }
+        // Progresso igual ao do leitor: partes vistas (in_progress ou
+        // completed, lições + páginas) sobre o total de partes. Antes o
+        // card só tinha progresso de lição estruturada concluída e o
+        // resto caía em 0% mesmo com a leitura andando.
+        const totalParts = new Map<string, number>();
+        for (const row of (allLessons.data || []) as any[]) {
+          const apId = row?.apostila_chapters?.apostila_modules?.apostila_id;
+          if (apId) totalParts.set(apId, (totalParts.get(apId) || 0) + 1);
+        }
+        for (const row of (allPages.data || []) as any[]) {
+          if (row?.apostila_id) totalParts.set(row.apostila_id, (totalParts.get(row.apostila_id) || 0) + 1);
+        }
+        const viewedParts = new Map<string, Set<string>>();
+        const completedParts = new Map<string, Set<string>>();
+        const markPart = (apId: string | null | undefined, key: string, status: string) => {
+          if (!apId) return;
+          if (!viewedParts.has(apId)) viewedParts.set(apId, new Set());
+          viewedParts.get(apId)!.add(key);
+          if (status === 'completed' || status === 'concluida') {
+            if (!completedParts.has(apId)) completedParts.set(apId, new Set());
+            completedParts.get(apId)!.add(key);
+          }
+        };
+        for (const row of (pageProgress?.data || []) as any[]) {
+          markPart(row.apostila_id, `page:${row.page_key}`, row.status);
+        }
+        const progressFor = (apId: string) => {
+          const total = totalParts.get(apId) || 0;
+          const viewed = Math.min(total || Number.MAX_SAFE_INTEGER, viewedParts.get(apId)?.size || 0);
+          return {
+            progress: readingProgressPercent(viewed, total),
+            completedLessons: completedParts.get(apId)?.size || 0,
+            totalLessons: total || undefined,
+          };
+        };
+
         chats.data?.forEach((r) => push(r.apostila_id, r.created_at, 'chat'));
         annots.data?.forEach((r) => push(r.apostila_id, r.updated_at, 'annotation'));
         pomos.data?.forEach((r) => push(r.apostila_id, r.created_at, 'pomodoro'));
@@ -132,10 +178,11 @@ export function useContinueWhereLeft(limit = 3) {
           const apostilaId = module?.apostila_id;
           if (!apostilaId || !apostila) continue;
 
+          markPart(apostilaId, `lesson:${row.lesson_id}`, row.status);
           const existing = structuredProgress.get(apostilaId);
           structuredProgress.set(apostilaId, {
-            title: apostila.title,
-            category: apostila.category || null,
+            title: fixKnownAccents(apostila.title || ''),
+            category: apostila.category ? fixKnownAccents(apostila.category) : null,
             lessonId: existing?.lessonId || row.lesson_id,
             lessonTitle: existing?.lessonTitle || lesson.title,
             lastAt: existing?.lastAt || row.updated_at,
@@ -168,10 +215,8 @@ export function useContinueWhereLeft(limit = 3) {
             category: info.category,
             lastAt: info.lastAt,
             reason: 'annotation',
-            progress: info.total > 0 ? Math.round((info.completed / info.total) * 100) : 0,
-            lessonTitle: info.lessonTitle,
-            completedLessons: info.completed,
-            totalLessons: info.total,
+            ...progressFor(apostilaId),
+            lessonTitle: info.lessonTitle ? fixKnownAccents(info.lessonTitle) : info.lessonTitle,
             href: `/reader/${apostilaId}?lesson=${encodeURIComponent(info.lessonId)}`,
           });
         }
@@ -183,10 +228,11 @@ export function useContinueWhereLeft(limit = 3) {
           merged.push({
             kind: 'apostila',
             id: aid,
-            title: ap.title,
-            category: ap.category,
+            title: fixKnownAccents(ap.title || ''),
+            category: ap.category ? fixKnownAccents(ap.category) : ap.category,
             lastAt: info.lastAt as string,
             reason: info.reason as 'chat' | 'annotation' | 'pomodoro',
+            ...progressFor(aid),
             href: pageLessonByApostila.has(aid) ? `/reader/${aid}?lesson=${encodeURIComponent(pageLessonByApostila.get(aid)!)}` : `/reader/${aid}`,
           });
         }

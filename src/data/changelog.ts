@@ -1,5 +1,5 @@
 /**
- * DECODE ANALYTICS ACADEMY - v6.2.0
+ * DECODE ANALYTICS ACADEMY — histórico de versões (a primeira entrada é a versão em uso).
  */
 
 export type ChangeKind = 'feature' | 'fix' | 'improvement' | 'security' | 'content';
@@ -30,13 +30,20 @@ export interface Release {
 
 
 export function getBuildInfo() {
+  // Fonte única: a versão em uso é a última registrada no changelog (o selo
+  // "Atual" da linha do tempo marca exatamente esta versão, mesmo filtrada).
+  // Ambiente e data vêm do build real, não da data da versão registrada.
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'unknown';
+  const environment = typeof __APP_ENVIRONMENT__ !== 'undefined' && __APP_ENVIRONMENT__
+    ? __APP_ENVIRONMENT__
+    : host === 'localhost' || host === '127.0.0.1' ? 'local' : 'production';
   return {
     version: CHANGELOG[0]?.version || "0.0.0",
-    environment: "production",
-    host: typeof window !== 'undefined' ? window.location.hostname : 'unknown',
-    buildTime: CHANGELOG[0]?.date || "",
-    commit: "",
-    commitMessage: ""
+    environment,
+    host,
+    buildTime: typeof __APP_BUILD_TIME__ !== 'undefined' ? __APP_BUILD_TIME__.slice(0, 10) : (CHANGELOG[0]?.date || ""),
+    commit: typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : "",
+    commitMessage: typeof __APP_COMMIT_MESSAGE__ !== 'undefined' ? __APP_COMMIT_MESSAGE__ : ""
   };
 }
 

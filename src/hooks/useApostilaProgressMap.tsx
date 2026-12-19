@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { readingProgressPercent } from '@/lib/student-stats';
 
 export type ApostilaProgress = {
   completed: number;
@@ -117,14 +118,12 @@ export function useApostilaProgressMap() {
         for (const [apostilaId, total] of Object.entries(totals)) {
           const done = completed[apostilaId] || 0;
           const partial = Math.min(total - done, inProgressByApostila[apostilaId] || 0);
-          const percent = total > 0
-            ? Math.min(100, Math.round(((done + partial * 0.5) / total) * 100) || (partial > 0 ? 1 : 0))
-            : 0;
+          const percent = readingProgressPercent(done + partial, total);
           next[apostilaId] = {
             completed: done,
             total,
             percent,
-            status: percent >= 100 ? 'concluida' : done > 0 || partial > 0 ? 'em-andamento' : 'nao-iniciada',
+            status: total > 0 && done >= total ? 'concluida' : done > 0 || partial > 0 ? 'em-andamento' : 'nao-iniciada',
           };
         }
 

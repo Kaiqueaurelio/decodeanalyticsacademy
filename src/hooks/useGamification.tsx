@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { evaluateBadgeCriteria, levelFromXp } from '@/lib/student-stats';
 
 type Badge = { id: string; name: string; description: string | null; icon: string; criteria: string | null; xp_reward: number };
 type UserBadge = { id: string; badge_id: string; earned_at: string };
@@ -25,20 +26,25 @@ export function useGamification() {
   const [history, setHistory] = useState<StudyHistory[]>([]);
   const [loading, setLoading] = useState(true);
   const [realCounts, setRealCounts] = useState({ flashcards: 0, annotations: 0, pomodoro: 0 });
+  const [answerStats, setAnswerStats] = useState<{ total: number; byApostila: Record<string, { hits: number; errors: number }> }>({ total: 0, byApostila: {} });
+  const [completionCounts, setCompletionCounts] = useState({ completions: 0, published: 0 });
 
 
 
-  const calcLevel = (points: number) => Math.max(1, Math.floor(points / 100) + 1);
+  const calcLevel = levelFromXp;
   const xpForNextLevel = (level: number) => level * 100;
 
   const loadAll = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     const countOf = async (table: string) => {
-      const { count } = await (supabase as any).from(table).select('id', { count: 'exact', head: true }).eq('user_id', user.id);
+      let q = (supabase as any).from(table).select('id', { count: 'exact', head: true }).eq('user_id', user.id);
+      // Cartão semeado de teste não conta para conquista nem contador.
+      if (table === 'flashcards') q = q.not('front', 'ilike', '[Teste%');
+      const { count } = await q;
       return count ?? 0;
     };
-    const [xpRes, streakRes, badgesRes, ubRes, goalsRes, milestonesRes, historyRes, fcCount, annCount, pomCount] = await Promise.all([
+    const [xpRes, streakRes, badgesRes, ubRes, goalsRes, milestonesRes, historyRes, fcCount, annCount, pomCount, statsRes, completionsRes, publishedRes] = await Promise.all([
       supabase.from('user_xp').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('study_streaks').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('badges').select('*'),
@@ -47,8 +53,22 @@ export function useGamification() {
       supabase.from('study_milestones').select('*').eq('user_id', user.id),
       supabase.from('study_history').select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(365),
       countOf('flashcards'), countOf('annotations'), countOf('pomodoro_sessions'),
+      // Fonte única de respostas: mesma RPC do dashboard/desempenho/perfil.
+      supabase.rpc('get_dashboard_stats', { _user_id: user.id }),
+      (supabase as any).from('apostila_completions').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+      supabase.from('apostilas').select('id', { count: 'exact', head: true }).eq('published', true),
     ]);
     setRealCounts({ flashcards: fcCount, annotations: annCount, pomodoro: pomCount });
+    const rawStats = (statsRes as any)?.data;
+    if (rawStats && typeof rawStats === 'object') {
+      const byApostila: Record<string, { hits: number; errors: number }> = {};
+      for (const [id, raw] of Object.entries(rawStats.byApostila || {})) {
+        const r = raw as { hits?: number; errors?: number };
+        byApostila[id] = { hits: Number(r?.hits) || 0, errors: Number(r?.errors) || 0 };
+      }
+      setAnswerStats({ total: Number(rawStats.total) || 0, byApostila });
+    }
+    setCompletionCounts({ completions: completionsRes?.count ?? 0, published: publishedRes?.count ?? 0 });
 
     // Nível sempre derivado dos pontos (fonte única): evita divergência
     // entre telas quando a coluna level do banco está desatualizada.
@@ -233,22 +253,20 @@ export function useGamification() {
     }
   }, [user, loadAll]);
 
-  // Conquista só aparece se o progresso real sustenta o critério.
-  // Registros semeados em user_badges que contradizem os dados não contam.
-  const totalExercises = history.reduce((sum, h) => sum + (h.exercises_completed || 0), 0);
-  const criteriaMet: Record<string, boolean> = {
-    first_login: true,
-    first_answer: totalExercises >= 1,
-    answers_100: totalExercises >= 100,
-    streak_7: streak.longest_streak >= 7,
-    streak_30: streak.longest_streak >= 30,
-    flashcards_50: realCounts.flashcards >= 50,
-    annotations_20: realCounts.annotations >= 20,
-    pomodoro_10: realCounts.pomodoro >= 10,
-    // Sem fonte real confiável no cliente: não concede por registro semeado.
-    perfect_apostila: false,
-    all_apostilas: false,
-  };
+  // Conquista só aparece se o progresso real sustenta o critério, com a
+  // mesma regra do award_badge no servidor (respostas reais via RPC, não
+  // study_history — que não é gravado ao responder e prendia tudo em 1/10).
+  const criteriaMet = evaluateBadgeCriteria({
+    totalAnswers: answerStats.total,
+    byApostila: answerStats.byApostila,
+    currentStreak: streak.current_streak,
+    longestStreak: streak.longest_streak,
+    flashcards: realCounts.flashcards,
+    annotations: realCounts.annotations,
+    pomodoro: realCounts.pomodoro,
+    completions: completionCounts.completions,
+    publishedApostilas: completionCounts.published,
+  });
   const earnedBadgeIds = badges
     .filter((b) => b.criteria && criteriaMet[b.criteria] === true)
     .map((b) => b.id);

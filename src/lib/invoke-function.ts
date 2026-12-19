@@ -1,5 +1,5 @@
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from "@/integrations/supabase/client";
-import { getCurrentAccessToken } from "@/lib/auth-session";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/integrations/supabase/client";
+import { ensureFreshAccessToken } from "@/lib/auth-session";
 import { toast } from "sonner";
 
 export interface InvokeOptions {
@@ -39,28 +39,29 @@ export async function invokeFunction<T = unknown>(
   const { body, headers, errorTitle = "Falha na função", showToast = true } = options;
 
   try {
-    // Reaproveita o token mantido pelo AuthProvider — evita várias chamadas
-    // paralelas a getSession() que disputam o LockManager interno do gotrue-js.
-    let accessToken = getCurrentAccessToken();
-    if (!accessToken) {
-      const { data } = await supabase.auth.getSession();
-      accessToken = data.session?.access_token ?? null;
-    }
-
-    const reqHeaders: Record<string, string> = {
-      "Content-Type": "application/json",
-      apikey: SUPABASE_PUBLISHABLE_KEY,
-      ...(accessToken
-        ? { Authorization: `Bearer ${accessToken}` }
-        : {}),
-      ...headers,
+    // Token fresco do cache do AuthProvider (renova se expira em <60s):
+    // enviar access_token vencido é 401 no gateway (verify_jwt=true).
+    const doFetch = async (forceRefresh: boolean) => {
+      const accessToken = await ensureFreshAccessToken(forceRefresh);
+      return fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          ...headers,
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
     };
 
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: reqHeaders,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    let res = await doFetch(false);
+    if (res.status === 401) {
+      // Token rejeitado (expirado/revogado entre o cache e o gateway):
+      // renova uma vez e repete uma vez — sem loop, sem deslogar ninguém.
+      await res.text().catch(() => "");
+      res = await doFetch(true);
+    }
 
     const requestId =
       res.headers.get("sb-request-id") ||

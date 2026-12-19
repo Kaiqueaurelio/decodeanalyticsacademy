@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
+import { isTestFlashcard } from '@/lib/student-stats';
 
 export type Flashcard = {
   id: string;
@@ -61,7 +62,8 @@ export const useFlashcards = () => {
         .abortSignal(requestController.signal);
 
       if (error) throw error;
-      const mapped = (data || []).map((row) => mapRow(row as FlashcardRow));
+      // Cartões semeados de teste ([Teste SRS]) não são do aluno: fora da tela.
+      const mapped = (data || []).map((row) => mapRow(row as FlashcardRow)).filter((c) => !isTestFlashcard(c.question));
       setAllCards(mapped);
       setCards(mapped.filter(isDue));
     } catch (error) {
@@ -152,5 +154,32 @@ export const useFlashcards = () => {
     void fetchCards();
   }, [fetchCards]);
 
-  return { cards, allCards, loading, rateCard, updateCard, refresh: fetchCards };
+  const createCard = async (question: string, answer: string) => {
+    if (!userId) return false;
+    const front = question.trim();
+    const back = answer.trim();
+    if (!front || !back) {
+      toast.error('Preencha a pergunta e a resposta.');
+      return false;
+    }
+    try {
+      const { data, error } = await supabase
+        .from('flashcards')
+        .insert({ user_id: userId, front, back, next_review: new Date().toISOString() })
+        .select('id, front, back, next_review, apostila_id, created_at')
+        .single();
+      if (error) throw error;
+      const created = mapRow(data as FlashcardRow);
+      setAllCards((previous) => [...previous, created]);
+      setCards((previous) => [...previous, created]);
+      toast.success('Cartão criado.');
+      return true;
+    } catch (error) {
+      console.error('Erro ao criar flashcard:', error);
+      toast.error('Não foi possível criar o cartão.');
+      return false;
+    }
+  };
+
+  return { cards, allCards, loading, rateCard, updateCard, createCard, refresh: fetchCards };
 };

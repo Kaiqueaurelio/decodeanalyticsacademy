@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { ChevronRight, LayoutGrid } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getSubjectColor } from '@/lib/subject-colors';
+import { fixKnownAccents } from '@/lib/content-formatting';
 import { formatApostilaDate } from '@/lib/apostila-pages';
 import type { ApostilaSummary } from '@/hooks/queries/useDashboardData';
 import { buildCoverDataUri } from '@/lib/cover-render';
@@ -73,7 +74,7 @@ export function SubjectFolderGrid({ apostilas, exerciseCounts, stats, query = ''
               <div className="flex items-center gap-4">
                 <div className="h-4 w-4 rounded-full shadow-[0_0_15px_rgba(0,0,0,0.1)] ring-2 ring-background" style={{ backgroundColor: color }} />
                 <div className="flex flex-col">
-                  <h3 className="font-display font-black text-xl tracking-tight sm:text-2xl">{category}</h3>
+                  <h3 className="font-display font-black text-xl tracking-tight sm:text-2xl">{fixKnownAccents(category)}</h3>
                   {semester && <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60 mt-0.5">{semester}º Semestre · Grade Curricular</span>}
                 </div>
               </div>
@@ -98,7 +99,7 @@ export function SubjectFolderGrid({ apostilas, exerciseCounts, stats, query = ''
                     </div>
                   </div>
                   <div className="mt-auto">
-                    <h4 className="font-display font-black text-lg sm:text-xl leading-tight group-hover:text-primary transition-colors tracking-tight">{category}</h4>
+                    <h4 className="font-display font-black text-lg sm:text-xl leading-tight group-hover:text-primary transition-colors tracking-tight">{fixKnownAccents(category)}</h4>
                     <div className="flex items-center gap-3 mt-2">
                       <span className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest bg-muted/50 px-2 py-0.5 rounded-md border border-border/40">{items.length} {items.length === 1 ? 'Caderno' : 'Cadernos'}</span>
                       <div className="h-1 w-1 rounded-full bg-primary/40" />
@@ -110,7 +111,7 @@ export function SubjectFolderGrid({ apostilas, exerciseCounts, stats, query = ''
               </button>
 
               <div className="hidden lg:grid grid-cols-2 gap-3">
-                {items.slice(0, 2).map((a) => <button key={a.id} onClick={() => navigate(`/reader/${a.id}`)} className="group/mini relative flex flex-col overflow-hidden rounded-2xl border border-border/40 bg-card/20 p-3 transition-all hover:bg-card/40 hover:border-primary/30"><img src={coverFor(a)} alt="" loading="lazy" onError={(event) => { event.currentTarget.src = fallbackCoverFor(a); }} className="mb-2 aspect-[3/4] w-full rounded-lg object-cover" /><div className="flex items-center gap-2 mb-2"><div className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} /><div className="min-w-0 flex-1"><span className="block text-[9px] font-bold text-muted-foreground uppercase truncate">{a.title}</span>{a.saved_date && <span className="mt-0.5 block text-[8px] font-semibold text-primary/70 uppercase tracking-wide">Aula: {formatApostilaDate(a.saved_date)}</span>}</div></div><div className="mt-auto flex items-center justify-between"><span className="text-[8px] font-black text-primary/60 uppercase">Ler Material</span><ChevronRight className="h-2 w-2 text-primary/40 group-hover/mini:translate-x-0.5 transition-transform" /></div></button>)}
+                {items.slice(0, 2).map((a) => <button key={a.id} onClick={() => navigate(`/reader/${a.id}`)} className="group/mini relative flex flex-col overflow-hidden rounded-2xl border border-border/40 bg-card/20 p-3 transition-all hover:bg-card/40 hover:border-primary/30"><img src={coverFor(a)} alt="" loading="lazy" onError={(event) => { event.currentTarget.src = fallbackCoverFor(a); }} className="mb-2 aspect-[3/4] w-full rounded-lg object-cover" /><div className="flex items-center gap-2 mb-2"><div className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} /><div className="min-w-0 flex-1"><span className="block text-[9px] font-bold text-muted-foreground uppercase truncate">{fixKnownAccents(a.title)}</span>{a.saved_date && <span className="mt-0.5 block text-[8px] font-semibold text-primary/70 uppercase tracking-wide">Aula: {formatApostilaDate(a.saved_date)}</span>}</div></div><div className="mt-auto flex items-center justify-between"><span className="text-[8px] font-black text-primary/60 uppercase">Ler Material</span><ChevronRight className="h-2 w-2 text-primary/40 group-hover/mini:translate-x-0.5 transition-transform" /></div></button>)}
                 {items.length > 2 && <button onClick={() => openSubject(category)} className="col-span-2 text-center py-2 rounded-xl border border-dashed border-border/40 text-[9px] font-black text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors">+ {items.length - 2} OUTROS MATERIAIS</button>}
               </div>
             </div>

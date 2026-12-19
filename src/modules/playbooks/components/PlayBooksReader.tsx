@@ -60,6 +60,8 @@ export function PlayBooksReader({ book, initialPage = 1, initialLocation, onBack
   const [justify, setJustify] = useState<boolean>(prefs.justify ?? true);
 
   const [chrome, setChrome] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [bookmarks, setBookmarks] = useState<PBBookmark[]>([]);
   const [highlights, setHighlights] = useState<PBHighlight[]>([]);
   const [notes, setNotes] = useState<PBNote[]>([]);
@@ -94,6 +96,15 @@ export function PlayBooksReader({ book, initialPage = 1, initialLocation, onBack
   }, []);
   useEffect(() => { scheduleHide(); return () => { if (hideTimer.current) window.clearTimeout(hideTimer.current); }; }, [scheduleHide]);
   const showChrome = useCallback(() => { setChrome(true); scheduleHide(); }, [scheduleHide]);
+
+  // Livro indisponível nunca prende o aluno: erro mantém a interface visível,
+  // Esc fecha e o botão de voltar (fora do header que some) está sempre na tela.
+  useEffect(() => { if (loadError) setChrome(true); }, [loadError]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onBack(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onBack]);
 
   const themeStyle = THEME[theme];
 
@@ -149,9 +160,21 @@ export function PlayBooksReader({ book, initialPage = 1, initialLocation, onBack
       style={{ background: themeStyle.bg, color: themeStyle.fg, height: '100dvh' }}
       onMouseMove={showChrome}
     >
+      {/* Fechar/voltar SEMPRE acessível — não some junto com o chrome,
+          inclusive quando o livro está indisponível. */}
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label="Fechar livro e voltar à biblioteca"
+        className="absolute left-3 z-[60] flex h-10 items-center gap-1.5 rounded-full border border-border bg-background/95 px-3 text-sm font-medium text-foreground shadow-lg backdrop-blur transition-transform active:scale-95"
+        style={{ top: 'calc(6px + env(safe-area-inset-top))' }}
+      >
+        <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Biblioteca</span>
+      </button>
+
       <header
         className={`absolute top-0 inset-x-0 z-40 flex items-center justify-between gap-2 px-3 transition-all duration-300 ${
-          chrome ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none'
+          chrome || loadError ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none'
         }`}
         style={{
           paddingTop: 'env(safe-area-inset-top)',
@@ -161,9 +184,7 @@ export function PlayBooksReader({ book, initialPage = 1, initialLocation, onBack
             : 'linear-gradient(to bottom, rgba(255,255,255,0.92), transparent)',
         }}
       >
-        <Button variant="ghost" size="sm" onClick={onBack} className="h-9 rounded-full">
-          <ArrowLeft className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Biblioteca</span>
-        </Button>
+        <div className="w-14 sm:w-32 shrink-0" aria-hidden="true" />
         <div className="flex-1 min-w-0 text-center px-2">
           <h1 className="text-sm font-medium truncate">{book.title}</h1>
         </div>
@@ -175,6 +196,8 @@ export function PlayBooksReader({ book, initialPage = 1, initialLocation, onBack
       <div className="flex-1 relative overflow-hidden">
         {book.format === 'pdf' ? (
           <PdfEngine
+            key={`pdf-${attempt}`}
+            onLoadError={setLoadError}
             book={book}
             theme={theme}
             mode={mode}
@@ -200,6 +223,8 @@ export function PlayBooksReader({ book, initialPage = 1, initialLocation, onBack
           />
         ) : (
           <EpubEngine
+            key={`epub-${attempt}`}
+            onLoadError={setLoadError}
             book={book}
             theme={theme}
             mode={mode}
@@ -226,6 +251,27 @@ export function PlayBooksReader({ book, initialPage = 1, initialLocation, onBack
             }}
             onRemoveBookmark={async (id) => { await deleteBookmark(id); setBookmarks((p) => p.filter((x) => x.id !== id)); }}
           />
+        )}
+
+        {loadError && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/45 p-4" role="alertdialog" aria-label="Livro indisponível">
+            <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 text-center shadow-2xl">
+              <p className="text-base font-semibold text-foreground">Livro indisponível no momento</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{loadError}</p>
+              <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
+                <Button type="button" onClick={onBack} className="gap-1.5">
+                  <ArrowLeft className="h-4 w-4" /> Voltar à biblioteca
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => { setLoadError(null); setAttempt((a) => a + 1); }}
+                >
+                  Tentar novamente
+                </Button>
+              </div>
+            </div>
+          </div>
         )}
 
         {selectionMenu && (() => {
@@ -305,6 +351,7 @@ export function PlayBooksReader({ book, initialPage = 1, initialLocation, onBack
 
 function PdfEngine(props: {
   book: PBBook; theme: Theme; mode: Mode; margin: number;
+  onLoadError: (message: string) => void;
   initialPage: number; chrome: boolean; setChrome: (v: boolean) => void;
   onProgress: (page: number, total: number) => void;
   onSelection: (s: { x: number; y: number; text: string; pdfPage?: number } | null) => void;
@@ -492,7 +539,11 @@ function PdfEngine(props: {
         <Document
           file={fileOption}
           onLoadSuccess={({ numPages: n }) => setNumPages(n)}
-          onLoadError={() => setError('Não foi possível abrir este livro agora. O arquivo pode estar indisponível — tente de novo em alguns minutos ou avise a administração.')}
+          onLoadError={() => {
+            const message = 'Não foi possível abrir este livro agora. O arquivo pode estar indisponível — tente de novo em alguns minutos ou avise a administração.';
+            setError(message);
+            props.onLoadError(message);
+          }}
           loading={<div className="flex flex-col items-center gap-3 text-muted-foreground"><Loader2 className="h-8 w-8 animate-spin" /><p className="text-sm">Carregando livro…</p></div>}
           error={<div className="mx-auto max-w-sm rounded-xl border border-border bg-card p-5 text-center"><p className="text-sm font-semibold text-foreground">Livro indisponível no momento</p><p className="mt-1 text-sm text-muted-foreground">{error || 'Não foi possível abrir este livro.'}</p></div>}
         >
@@ -553,6 +604,7 @@ function PdfEngine(props: {
 
 function EpubEngine(props: {
   book: PBBook; theme: Theme; mode: Mode;
+  onLoadError: (message: string) => void;
   fontFamily: FontFamily; fontSize: number; lineHeight: number; margin: number; justify: boolean;
   initialLocation?: string | null; chrome: boolean; setChrome: (v: boolean) => void;
   onProgress: (loc: string, pct: number) => void;
@@ -584,7 +636,12 @@ function EpubEngine(props: {
     });
     renditionRef.current = r;
     applyEpubTheme(r, theme, fontFamily, fontSize, lineHeight, margin, justify);
-    r.display(initialLocation || undefined);
+    const fail = () => props.onLoadError('Não foi possível abrir este livro agora. O arquivo pode estar indisponível — tente de novo em alguns minutos ou avise a administração.');
+    if (!book.fileUrl) { fail(); return () => { r.destroy(); b.destroy(); }; }
+    // EPUB quebrado/indisponível antes ficava em tela vazia, sem saída visível.
+    const openTimeout = window.setTimeout(fail, 20000);
+    (b as any).opened?.then(() => window.clearTimeout(openTimeout)).catch(() => { window.clearTimeout(openTimeout); fail(); });
+    Promise.resolve(r.display(initialLocation || undefined)).catch(() => { window.clearTimeout(openTimeout); fail(); });
 
     b.ready.then(() => b.locations.generate(1024)).then(() => {
       r.on('relocated', (loc: any) => {
@@ -623,7 +680,8 @@ function EpubEngine(props: {
 
     r.on('click', () => setChrome(!chrome));
 
-    return () => { r.destroy(); b.destroy(); };
+    return () => { window.clearTimeout(openTimeout); r.destroy(); b.destroy(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [book.fileUrl, mode]);
 
   useEffect(() => {

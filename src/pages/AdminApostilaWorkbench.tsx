@@ -32,6 +32,8 @@ import { createApostilaPage, type ApostilaPage, upsertApostilaPage, validateApos
 import { saveApostilaWithRevision, saveApostilaPageWithRevision } from '@/lib/apostila-persistence';
 import { recordApostilaOperation, runApostilaChronologyValidation } from '@/lib/apostila-diagnostics';
 import { ApostilaSplitPreview } from '@/components/admin/ApostilaSplitPreview';
+import { dedupeByMaterialName } from '@/lib/material-dedupe';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 import { NewApostilaPageButton } from '@/components/NewApostilaPageButton';
@@ -126,6 +128,12 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
   const [linkedMaterials, setLinkedMaterials] = useState<LinkedMaterialItem[]>([]);
 
   const [exerciseCount, setExerciseCount] = useState(0);
+  // Questões reais da apostila (RPC admin): null = ainda não consultado.
+  const [exercises, setExercises] = useState<Array<{
+    id: string; question: string; options: unknown; correct_answer: string | null;
+    explanation: string | null; type: string | null; sort_order: number | null;
+  }> | null>(null);
+  const [exercisesError, setExercisesError] = useState(false);
 
   // UI
   const [saving, setSaving] = useState(false);
@@ -142,7 +150,7 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
 
 
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [rightTab, setRightTab] = useState<'materials' | 'preview' | 'exercises'>('materials');
+  const [rightTab, setRightTab] = useState<'materials' | 'preview' | 'exercises' | 'history'>('materials');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -211,6 +219,7 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
       supabase.from('apostilas').select('*').eq('id', apostilaId).maybeSingle(),
       supabase.from('apostila_materials').select('id, sort_order, material_id').eq('apostila_id', apostilaId).order('sort_order'),
       supabase.from('exercises').select('id', { count: 'exact', head: true }).eq('apostila_id', apostilaId),
+      (supabase as any).rpc('admin_list_exercises'),
       supabase.from('apostila_pages').select('*').eq('apostila_id', apostilaId).order('position'),
     ]);
 
@@ -223,6 +232,9 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
     const pageResult = results[3].status === 'fulfilled'
       ? results[3].value
       : { data: null, error: new Error('Network error') };
+    const exercisesResult = results[4]?.status === 'fulfilled'
+      ? (results[4] as PromiseFulfilledResult<any>).value
+      : { data: null, error: new Error('Falha ao carregar questões.') };
     const loadErrors = [apRes.error, linksRes.error, countRes.error, pageResult.error].filter(Boolean);
     if (loadErrors.length > 0) {
       console.error('[Workbench] Falha ao carregar dados da apostila:', loadErrors);
@@ -308,6 +320,18 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
     setCoverUrl(((ap as any).cover_url as string | null) ?? null);
     setContentRevision(Number((ap as any).content_revision ?? 0));
     setExerciseCount(count || 0);
+    if (exercisesResult.error) {
+      // Contagem continua válida; a lista mostra erro, não "em breve"/vazio.
+      setExercisesError(true);
+      setExercises(null);
+    } else {
+      setExercisesError(false);
+      const mine = ((exercisesResult.data || []) as any[])
+        .filter((row) => row.apostila_id === apostilaId)
+        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+      setExercises(mine);
+      setExerciseCount(mine.length);
+    }
 
     const loadedPages = (pageResult.data || []) as ApostilaPage[];
     setPages(sortApostilaPagesChronologically(loadedPages));
@@ -360,15 +384,16 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
       const ids = links.map((l: any) => l.material_id);
       const { data: mats } = await supabase.from('materials').select('id, title, type').in('id', ids);
       const map = new Map((mats || []).map((m) => [m.id, m]));
-      setLinkedMaterials(
+      setLinkedMaterials(dedupeByMaterialName(
         (links as any[])
           .map((l) => {
             const m = map.get(l.material_id);
             if (!m) return null;
             return { id: l.id, sort_order: l.sort_order, material: m as any };
           })
-          .filter(Boolean) as LinkedMaterialItem[]
-      );
+          .filter(Boolean) as LinkedMaterialItem[],
+        (item) => item.material as any,
+      ));
     } else {
       setLinkedMaterials([]);
     }
@@ -1009,15 +1034,16 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
       return;
     }
     const map = new Map((mats || []).map((m) => [m.id, m]));
-    setLinkedMaterials(
+    setLinkedMaterials(dedupeByMaterialName(
       (links as any[])
         .map((l) => {
           const m = map.get(l.material_id);
           if (!m) return null;
           return { id: l.id, sort_order: l.sort_order, material: m as any };
         })
-        .filter(Boolean) as LinkedMaterialItem[]
-    );
+        .filter(Boolean) as LinkedMaterialItem[],
+      (item) => item.material as any,
+    ));
   };
 
   const handlePasteApply = (text: string, mode: 'append' | 'replace') => {
@@ -1244,10 +1270,52 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
             />
           </TabsContent>
           <TabsContent value="exercises" className="absolute inset-0 m-0 p-4 overflow-auto">
-             <div className="space-y-4">
-               <div className="p-4 rounded-xl border border-dashed border-border/50 text-center space-y-2">
-                 <p className="text-xs text-muted-foreground">Gestão de exercícios em breve integrada aqui.</p>
+             <div className="space-y-3">
+               <div className="flex items-center justify-between gap-2">
+                 <h3 className="text-sm font-bold">Questões ({exercises === null ? '—' : exercises.length})</h3>
+                 <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => navigate('/admin?tab=exercises')}>
+                   Gerenciar exercícios
+                 </Button>
                </div>
+               {exercisesError && (
+                 <p className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive" role="alert">
+                   Não foi possível carregar as questões desta apostila. A contagem no topo ({exerciseCount}) continua válida.
+                 </p>
+               )}
+               {!exercisesError && exercises === null && (
+                 <div className="space-y-2" role="status" aria-label="Carregando questões">
+                   {[1, 2, 3].map((i) => <Skeleton key={i} className="h-20 w-full" />)}
+                 </div>
+               )}
+               {exercises !== null && exercises.length === 0 && (
+                 <p className="rounded-xl border border-dashed border-border/50 p-4 text-center text-xs text-muted-foreground">
+                   Nenhuma questão cadastrada nesta apostila ainda.
+                 </p>
+               )}
+               {(exercises || []).map((exercise, index) => {
+                 const options = Array.isArray(exercise.options) ? (exercise.options as unknown[]) : [];
+                 return (
+                   <article key={exercise.id} className="space-y-2 rounded-xl border border-border/60 p-3">
+                     <p className="text-xs font-semibold leading-relaxed">{index + 1}. {exercise.question}</p>
+                     {options.length > 0 && (
+                       <ul className="space-y-1">
+                         {options.map((option, optionIndex) => {
+                           const letter = String.fromCharCode(65 + optionIndex);
+                           const isCorrect = exercise.correct_answer === letter;
+                           return (
+                             <li key={optionIndex} className={cn('rounded-md px-2 py-1 text-[11px] leading-relaxed', isCorrect ? 'bg-emerald-500/10 font-semibold text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>
+                               {letter}) {String(option)}{isCorrect ? ' ✓' : ''}
+                             </li>
+                           );
+                         })}
+                       </ul>
+                     )}
+                     {exercise.explanation && (
+                       <p className="text-[11px] leading-relaxed text-muted-foreground">{exercise.explanation}</p>
+                     )}
+                   </article>
+                 );
+               })}
              </div>
           </TabsContent>
         </div>
@@ -1418,6 +1486,7 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
           void navigateAfterSave(`/reader/${id}`);
         }}
         onOpenPanel={() => { setRightTab('materials'); setRightOpen(true); }}
+        onOpenHistory={() => { setRightTab('history'); setRightOpen(true); }}
         onSplitByDate={handleSplitByDate}
         wordCount={content.trim() ? content.trim().split(/\s+/).length : 0}
         exerciseCount={exerciseCount}

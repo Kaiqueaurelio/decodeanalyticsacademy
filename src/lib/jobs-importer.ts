@@ -9,7 +9,7 @@ export async function parseAndImportJobsFromMd(content: string, useAi: boolean =
     try {
       const { data, error } = await supabase.functions.invoke('ella-chat', {
         body: { 
-          message: `Extraia as oportunidades ou vagas de emprego do seguinte texto Markdown e retorne estritamente um JSON array de objetos com as chaves: title, company_name, location, type (apenas 'job' ou 'internship'), application_link, salary_range, description. Se não houver link explícito, crie um link padrão de busca como 'https://www.linkedin.com/jobs/search/?keywords=' concatenando o título da vaga. Garanta que o array seja retornado.\n\nTexto:\n${content}`,
+          message: `Extraia as oportunidades ou vagas de emprego do seguinte texto Markdown e retorne estritamente um JSON array de objetos com as chaves: title, company_name, location, type (apenas 'job', 'internship' ou 'freelance'), application_link, salary_range, description. Se não houver link explícito, crie um link padrão de busca como 'https://www.linkedin.com/jobs/search/?keywords=' concatenando o título da vaga. Garanta que o array seja retornado.\n\nTexto:\n${content}`,
           mode: 'json'
         }
       });
@@ -25,7 +25,7 @@ export async function parseAndImportJobsFromMd(content: string, useAi: boolean =
             title: jobData.title,
             company_name: jobData.company_name || 'Oportunidade Recomendada',
             location: jobData.location || 'Remoto / Híbrido',
-            type: jobData.type === 'internship' ? 'internship' : 'job',
+            type: jobData.type === 'internship' ? 'internship' : jobData.type === 'freelance' ? 'freelance' : 'job',
             application_link: jobData.application_link || `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(jobData.title)}`,
             salary_range: jobData.salary_range || null,
             description: jobData.description || jobData.title,
@@ -83,7 +83,7 @@ export async function parseAndImportJobsFromMd(content: string, useAi: boolean =
         title: item.title.slice(0, 100),
         company_name: 'Decode Analytics Partner',
         location: 'Brasil (Remoto / Presencial)',
-        type: 'job' as const,
+        type: (/freelanc|freela|aut[oô]nomo/i.test(`${item.title} ${item.description}`) ? 'freelance' : 'job') as 'job' | 'freelance',
         application_link: 'https://www.linkedin.com/jobs/',
         salary_range: 'A combinar',
         description: item.description.trim(),
@@ -115,7 +115,11 @@ export async function parseAndImportJobsFromMd(content: string, useAi: boolean =
       title,
       company_name: companyMatch ? companyMatch[1].trim() : 'Decode Analytics Partner',
       location: locationMatch ? locationMatch[1].trim() : 'Remoto',
-      type: (typeMatch?.[1].toLowerCase().includes('estágio') ? 'internship' : 'job') as 'job' | 'internship',
+      type: (typeMatch?.[1].toLowerCase().includes('estágio')
+        ? 'internship'
+        : /freelanc|freela|aut[oô]nomo/i.test(`${typeMatch?.[1] || ''} ${title} ${body}`)
+          ? 'freelance'
+          : 'job') as 'job' | 'internship' | 'freelance',
       application_link: linkMatch ? linkMatch[1].trim() : 'https://www.linkedin.com/jobs/',
       salary_range: salaryMatch ? salaryMatch[1].trim() : null,
       description: body.trim() || title,
