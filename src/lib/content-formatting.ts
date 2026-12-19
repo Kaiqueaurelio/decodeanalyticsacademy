@@ -200,8 +200,29 @@ const KNOWN_ACCENT_REGEXES: Array<[RegExp, string]> = KNOWN_ACCENT_WORDS
     ] as Array<[RegExp, string]>;
   });
 
+/**
+ * Menções antigas de prova (NP1/NP2) e título duplicado saem da exibição,
+ * sem apagar o dado salvo: "APOSTILA NP2 — REDES DE REDES COMPUTADORES"
+ * vira "APOSTILA — REDES DE COMPUTADORES"; "o que a NP1 cobra" vira
+ * "o que cai na prova".
+ */
+export function cleanLegacyExamMentions(value: string): string {
+  return (value || '')
+    .replace(/\bREDES\s+DE\s+REDES\s+COMPUTADORES\b/gi, 'REDES DE COMPUTADORES')
+    .replace(/\b(APOSTILA)\s+NP[12]\b/gi, '$1')
+    .replace(/\(\s*NP[12]\s*\)/gi, '')
+    .replace(/\bo\s+que\s+a\s+NP[12]\s+cobra\b/gi, 'o que cai na prova')
+    .replace(/\bpara\s+a\s+NP[12]\b/gi, 'para a prova')
+    .replace(/\bda\s+NP[12]\b/gi, 'da prova')
+    .replace(/\bna\s+NP[12]\b/gi, 'na prova')
+    .replace(/\bNP[12]\b/g, 'prova')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .replace(/[ \t]+$/gm, '');
+}
+
 export function fixKnownAccents(value: string): string {
-  let out = (value || '')
+  let out = cleanLegacyExamMentions(value || '')
     .replace(/Elebora[cç][aã]o/g, 'Elaboração')
     .replace(/resumo para op exame/gi, 'Resumo para o exame')
     .replace(/gest[aã]o de projeos/gi, 'Gestão de Projetos')
@@ -276,7 +297,7 @@ export function isDuplicatePageContent(first: string, second: string): boolean {
 }
 
 export function normalizeSectionTitle(value: string): string {
-  return stripInlineMarkup(value);
+  return fixKnownAccents(stripInlineMarkup(value));
 }
 
 export function normalizeSectionContent(value: string): string {

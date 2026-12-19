@@ -10,6 +10,7 @@ import { ArrowLeft, BarChart3, CheckCircle2, ExternalLink, GraduationCap, Info, 
 import { supabase } from '@/integrations/supabase/client';
 import { iconFor } from '@/lib/free-course-icons';
 import { fixKnownAccents } from '@/lib/content-formatting';
+import { withValidatedCourseLink } from '@/lib/free-courses-validated';
 
 type Course = {
   id: string;
@@ -72,7 +73,7 @@ export default function CoursesPage() {
         setLoading(false);
         return;
       }
-      const all = (data as unknown as Course[]) || [];
+      const all = ((data as unknown as Course[]) || []).map((c) => withValidatedCourseLink(c, courseHasRealLink));
       const seen = new Set<string>();
       setRows(all.filter((c) => {
         const key = `${(c.title || '').trim().toLowerCase()}|${(c.provider || '').trim().toLowerCase()}`;
