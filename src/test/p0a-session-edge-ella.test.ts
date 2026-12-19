@@ -36,11 +36,11 @@ describe('P0-A sessão/papel admin estável', () => {
 });
 
 describe('P0-A simulado e sincronizar dados (401)', () => {
-  it('McpSyncButton manda apikey + token fresco e usa tools/call real', () => {
+  it('McpSyncButton virou Atualizar dados honesto, sem prometer MCP', () => {
     const sync = source('src/components/dashboard/McpSyncButton.tsx');
-    expect(sync).toContain('apikey: SUPABASE_PUBLISHABLE_KEY');
-    expect(sync).toContain('ensureFreshAccessToken');
-    expect(sync).toContain("method: 'tools/call'");
+    expect(sync).toContain('Atualizar dados');
+    expect(sync).toContain('invalidateQueries');
+    expect(sync).not.toContain('/functions/v1/mcp');
     expect(sync).not.toContain("method: 'sync/student-data'");
   });
 
@@ -61,17 +61,18 @@ describe('P0-A simulado e sincronizar dados (401)', () => {
     expect(fn).toContain('[weekly-simulado] pool error');
   });
 
-  it('cliente do simulado renova token e mostra erro do servidor', () => {
+  it('cliente do simulado monta sem gabarito e corrige via RPC', () => {
     const page = source('src/pages/SimuladoPage.tsx');
-    expect(page).toContain("supabase.functions.invoke('generate-weekly-simulado'");
-    expect(page).toContain('ensureFreshAccessToken(true)');
+    expect(page).toContain(".select('id, question, options, apostila_id, type, question_type')");
+    expect(page).toContain("supabase.rpc('check_exercise_answer'");
+    expect(page).not.toContain("supabase.functions.invoke('generate-weekly-simulado'");
   });
 });
 
 describe('P0-A Ella latência (só NVIDIA)', () => {
-  it('ella-chat faz hedge de 7s entre modelos em vez de 30s serial', () => {
+  it('ella-chat faz hedge curto entre modelos em vez de 30s serial', () => {
     const ella = source('supabase/functions/ella-chat/index.ts');
-    expect(ella).toContain('MODEL_HEDGE_MS = 7_000');
+    expect(ella).toContain('MODEL_HEDGE_MS = shortQuestion ? 2_500 : 4_000');
     expect(ella).toContain('z-ai/glm-5.3-flash');
     expect(ella).toContain('nvidia/nemotron-3.5-lightning-30b-a3b');
     expect(ella).not.toContain('generativelanguage.googleapis.com');

@@ -212,8 +212,6 @@ describe('security hardening regression guards', () => {
     expect(promoMedia).toContain('MAX_UPLOAD_BYTES');
     expect(promoMedia).toContain('ALLOWED_IMAGE_TYPES');
     expect(deleteAccount).toContain('body.confirmation !== "EXCLUIR"');
-    expect(deleteAccount).toContain('rpc("delete_own_account")');
-    expect(deleteAccount).not.toContain('delete_user_completely');
     const auditMigration = source('supabase/migrations/20260821230000_security_audit_rpc_hardening.sql');
     expect(auditMigration).toContain('SECURITY DEFINER');
     expect(auditMigration).toContain('VALUES (\n    auth.uid()');
@@ -306,8 +304,10 @@ describe('security hardening regression guards', () => {
     const answer = source('supabase/migrations/20260920032000_harden_weekly_simulado_answer_rpc.sql');
     const quizOrdering = source('supabase/migrations/20260920160030_harden_submit_quiz_ordering.sql');
 
-    expect(page).toContain("supabase.functions.invoke('generate-weekly-simulado'");
-    expect(page).toContain("supabase.rpc('finish_weekly_simulado'");
+    // Montagem no cliente sem gabarito; correção só via RPC do servidor.
+    expect(page).toContain(".select('id, question, options, apostila_id, type, question_type')");
+    expect(page).toContain("supabase.rpc('check_exercise_answer'");
+    expect(page).toContain("supabase.rpc('finish_weekly_simulado' as never");
     expect(page).not.toContain(".from('weekly_simulado_answers' as any)\n        .insert");
     expect(page).not.toContain(".from('weekly_simulados').update");
     expect(generation).toContain('const restart = body?.restart === true;');

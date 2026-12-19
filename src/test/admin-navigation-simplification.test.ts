@@ -10,8 +10,10 @@ describe('simplified admin navigation', () => {
     }
   });
 
-  it('does not expose Ella audit or MCP settings in the main navigation', () => {
+  it('exposes only the NVIDIA provider in the main navigation', () => {
     const visibleGroups = navigation.slice(navigation.indexOf('export const ADMIN_NAV_GROUPS'));
+    expect(visibleGroups).toContain("id: 'ai'");
+    expect(visibleGroups).toContain('Provedor de IA (NVIDIA)');
     expect(visibleGroups).not.toContain("id: 'ella-audit'");
     expect(visibleGroups).not.toContain("id: 'mcp-settings'");
   });

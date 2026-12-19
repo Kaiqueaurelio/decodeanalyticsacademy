@@ -93,7 +93,7 @@ describe('P1-C progresso Continue = leitor', () => {
 
   it('card recebe progresso de lições e páginas, estruturado ou não', () => {
     const code = src('hooks/useContinueWhereLeft.tsx');
-    expect(code).toContain('readingProgressPercent');
+    expect(code).toContain('honestReadingPercent');
     expect(code).toContain("from('apostila_pages')");
     expect(code.match(/\.\.\.progressFor\(/g)?.length).toBe(2);
     expect(src('hooks/useApostilaProgressMap.tsx')).toContain('readingProgressPercent(done + partial, total)');

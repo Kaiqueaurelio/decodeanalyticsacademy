@@ -7,21 +7,23 @@ import { fixKnownAccents, isSubstantialDuplicateContent } from '@/lib/content-fo
 const source = (path: string) => readFileSync(path, 'utf8');
 
 describe('rodada final 19/12', () => {
-  it('simulado lê gabarito de exercise_answers e cliente tem fallback RPC', () => {
+  it('simulado lê gabarito de exercise_answers e cliente monta sem gabarito', () => {
     const fn = source('supabase/functions/generate-weekly-simulado/index.ts');
     expect(fn).toContain('from("exercise_answers")');
     expect(fn).not.toContain('type, correct_answer, explanation, apostilas!inner');
     const page = source('src/pages/SimuladoPage.tsx');
-    expect(page).toContain("rpc('create_weekly_simulado'");
+    expect(page).toContain(".select('id, question, options, apostila_id, type, question_type')");
+    expect(page).toContain("supabase.rpc('check_exercise_answer'");
     const migration = source('supabase/migrations/20261219120000_simulado_rpc_e_fracao_rolada.sql');
     expect(migration).toContain('CREATE OR REPLACE FUNCTION public.create_weekly_simulado');
     expect(migration).toContain('scroll_fraction');
   });
 
-  it('sync trata Failed to fetch com erro honesto', () => {
+  it('sync virou Atualizar dados honesto, sem servidor MCP', () => {
     const btn = source('src/components/dashboard/McpSyncButton.tsx');
-    expect(btn).toContain('err instanceof TypeError');
-    expect(btn).toContain('Servidor de sincronização indisponível');
+    expect(btn).toContain('Atualizar dados');
+    expect(btn).toContain('Dados atualizados');
+    expect(btn).not.toContain('/functions/v1/mcp');
   });
 
   it.each([

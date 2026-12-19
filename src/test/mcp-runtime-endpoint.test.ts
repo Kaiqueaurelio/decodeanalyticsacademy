@@ -6,10 +6,11 @@ describe('endpoint MCP em runtime', () => {
     const syncButton = readFileSync('src/components/dashboard/McpSyncButton.tsx', 'utf8');
     const settings = readFileSync('src/components/admin/McpSettings.tsx', 'utf8');
 
-    for (const source of [syncButton, settings]) {
-      expect(source).toContain('SUPABASE_URL');
-      expect(source).toContain('${SUPABASE_URL}/functions/v1/mcp');
-      expect(source).not.toContain("replace(/\\.lovable\\.app$/, '.supabase.co')");
-    }
+    // Botão do aluno não promete mais sincronização MCP: só atualiza dados.
+    expect(syncButton).toContain('Atualizar dados');
+    expect(syncButton).not.toContain('/functions/v1/mcp');
+    expect(settings).toContain('SUPABASE_URL');
+    expect(settings).toContain('${SUPABASE_URL}/functions/v1/mcp');
+    expect(settings).not.toContain("replace(/\\.lovable\\.app$/, '.supabase.co')");
   });
 });
