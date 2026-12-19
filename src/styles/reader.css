@@ -96,8 +96,8 @@
 @media (max-width: 640px) {
   .reader-prose {
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 15.5px;
-    line-height: 1.6;
+    font-size: 16px;
+    line-height: 1.68;
     overflow-wrap: break-word;
     padding-bottom: 7rem;
   }
@@ -156,3 +156,19 @@
 .apostila-prose iframe { aspect-ratio: 16 / 9; width: 100%; }
 .apostila-prose pre { max-width: 100%; overflow-x: auto; }
 .apostila-prose a { overflow-wrap: anywhere; }
+
+/* Estrutura do leitor: hierarquia, seção especial e contenção horizontal */
+.apostila-prose .apostila-heading:first-child { margin-top: 0.5rem; }
+.apostila-special-section > .apostila-heading:first-child { margin-top: 1rem; }
+.apostila-special-section > :last-child { margin-bottom: 1rem; }
+.apostila-prose [data-apostila-table-source] {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.apostila-prose figure { max-width: 100%; }
+@media (max-width: 640px) {
+  .apostila-prose th,
+  .apostila-prose td { min-width: 5.5rem; padding: 0.45em 0.6em; }
+}

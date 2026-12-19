@@ -491,3 +491,44 @@ describe('sexta rodada — não regredir o que já funcionava', () => {
     expect(container.textContent).toContain('console.log()');
   });
 });
+
+describe('estrutura do leitor — hierarquia, índice e destaques', () => {
+  it('Resumo e Glossário ganham seção visual própria até o próximo título', () => {
+    const content = [
+      '## 1. Introdução', 'Texto da introdução.',
+      '## 🧠 Resumo da aula', 'O ponto central é a transição.', '- Revisar estados;',
+      '## Glossário', '| Termo | Significado |', '| --- | --- |', '| Estado | Configuração atual |',
+      '## Referências', 'Material complementar.',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const resumo = container.querySelector('[data-section-kind="resumo"]');
+    const glossario = container.querySelector('[data-section-kind="glossario"]');
+    expect(resumo?.textContent).toContain('Resumo da aula');
+    expect(resumo?.textContent).toContain('O ponto central');
+    expect(resumo?.textContent).not.toContain('Referências');
+    expect(glossario?.querySelector('table')?.textContent).toContain('Estado');
+    expect(glossario?.textContent).not.toContain('Material complementar');
+    expect(container.textContent).toContain('Material complementar');
+  });
+
+  it('hierarquia de títulos com numeração consistente e nível marcado', () => {
+    const { container } = render(<ApostilaContentRenderer content={'## 1. Seção um\nTexto.\n### 1. Subseção\nTexto.\n## 1. Seção dois\nTexto.'} />);
+    const h2s = container.querySelectorAll('h2[data-heading-level="2"]');
+    const h3 = container.querySelector('h3[data-heading-level="3"]');
+    expect(h2s.length).toBe(2);
+    expect(h2s[0].textContent).toContain('1');
+    expect(h2s[0].textContent).toContain('Seção um');
+    expect(h3?.textContent).toContain('1.1');
+    expect(h2s[1].textContent).toContain('2');
+    expect(h2s[1].textContent).toContain('Seção dois');
+  });
+
+  it('tabela rola contida em moldura limpa, sem glass', () => {
+    const { container } = render(<ApostilaContentRenderer content={'| A | B |\n| --- | --- |\n| 1 | 2 |'} />);
+    const wrap = container.querySelector('[data-apostila-table-source="markdown"]');
+    expect(wrap?.className).toContain('overflow-x-auto');
+    expect(wrap?.className).toContain('max-w-full');
+    expect(wrap?.className).not.toContain('backdrop-blur');
+    expect(wrap?.className).not.toContain('shadow-xl');
+  });
+});

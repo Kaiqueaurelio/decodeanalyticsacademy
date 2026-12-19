@@ -1244,8 +1244,8 @@ export default function ApostilaReaderPage() {
             )}
           >
             <div className={cn(
-              "mx-auto w-full min-w-0 break-words px-4 pt-6 pb-32 sm:px-5 md:px-10 md:py-12 transition-all duration-500 [&_img]:max-w-full [&_img]:h-auto [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_iframe]:max-w-full [&_video]:max-w-full",
-              focusMode ? "max-w-3xl py-16 md:py-24" : "max-w-[68ch]"
+              "mx-auto w-full min-w-0 break-words px-5 pt-6 pb-32 sm:px-6 md:px-10 md:py-12 transition-all duration-500 [&_img]:max-w-full [&_img]:h-auto [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_iframe]:max-w-full [&_video]:max-w-full",
+              focusMode ? "max-w-3xl py-16 md:py-24" : "max-w-[70ch]"
             )}>
               {lessonLoading && navigationFlat.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-3 py-16" role="status" aria-busy="true">
@@ -1263,10 +1263,10 @@ export default function ApostilaReaderPage() {
                       key={lesson.id}
                       id={partAnchorId(lesson.id)}
                       data-part-lesson-id={lesson.id}
-                      className={partIdx > 0 ? "mt-14 border-t border-border/60 pt-10 scroll-mt-4" : "scroll-mt-4"}
+                      className={partIdx > 0 ? "mt-16 border-t-2 border-border pt-10 scroll-mt-4" : "scroll-mt-4"}
                     >
-                      <div className="mb-4 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                        <span className="font-semibold uppercase tracking-wider">
+                      <div className="mb-4 flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 font-semibold uppercase tracking-wider text-primary">
                           Parte {partIdx + 1} de {navigationFlat.length}
                         </span>
                         <span className="inline-flex items-center gap-1">
@@ -1290,7 +1290,7 @@ export default function ApostilaReaderPage() {
                       <article className="reader-prose mt-6 relative selection:bg-cyan-500/30" onMouseUp={handleSelection}>
                         {partContent ? (
                           <div className="relative">
-                            <ApostilaContentBoundary content={partContent} lessonTitle={lesson.title} apostilaTitle={apostilaTitle} />
+                            <ApostilaContentBoundary content={partContent} lessonTitle={lesson.title} apostilaTitle={apostilaTitle} idPrefix={`parte-${partIdx + 1}`} />
                             {lesson.id === selectedLessonId && notes.map((note) => (
                               <div
                                 key={note.id}
@@ -1322,9 +1322,12 @@ export default function ApostilaReaderPage() {
                   </div>
                 )}
                 {visibleParts >= navigationFlat.length && navigationFlat.length > 1 && (
-                  <p className="mt-14 border-t border-border/60 pt-8 text-center text-sm text-muted-foreground">
-                    Fim da apostila — você viu todas as {navigationFlat.length} partes.
-                  </p>
+                  <div className="mt-16 rounded-xl border border-border/70 bg-muted/30 px-4 py-5 text-center">
+                    <p className="text-sm font-semibold text-foreground/90">Fim da apostila</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Você viu todas as {navigationFlat.length} partes, do começo ao fim.
+                    </p>
+                  </div>
                 )}
               </>
             )}
@@ -1549,14 +1552,22 @@ function SidebarInner({
       </div>
       <ScrollArea className="flex-1">
         <div className="px-2 py-3">
-          {tree.modules.map((m) => (
-            <ModuleBlock
-              key={m.id}
-              module={m}
-              selectedLessonId={selectedLessonId}
-              onSelect={onSelect}
-            />
-          ))}
+          {(() => {
+            const partNumberById = new Map<string, number>();
+            let n = 0;
+            for (const m of tree.modules)
+              for (const c of m.chapters)
+                for (const l of c.lessons) partNumberById.set(l.id, ++n);
+            return tree.modules.map((m) => (
+              <ModuleBlock
+                key={m.id}
+                module={m}
+                selectedLessonId={selectedLessonId}
+                onSelect={onSelect}
+                partNumberById={partNumberById}
+              />
+            ));
+          })()}
         </div>
       </ScrollArea>
     </>
@@ -1567,17 +1578,20 @@ function ModuleBlock({
   module: mod,
   selectedLessonId,
   onSelect,
+  partNumberById,
 }: {
   module: ModuleT;
   selectedLessonId: string | null;
   onSelect: (id: string) => void;
+  partNumberById: Map<string, number>;
 }) {
   const [open, setOpen] = useState(true);
+  const containsSelected = mod.chapters.some((c) => c.lessons.some((l) => l.id === selectedLessonId));
   return (
     <div className="mb-2">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-1 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+        className={cn("flex w-full items-center gap-1 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider hover:text-foreground", containsSelected ? "text-primary" : "text-muted-foreground")}
       >
         <ChevronRight
           className={cn("h-3 w-3 transition-transform", open && "rotate-90")}
@@ -1592,6 +1606,7 @@ function ModuleBlock({
               chapter={c}
               selectedLessonId={selectedLessonId}
               onSelect={onSelect}
+              partNumberById={partNumberById}
             />
           ))}
         </div>
@@ -1604,10 +1619,12 @@ function ChapterBlock({
   chapter,
   selectedLessonId,
   onSelect,
+  partNumberById,
 }: {
   chapter: Chapter;
   selectedLessonId: string | null;
   onSelect: (id: string) => void;
+  partNumberById: Map<string, number>;
 }) {
   const containsSelected = chapter.lessons.some((l) => l.id === selectedLessonId);
   const [open, setOpen] = useState(containsSelected);
@@ -1618,7 +1635,7 @@ function ChapterBlock({
     <div className="my-1">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-1 px-1.5 py-1 text-left text-[13px] font-medium text-foreground/85 hover:text-foreground"
+        className={cn("flex w-full items-center gap-1 px-1.5 py-1 text-left text-[13px] font-medium hover:text-foreground", containsSelected ? "text-primary" : "text-foreground/85")}
       >
         <ChevronRight className={cn("h-3 w-3 transition-transform", open && "rotate-90")} />
         <span className="line-clamp-1" title={chapter.title}>{chapter.title}</span>
@@ -1629,9 +1646,10 @@ function ChapterBlock({
             <button
               key={l.id}
               onClick={() => onSelect(l.id)}
+              aria-current={selectedLessonId === l.id ? "true" : undefined}
               className={cn(
-                "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] leading-snug hover:bg-accent",
-                selectedLessonId === l.id && "bg-primary/10 text-primary font-medium",
+                "flex w-full items-start gap-2 rounded-md px-2 py-2 text-left text-[13px] leading-snug hover:bg-accent",
+                selectedLessonId === l.id && "bg-primary/10 text-primary font-semibold shadow-[inset_2px_0_0_hsl(var(--primary))]",
               )}
             >
               {l.progress_status === "completed" ? (
@@ -1641,7 +1659,12 @@ function ChapterBlock({
               ) : (
                 <Circle className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />
               )}
-              <span className="line-clamp-2 flex-1" title={l.title}>{l.title}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Parte {partNumberById.get(l.id)}
+                </span>
+                <span className="line-clamp-2" title={l.title}>{l.title}</span>
+              </span>
               {l.bookmarked && (
                 <BookmarkCheck className="h-3 w-3 shrink-0 text-primary" />
               )}

@@ -1196,7 +1196,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   const lineCount = code.split('\n').length;
 
   return (
-    <figure className="my-4 sm:my-6 rounded-xl border border-border/60 bg-[#22272e] overflow-hidden shadow-sm select-text min-w-0 max-w-full">
+    <figure className="my-5 rounded-xl border border-border/70 bg-[#22272e] overflow-hidden select-text min-w-0 max-w-full">
       <figcaption className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-white/10 bg-black/20">
         <span className="flex items-center gap-2 min-w-0">
           <span className="inline-block h-2 w-2 rounded-full bg-primary/70 flex-shrink-0" />
@@ -1234,7 +1234,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
 /** Diagrama ASCII/box-drawing (fita): pre limpo, sem cabeçalho de código. */
 function DiagramBlock({ code }: { code: string }) {
   return (
-    <figure className="my-4 sm:my-6 rounded-xl border border-border/60 bg-muted/40 overflow-hidden min-w-0 max-w-full">
+    <figure className="my-5 rounded-xl border border-border/70 bg-muted/30 overflow-hidden min-w-0 max-w-full">
       <pre data-allow-copy className="m-0 p-3 sm:p-4 overflow-x-auto text-[12px] sm:text-[13px] leading-relaxed font-mono text-foreground/90 select-text max-w-full">
         {code}
       </pre>
@@ -1483,7 +1483,7 @@ function HtmlTableBlock({ html }: { html: string }) {
 
   return (
     <div
-      className="my-6 sm:my-10 w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-sm"
+      className="my-6 w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] rounded-xl border border-border/70 bg-card"
       data-apostila-table-source="html"
       data-apostila-table-cells={String(countHtmlTableCells(safeHtml))}
       dangerouslySetInnerHTML={{ __html: safeHtml }}
@@ -1494,7 +1494,7 @@ function HtmlTableBlock({ html }: { html: string }) {
 function TableBlock({ header, rows }: { header: string[]; rows: string[][] }) {
   return (
     <div
-      className="my-6 sm:my-10 w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-sm"
+      className="my-6 w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] rounded-xl border border-border/70 bg-card"
       data-apostila-table-source="markdown"
       data-apostila-table-cells={String(header.length + rows.reduce((total, row) => total + row.length, 0))}
     >
@@ -1564,39 +1564,60 @@ function headingPlainText(content: string): string {
 function HeadingBlock({ level, content, id, active, number }: { level: number; content: string; id?: string; active?: boolean; number?: string }) {
   const rawText = normalizeHeadingText(content);
   if (!rawText) return null;
-  // Numeração do dado pode vir toda "1." — troca pela sequência real do sumário.
+  // Numeração do dado pode vir toda "1." — troca pela sequência real do sumário
+  // e mostra o número separado do título, sempre no mesmo lugar.
   const hadOwnNumber = /^\d+(?:\.\d+)*[.)]?\s+/.test(rawText);
   const text = hadOwnNumber && number
-    ? `${number}. ${rawText.replace(/^\d+(?:\.\d+)*[.)]?\s+/, '')}`
+    ? rawText.replace(/^\d+(?:\.\d+)*[.)]?\s+/, '')
     : rawText;
-  const activeCls = active ? 'apostila-heading-active' : '';
+  const numberChip = hadOwnNumber && number ? (
+    <span data-heading-number className="mr-2 font-mono text-[0.72em] font-semibold tabular-nums text-primary/80" aria-hidden>
+      {number}
+    </span>
+  ) : null;
+  const activeCls = active ? 'apostila-heading-active text-primary' : '';
+  const common = {
+    id,
+    'data-active': active || undefined,
+    'data-heading-level': level,
+  } as const;
   if (level === 1) {
     return (
-      <h1 id={id} data-active={active || undefined} className={cn('font-display text-xl sm:text-3xl lg:text-4xl font-bold mt-7 sm:mt-12 mb-3 sm:mb-6 text-foreground tracking-tight leading-tight scroll-mt-24 break-words [overflow-wrap:anywhere]', activeCls)}>
-        <span dangerouslySetInnerHTML={renderInline(text)} />
+      <h1 {...common} className={cn('apostila-heading font-display text-[1.45rem] sm:text-3xl font-bold mt-8 sm:mt-12 mb-3 sm:mb-5 text-foreground tracking-tight leading-tight scroll-mt-24 break-words [overflow-wrap:anywhere]', activeCls)}>
+        {numberChip}<span dangerouslySetInnerHTML={renderInline(text)} />
       </h1>
     );
   }
   if (level === 2) {
     return (
-      <h2 id={id} data-active={active || undefined} className={cn('font-display text-lg sm:text-2xl font-bold mt-8 sm:mt-10 mb-3 sm:mb-4 text-foreground tracking-tight leading-snug scroll-mt-24 border-b border-primary/20 pb-2.5', activeCls)}>
-        <span dangerouslySetInnerHTML={renderInline(text)} />
+      <h2 {...common} className={cn('apostila-heading font-display text-[1.2rem] sm:text-2xl font-bold mt-10 sm:mt-12 mb-3 sm:mb-4 text-foreground tracking-tight leading-snug scroll-mt-24 border-b border-border/70 pb-2.5 break-words [overflow-wrap:anywhere]', activeCls)}>
+        {numberChip}<span dangerouslySetInnerHTML={renderInline(text)} />
       </h2>
-
     );
   }
   if (level === 3) {
     return (
-      <h3 id={id} data-active={active || undefined} className={cn('font-display text-base sm:text-xl font-bold mt-6 sm:mt-7 mb-2 sm:mb-2.5 text-foreground tracking-tight leading-snug scroll-mt-24', activeCls)}>
-        <span dangerouslySetInnerHTML={renderInline(text)} />
+      <h3 {...common} className={cn('apostila-heading font-display text-[1.05rem] sm:text-xl font-semibold mt-7 sm:mt-9 mb-2 sm:mb-2.5 text-foreground tracking-tight leading-snug scroll-mt-24 break-words [overflow-wrap:anywhere]', activeCls)}>
+        {numberChip}<span dangerouslySetInnerHTML={renderInline(text)} />
       </h3>
     );
   }
   return (
-    <h4 id={id} data-active={active || undefined} className={cn('font-display text-sm sm:text-base font-bold mt-6 mb-2 text-primary tracking-wide leading-snug scroll-mt-24', activeCls)}>
-      {text}
+    <h4 {...common} className={cn('apostila-heading font-display text-sm sm:text-base font-semibold mt-6 mb-2 text-foreground/85 tracking-wide leading-snug scroll-mt-24 break-words [overflow-wrap:anywhere]', activeCls)}>
+      {numberChip}{text}
     </h4>
   );
+}
+
+/** Resumo/Glossário no fim da parte ganham destaque visual próprio. */
+function specialSectionKind(content: string): 'resumo' | 'glossario' | null {
+  const plain = headingPlainText(content)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/^[^A-Za-z]+/, '')
+    .toLowerCase();
+  if (/^glossario\b/.test(plain)) return 'glossario';
+  if (/^resumo\b/.test(plain)) return 'resumo';
+  return null;
 }
 
 /** Sumário clicável com hierarquia (nível 1-2 / 3 / 4+). Colapsável + destaque ativo. */
@@ -1605,7 +1626,6 @@ function ApostilaTOC({ items, activeId }: { items: Array<{ id: string; level: nu
   const [open, setOpen] = useState(false);
   if (items.length < 2) return null;
 
-  const hasOwnNumbering = (text: string) => /^(?:\d+(?:\.\d+)*(?:\s|$)|2[⁰¹²³⁴⁵⁶⁷⁸⁹]+(?:\s|$))/.test(text.trim());
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     e.preventDefault();
@@ -1619,7 +1639,7 @@ function ApostilaTOC({ items, activeId }: { items: Array<{ id: string; level: nu
   return (
     <nav
       aria-label="Sumário da apostila"
-      className="not-prose mb-6 sm:mb-10 rounded-2xl border border-border/70 bg-muted/30 backdrop-blur-sm overflow-hidden shadow-sm"
+      className="not-prose mb-7 rounded-xl border border-border/70 bg-muted/30 overflow-hidden"
     >
       <button
         type="button"
@@ -1643,40 +1663,51 @@ function ApostilaTOC({ items, activeId }: { items: Array<{ id: string; level: nu
           <polyline points="6 9 12 15 18 9"/>
         </svg>
       </button>
-      {open && (
-        <ol className="px-3 pb-3 pt-1 space-y-0.5 max-h-[min(65vh,560px)] overflow-y-auto overflow-x-hidden">
-          {items.map((it) => {
-            const isActive = activeId === it.id;
-            return (
-              <li key={it.id}>
-                <a
-                  href={`#${it.id}`}
-                  onClick={(e) => handleClick(e, it.id)}
-                  aria-current={isActive ? 'location' : undefined}
-                  className={cn(
-                    'flex items-start gap-2 px-2 py-2 rounded-md text-[13px] leading-snug hover:bg-accent/60 hover:text-foreground transition-colors',
-                    it.level <= 2 && 'font-semibold text-foreground',
-                    it.level === 3 && 'pl-5 text-foreground/85',
-                    it.level >= 4 && 'pl-8 text-[12px] text-muted-foreground',
-                    isActive && 'bg-primary/15 text-primary border-l-2 border-primary -ml-px pl-[calc(0.5rem-1px)]',
-                    isActive && it.level === 3 && 'pl-[calc(1.25rem-1px)]',
-                    isActive && it.level >= 4 && 'pl-[calc(2rem-1px)]',
-                  )}
-                >
-                  {(
-                    <span className={cn('font-mono text-[10px] shrink-0 tabular-nums', isActive ? 'text-primary' : 'text-primary')} aria-hidden>
-                      {it.number}{' '}
-                    </span>
-                  )}
-                  <span className={cn('min-w-0 whitespace-normal break-words', hasOwnNumbering(it.text) ? 'w-full' : 'flex-1')}>
-                    {it.text}
-                  </span>
-                </a>
+      {open && (() => {
+        // Agrupa subseções (nível 3+) sob a seção (nível 1-2) anterior.
+        type TocItem = (typeof items)[number];
+        const groups: Array<{ parent: TocItem; children: TocItem[] }> = [];
+        for (const it of items) {
+          if (it.level <= 2 || groups.length === 0) groups.push({ parent: it, children: [] });
+          else groups[groups.length - 1].children.push(it);
+        }
+        const renderItem = (it: TocItem, child: boolean) => {
+          const isActive = activeId === it.id;
+          return (
+            <a
+              href={`#${it.id}`}
+              onClick={(e) => handleClick(e, it.id)}
+              aria-current={isActive ? 'location' : undefined}
+              className={cn(
+                'flex items-start gap-2 rounded-md px-2 py-1.5 text-[13px] leading-snug hover:bg-accent/60 hover:text-foreground transition-colors',
+                child ? 'text-foreground/80' : 'font-semibold text-foreground',
+                isActive && 'bg-primary/10 text-primary shadow-[inset_2px_0_0_hsl(var(--primary))]',
+              )}
+            >
+              <span className="font-mono text-[10px] shrink-0 tabular-nums text-primary pt-0.5" aria-hidden>
+                {it.number}
+              </span>
+              <span className="min-w-0 flex-1 whitespace-normal break-words">{it.text}</span>
+            </a>
+          );
+        };
+        return (
+          <ol className="px-3 pb-3 pt-1 space-y-1 max-h-[min(65vh,560px)] overflow-y-auto overflow-x-hidden">
+            {groups.map((g) => (
+              <li key={g.parent.id}>
+                {renderItem(g.parent, false)}
+                {g.children.length > 0 && (
+                  <ol className="ml-4 border-l border-border/60 pl-2 space-y-0.5">
+                    {g.children.map((child) => (
+                      <li key={child.id}>{renderItem(child, true)}</li>
+                    ))}
+                  </ol>
+                )}
               </li>
-            );
-          })}
-        </ol>
-      )}
+            ))}
+          </ol>
+        );
+      })()}
     </nav>
   );
 }
@@ -1687,6 +1718,8 @@ interface Props {
   apostilaTitle?: string;
   /** Quando informado, destaca o heading correspondente (split-view do editor). */
   activeHeadingId?: string | null;
+  /** Prefixo dos ids de seção (leitor contínuo: uma parte por render). */
+  idPrefix?: string;
 }
 
 /**
@@ -1694,7 +1727,7 @@ interface Props {
  * blocos especiais (citação, callout, tabela, lista, código, mídia) e
  * ritmo de leitura confortável (~68ch, line-height 1.75).
  */
-export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle, apostilaTitle }: Props) {
+export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle, apostilaTitle, idPrefix }: Props) {
   const blocks = useMemo(() => {
     try {
       const parsed = parseBlocks(content);
@@ -1792,19 +1825,37 @@ export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle,
       const base = slugify(text);
       const n = (used.get(base) || 0) + 1;
       used.set(base, n);
-      const id = n === 1 ? base : `${base}-${n}`;
+      const slug = n === 1 ? base : `${base}-${n}`;
+      const id = idPrefix ? `${idPrefix}-${slug}` : slug;
 
       ids[idx] = id;
       numbers[idx] = number;
       items.push({ id, level: b.level, text, number });
     });
     return { tocItems: items, headingIds: ids, headingNumbers: numbers };
-  }, [blocks]);
+  }, [blocks, idPrefix]);
 
-  return (
-    <article className="apostila-prose max-w-[72ch] mx-auto w-full min-w-0 overflow-x-hidden px-1 sm:px-0 text-[15.5px] sm:text-[17.5px] leading-[1.72] sm:leading-[1.8] tracking-normal text-foreground/95 break-words [overflow-wrap:anywhere]">
-      <ApostilaTOC items={tocItems} activeId={activeHeadingId} />
-      {blocks.map((b, i) => {
+  // Seção atual no índice: acompanha a rolagem quando ninguém controla de fora.
+  const [spyHeadingId, setSpyHeadingId] = useState<string | null>(null);
+  useEffect(() => {
+    if (activeHeadingId || typeof IntersectionObserver === 'undefined' || tocItems.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setSpyHeadingId(entry.target.id);
+        }
+      },
+      { rootMargin: '-15% 0px -75% 0px' },
+    );
+    for (const item of tocItems) {
+      const el = document.getElementById(item.id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [activeHeadingId, tocItems]);
+  const effectiveActiveId = activeHeadingId ?? spyHeadingId;
+
+  const renderBlock = (b: Block, i: number) => {
         switch (b.type) {
           case 'code': return <CodeBlock key={i} lang={b.lang} code={b.code} />;
           case 'diagram': return <DiagramBlock key={i} code={b.code} />;
@@ -1827,17 +1878,17 @@ export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle,
           case 'list': return <ListBlock key={i} items={b.items} ordered={b.ordered} />;
           case 'table': return <TableBlock key={i} header={b.header} rows={b.rows} />;
           case 'html-table': return <HtmlTableBlock key={i} html={b.html} />;
-          case 'heading': return <HeadingBlock key={i} level={b.level} content={b.content} id={headingIds[i]} number={headingNumbers[i]} active={!!activeHeadingId && headingIds[i] === activeHeadingId} />;
+          case 'heading': return <HeadingBlock key={i} level={b.level} content={b.content} id={headingIds[i]} number={headingNumbers[i]} active={!!effectiveActiveId && headingIds[i] === effectiveActiveId} />;
           case 'embed':
             return (
-              <div key={i} className="my-5 aspect-video w-full overflow-hidden rounded-xl border border-border/40 bg-black">
+              <div key={i} className="my-5 aspect-video w-full overflow-hidden rounded-xl border border-border/70 bg-black">
                 <iframe src={b.url} title="Vídeo da apostila" className="h-full w-full" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
               </div>
             );
           case 'divider':
             return (
-              <div key={i} className="my-8 flex items-center justify-center" aria-hidden>
-                <span className="h-px w-32 bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+              <div key={i} className="my-9 flex items-center justify-center" aria-hidden>
+                <span className="h-px w-24 bg-border" />
               </div>
             );
           case 'paragraph':
@@ -1846,13 +1897,49 @@ export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle,
             return (
               <div
                 key={i}
-                className="mb-5 last:mb-0 text-foreground/95 font-normal tracking-normal leading-relaxed"
+                className="mb-4 last:mb-0 text-foreground/95 font-normal tracking-normal leading-[1.72]"
                 dangerouslySetInnerHTML={renderInline(isParagraph ? b.content : '')}
               />
             );
           }
         }
-      })}
+  };
+
+  // Resumo/Glossário: agrupa o título e tudo até o próximo título do mesmo
+  // nível (ou superior) numa seção com destaque próprio, sem mudar o conteúdo.
+  const renderUnits: React.ReactNode[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    const kind = b.type === 'heading' ? specialSectionKind(b.content) : null;
+    if (b.type === 'heading' && kind) {
+      const inner: React.ReactNode[] = [renderBlock(b, i)];
+      let j = i + 1;
+      while (j < blocks.length) {
+        const next = blocks[j];
+        if (next.type === 'heading' && next.level <= b.level) break;
+        inner.push(renderBlock(next, j));
+        j++;
+      }
+      renderUnits.push(
+        <section
+          key={`special-${i}`}
+          data-section-kind={kind}
+          aria-label={kind === 'resumo' ? 'Resumo' : 'Glossário'}
+          className="apostila-special-section my-9 rounded-xl border border-border/70 border-l-4 border-l-primary/70 bg-muted/30 px-4 py-1 sm:px-6"
+        >
+          {inner}
+        </section>,
+      );
+      i = j - 1;
+      continue;
+    }
+    renderUnits.push(renderBlock(b, i));
+  }
+
+  return (
+    <article className="apostila-prose max-w-[70ch] mx-auto w-full min-w-0 overflow-x-hidden text-[16px] sm:text-[17px] leading-[1.7] sm:leading-[1.75] tracking-normal text-foreground/95 break-words [overflow-wrap:anywhere]">
+      <ApostilaTOC items={tocItems} activeId={effectiveActiveId} />
+      {renderUnits}
     </article>
   );
 }
