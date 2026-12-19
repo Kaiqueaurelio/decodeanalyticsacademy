@@ -125,6 +125,19 @@ function renderInline(input: string): { __html: string } {
     // Símbolo com barra dos dois lados (\β\, \Γ\) perde as duas barras —
     // mas nunca dentro de delimitador math (\(...\) é extraído depois).
     .replace(/(?<!\\\()\\([δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])\\?(?!\))/g, '$1')
+    // Chip em texto puro/célula, sem code span: \S0\, \\S0\\ (barra
+    // duplicada), \Y = λ(S,X)\, \A/P\, \S0/0\ — barra dos dois lados
+    // em volta de conteúdo curto com sinal matemático perde as barras.
+    // Palavra pura (comando LaTeX/caminho) e delimitador \(...\) ficam.
+    .replace(/(?<![A-Za-z0-9_:\/])\\{1,2}([^\\\n<>]{1,48}?)\\{1,2}(?![A-Za-z0-9_])/g, (full, inner: string) => {
+      const t = inner.trim();
+      if (!t || /^[([]/.test(t)) return full;
+      const mathSignal = /[0-9=<>+\/*^_δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃()]/.test(t);
+      if (!mathSignal && !/^[A-Za-z]$/.test(t)) return full;
+      if (/^[A-Za-z]{2,}$/.test(t)) return full;
+      if (t.split(/\s+/).some((w) => /^[a-zà-ÿ]{4,}$/.test(w))) return full;
+      return t;
+    })
     .replace(/(?<!\\\()\\([A-Za-z](?:_\{?\w+\}?)?)\\(?!\))/g, '$1')
     .replace(/(?<!\\\()\\([A-Za-z]\w*)\\(?!\))/g, '$1')
     .replace(/\\"/g, '"')
@@ -142,7 +155,9 @@ function renderInline(input: string): { __html: string } {
       || /^\$[^$]+\$$/.test(t)
       || /^\\?[A-Za-z]\w*\\?$/.test(t) && /[\\_\d]/.test(t)
       || /^[A-Za-z](?:_\{?\w+\}?|\d+)?$/.test(t)
-      || /^\\?[δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃]\\?$/.test(t);
+      || /^\\?[δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃]\\?$/.test(t)
+      || /^[A-Za-z]\s*=\s*\S{1,30}$/.test(t)
+      || /^[A-Za-z]\w*\/[A-Za-z0-9]\w*$/.test(t);
   };
   // Chip pode trazer a pontuação da frase dentro dele (<code>\S0\.</code>,
   // `\A\,`, <code> \(S_1\). </code>, <code><span>\Y\</span>;</code>):
@@ -508,7 +523,13 @@ function processUnfenced(raw: string): string {
 }
 
 function normalizeHtmlTableMarkup(fragment: string): string {
-  const trimmed = fragment.trim();
+  // Separadora markdown salva dentro da tabela HTML (<tr> de traços/pipes)
+  // não é linha de dados: descarta em qualquer posição.
+  const withoutSepRows = fragment.replace(/<tr\b[^>]*>[\s\S]*?<\/tr\s*>/gi, (row) => {
+    const plain = row.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
+    return /^[|\s:.-]+$/.test(plain) && plain.includes('-') ? '' : row;
+  });
+  const trimmed = withoutSepRows.trim();
   if (/^<table\b/i.test(trimmed)) return trimmed;
   if (/^<(?:thead|tbody)\b/i.test(trimmed)) return `<table>${trimmed}</table>`;
   if (/^<tr\b/i.test(trimmed)) return `<table><tbody>${trimmed}</tbody></table>`;
@@ -583,6 +604,23 @@ function isPlausibleMathTex(tex: string): boolean {
   return true;
 }
 
+/**
+ * Diagrama ASCII/box-drawing (fita, estados): caixas ┌─┐/+---+, setas
+ * ───>/----->/▼▲. É desenho monoespaçado, nunca código nem tabela.
+ */
+function isDiagramText(text: string): boolean {
+  const lines = text.split('\n').map((l) => l.replace(/<[^>]+>/g, ''));
+  const box = lines.filter((l) => /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝]/.test(l)).length;
+  const plusBox = lines.filter((l) => /\+[-=]{2,}\+/.test(l)).length;
+  const arrows = lines.filter((l) => /[-─]{2,}>|[▼▲►◄]/.test(l)).length;
+  if (/FITA|CABE[ÇC]A DE LEITURA/i.test(text) && (box || arrows)) return true;
+  if (plusBox >= 2) return true;
+  if (box >= 2) return true;
+  if (box >= 1 && arrows >= 1) return true;
+  if (plusBox >= 1 && arrows >= 1) return true;
+  return false;
+}
+
 function normalizeMathBlocks(text: string): string {
   const collapse = (tex: string) => normalizeTex(tex);
   return text
@@ -612,6 +650,7 @@ function unwrapHtmlBlocks(text: string): string {
     const plain = inner.replace(/<[^>]+>/g, ' ');
     return plain.includes('|') || /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄]/.test(plain)
       || /^\s*(?:\$\$|\[[ xX]\])/.test(plain)
+      || /^\s*[*•](?:\s|$)/.test(plain) || /^\s*\*\S+;\s*$/.test(plain)
       || /^\s*#{1,6}\s/.test(plain);
   };
   let out = text
@@ -619,7 +658,7 @@ function unwrapHtmlBlocks(text: string): string {
       (_m, level: string, inner: string) => `\n\n${'#'.repeat(Number(level))} ${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, ' ').trim()}\n\n`)
     .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre\s*>/gi, (full, inner: string) => {
       const plain = inner.replace(/<\/?code\b[^>]*>/gi, '');
-      const isDiagram = /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲]/.test(plain) || /FITA|CABE[ÇC]A DE LEITURA/i.test(plain);
+      const isDiagram = isDiagramText(plain);
       return (plain.includes('|') && /-{3,}/.test(plain)) || isDiagram ? `\n\n${plain.trim()}\n\n` : full;
     })
     .replace(/<li\b[^>]*>([\s\S]*?)<\/li\s*>/gi, (_m, inner: string) =>
@@ -686,9 +725,7 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       // Cerca só com desenho box-drawing/fita é diagrama, não código:
       // pre limpo, sem cabeçalho "Código · N linhas" nem pipes de tabela.
       const plainCode = code.replace(/<[^>]+>/g, '');
-      const boxLines = plainCode.split('\n').filter((l) => /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝]/.test(l)).length;
-      const isFitaDiagram = boxLines >= 2
-        || (/FITA|CABE[ÇC]A DE LEITURA/i.test(plainCode) && /[▼▲│]/.test(plainCode));
+      const isFitaDiagram = isDiagramText(plainCode);
       if (isFitaDiagram) {
         blocks.push({
           type: 'diagram',
@@ -743,8 +780,8 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       .replace(/^(?:<\/?(?:p|div|li|span)\b[^>]*>\s*)+(?=\|)/i, '')
       .replace(/(?<=\|)\s*(?:<\/(?:p|div|li|span)>\s*)+$/i, '')
       .replace(/^(?:>\s*)+(?=\|)/, '')
-      .replace(/^(?:[-*+]|\d+[.)])\s+(?=\|)/, '')
-      .replace(/^#{1,6}\s+(?=\|)/, '');
+      .replace(/^(?:[-*+]|\d+[.)])\s*(?=\|)/, '')
+      .replace(/^#{1,6}\s*(?=\|)/, '');
     const isTableRow = (rawT: string) => {
       const t = plainCell(stripRowPrefix(rawT));
       return t.includes('|') && t.split('|').length >= 2 && /[A-Za-zÀ-ÿ0-9]/.test(t);
@@ -803,15 +840,19 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
         i++; continue;
       }
 
+      // Separadora de tabela solta (cabeçalho consumido/perdido no dado)
+      // nunca é conteúdo: descarta em vez de exibir os traços crus.
+      if (isTableSep(trimmed)) { i++; continue; }
+
       // heading hash residual; conteúdos antigos podem ter salvo o áudio dentro do título.
       // Linha de tabela salva como heading (## | Campo | Valor |) NÃO é título:
       // cai na detecção de tabela abaixo (stripRowPrefix remove os #).
       // Item de lista salvo como heading (## * VLANs;) vira item, sem o *.
-      const hMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
+      const hMatch = trimmed.match(/^(#{1,6})\s*(.+)$/);
       if (hMatch && isTableSep(trimmed)) { i++; continue; }
-      if (hMatch && /^[*+\-•]\s+\S/.test(hMatch[2].trim())) {
+      if (hMatch && /^[*+\-•]\s*\S/.test(hMatch[2].trim())) {
         flushParagraph();
-        blocks.push({ type: 'list', items: [hMatch[2].trim().replace(/^[*+\-•]\s+/, '')], ordered: false });
+        blocks.push({ type: 'list', items: [hMatch[2].trim().replace(/^[*+\-•]\s*/, '')], ordered: false });
         i++; continue;
       }
       if (hMatch && !isTableRow(trimmed)) {
@@ -980,78 +1021,99 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
         while (row.length < headerLen) row.push('');
         return { row: row.slice(0, headerLen), nextIdx: j + 1 };
       };
-      let sepIdx = i + 1;
-      while (sepIdx < lines.length && !lines[sepIdx].trim()) sepIdx++;
-      if (isTableRow(trimmed) && sepIdx < lines.length && sepIdx - i <= 3 && isTableSep(lines[sepIdx].trim())) {
-        flushParagraph();
-        const headerTrimmed = splitRow(trimmed);
-        const compact = headerTrimmed.some((c) => c === '');
-        const header = compact ? headerTrimmed.filter((c) => c !== '') : headerTrimmed;
-        i = sepIdx + 1; // pula header + brancos + sep
-        const rows: string[][] = [];
-        while (i < lines.length) {
-          const t = lines[i].trim();
-          if (!t) {
-            // Tabela "solta": linha em branco entre linhas não encerra a tabela
-            let j = i + 1;
-            while (j < lines.length && !lines[j].trim()) j++;
-            if (j < lines.length && ((isTableRow(lines[j].trim()) && !isTableSep(lines[j].trim()))
-              || termOutsidePipes(j, header.length, compact))) { i = j; continue; }
+      // Coleta unificada (7ª rodada): a separadora pode vir em QUALQUER
+      // posição — logo após o cabeçalho, depois da 1ª linha de dados ou
+      // repetida no meio — e linhas podem vir separadas por brancos ou
+      // como headings (## | IP | MAC |). Separadora é sempre descartada,
+      // nunca vira linha de dados. Cabeçalho: linha antes da separadora
+      // quando ela é a 2ª, ou 1ª linha com cara de rótulo; sem isso, a
+      // 1ª linha de dados NÃO é promovida a cabeçalho.
+      if (isTableRow(trimmed) && !isTableSep(trimmed)) {
+        const firstCells = splitRow(trimmed);
+        const compact = firstCells.some((c) => c === '');
+        let cols = compact ? firstCells.filter((c) => c !== '').length : firstCells.length;
+        // Cabeçalho com célula vazia ('| Estado | |') compacta pra 1:
+        // as colunas reais vêm das linhas seguintes.
+        if (cols < 2) {
+          for (let k = i + 1; k < Math.min(lines.length, i + 8); k++) {
+            const t = lines[k].trim();
+            if (isTableRow(t) || isTableSep(t)) {
+              cols = Math.max(cols, splitRowRaw(t).filter((c) => c !== '').length, splitRow(t).length);
+            }
+          }
+        }
+        if (cols >= 2) {
+          const collected: string[][] = [];
+          const sepAfter: number[] = [];
+          let j = i;
+          while (j < lines.length) {
+            const t = lines[j].trim();
+            if (!t) {
+              let k = j + 1;
+              while (k < lines.length && !lines[k].trim()) k++;
+              if (k < lines.length && k - j <= 3 && (isTableRow(lines[k].trim())
+                || isTableSep(lines[k].trim())
+                || termOutsidePipes(k, cols, compact))) { j = k; continue; }
+              break;
+            }
+            if (isTableSep(t)) { sepAfter.push(collected.length); j++; continue; }
+            if (isTableRow(t)) {
+              const cells = normalizeTableRow(t, cols, compact);
+              // Linha com nº de colunas incompatível encerra a tabela
+              // (exceto a 1ª, que define as colunas).
+              const useful = compact
+                ? splitRowRaw(t).filter((c) => c !== '').length
+                : splitRow(t).length;
+              if (collected.length && useful > cols + 1) break;
+              collected.push(cells);
+              j++;
+              continue;
+            }
+            const rebuilt = collected.length ? termOutsidePipes(j, cols, compact) : null;
+            if (rebuilt) { collected.push(rebuilt.row); j = rebuilt.nextIdx; continue; }
             break;
           }
-          if (isTableRow(t) && !isTableSep(t)) {
-            rows.push(normalizeTableRow(t, header.length, compact));
-            i++;
+          const isLabelRow = (cells: string[]) => cells.every((c) => {
+            const plain = plainCell(c);
+            if (!plain || plain.length > 42 || /[.!?;:]$/.test(plain)) return false;
+            const words = plain.split(/\s+/);
+            if (words.length > 4) return false;
+            return words.every((w) => !/^[a-zà-ÿ]{3,}$/.test(w) || /^(de|da|do|das|dos|e|a|o|em|para|por)$/.test(w));
+          });
+          if (collected.length >= 2 && (sepAfter.length > 0 || collected.length >= 3)) {
+            flushParagraph();
+            // Separadora logo após a 1ª linha só confirma cabeçalho se a
+            // linha não tiver cara de dado (célula longa/frase completa):
+            // cabeçalho perdido + separadora após o 1º dado não promove.
+            const firstLooksLikeData = collected[0].some((c) => {
+              const plain = plainCell(c);
+              return plain.length > 55 || plain.split(/\s+/).length > 6 || /[.!?]$/.test(plain);
+            });
+            const headerIsFirst = isLabelRow(collected[0])
+              || (sepAfter.includes(1) && !firstLooksLikeData);
+            blocks.push({
+              type: 'table',
+              header: headerIsFirst ? collected[0] : Array(cols).fill(''),
+              rows: headerIsFirst ? collected.slice(1) : collected,
+            });
+            i = j;
             continue;
           }
-          const rebuilt = termOutsidePipes(i, header.length, compact);
-          if (rebuilt) {
-            rows.push(rebuilt.row);
-            i = rebuilt.nextIdx;
-            continue;
-          }
-          break;
-        }
-        blocks.push({ type: 'table', header, rows });
-        continue;
-      }
-
-      // tabela sem linha separadora: 3+ linhas com pipes e mesmo nº de colunas
-      if (isTableRow(trimmed) && !isTableSep(trimmed)) {
-        const headerTrimmed = splitRow(trimmed);
-        const compact = headerTrimmed.some((c) => c === '');
-        const header = compact ? headerTrimmed.filter((c) => c !== '') : headerTrimmed;
-        const cols = header.length;
-        let j = i + 1;
-        const pipeRows: string[][] = [];
-        while (j < lines.length) {
-          const t = lines[j].trim();
-          if (!t || !isTableRow(t) || isTableSep(t)) break;
-          const cells = compact
-            ? splitRowRaw(t).filter((c) => c !== '')
-            : splitRow(t);
-          if (cells.length !== cols) break;
-          pipeRows.push(cells);
-          j++;
-        }
-        if (pipeRows.length >= 2 && cols >= 2) {
-          flushParagraph();
-          blocks.push({ type: 'table', header, rows: pipeRows });
-          i = j;
-          continue;
         }
       }
 
       // diagrama ASCII (caixas/setas): desenho monoespaçado, nunca tabela
       const isAsciiArt = (t: string) => /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄]/.test(t)
-        || /^\+[\-=+]+\+$/.test(t);
-      if (isAsciiArt(trimmed)) {
+        || /\+[-=]{2,}\+/.test(t)
+        || /[-─]{2,}>/.test(t);
+      if (isAsciiArt(trimmed) && isDiagramText(lines.slice(i, i + 8).join('\n'))) {
         flushParagraph();
         const art: string[] = [];
         while (i < lines.length) {
           const t = lines[i];
           if (!t.trim()) break;
-          if (!isAsciiArt(t.trim()) && !/^\s*\|.*\|\s*$/.test(t) && !/^\s*[▼▲►◄]\s*$/.test(t)) break;
+          if (!isAsciiArt(t.trim()) && !/^\s*\|.*\|\s*$/.test(t) && !/^\s*[▼▲►◄^|]\s*$/.test(t)
+            && !/^\s*[|+][\s|+\-^]*$/.test(t)) break;
           art.push(t.replace(/<[^>]+>/g, '').replace(/\|/g, '│').replace(/\s+$/, ''));
           i++;
         }
@@ -1073,17 +1135,22 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
 
       // checklist Redes: marcador '*' solto em linha própria antes de cada
       // item ('*\nO que é uma rede...;\n*\nCamadas...;') vira lista de verdade.
-      if (/^[*•]$/.test(plainCell(trimmed))) {
+      const isLoneMarker = (t: string) => /^(?:[-+•]\s*)?[*•]$/.test(plainCell(t));
+      if (isLoneMarker(trimmed)) {
         const items: string[] = [];
         let j = i;
         while (j < lines.length) {
-          if (!/^[*•]$/.test(plainCell(lines[j].trim()))) break;
+          if (!isLoneMarker(lines[j].trim())) break;
           let k = j + 1;
           while (k < lines.length && !lines[k].trim()) k++;
           if (k >= lines.length || k - j > 3) break;
           const itemLine = lines[k].trim();
-          if (/^[*•]$/.test(plainCell(itemLine)) || /^#{1,6}\s/.test(itemLine) || isTableRow(itemLine)) break;
-          items.push(itemLine.replace(/<\/?(?:p|div|li)\b[^>]*>/gi, '').trim());
+          if (isLoneMarker(itemLine) || isTableRow(itemLine)) break;
+          items.push(itemLine
+            .replace(/<\/?(?:p|div|li)\b[^>]*>/gi, '')
+            .replace(/^#{1,6}\s*/, '')
+            .replace(/^[*+•]\s*/, '')
+            .trim());
           j = k + 1;
           while (j < lines.length && !lines[j].trim()) j++;
         }
@@ -1096,7 +1163,7 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       }
 
       // lista (não-ordenada ou ordenada)
-      const ulMatch = trimmed.match(/^[*+\-•]\s+(.+)$/);
+      const ulMatch = trimmed.match(/^(?:[*+\-•]\s+|\*(?!\*)\s*)(.+)$/);
       const olMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
       if (ulMatch || olMatch) {
         flushParagraph();
@@ -1104,10 +1171,10 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
         const items: string[] = [];
         // Item com marcador duplicado ('- * NAT;') perde o segundo marcador;
         // item que é só o marcador ('- *', de <li>*</li>) é descartado.
-        const cleanItem = (raw: string) => raw.trim().replace(/^[*+•]\s+/, '').trim();
+        const cleanItem = (raw: string) => raw.trim().replace(/^[*+•]\s*/, '').trim();
         while (i < lines.length) {
           const t = lines[i].trim();
-          const u = t.match(/^[*+\-•]\s+(.+)$/);
+          const u = t.match(/^(?:[*+\-•]\s+|\*(?!\*)\s*)(.+)$/);
           const o = t.match(/^\d+[.)]\s+(.+)$/);
           if (ordered && o) { const it = cleanItem(o[1]); if (it && !/^[*•]$/.test(it)) items.push(it); i++; }
           else if (!ordered && u) { const it = cleanItem(u[1]); if (it && !/^[*•]$/.test(it)) items.push(it); i++; }
@@ -1499,7 +1566,7 @@ function TableBlock({ header, rows }: { header: string[]; rows: string[][] }) {
       data-apostila-table-cells={String(header.length + rows.reduce((total, row) => total + row.length, 0))}
     >
       <table className="w-max min-w-full text-sm sm:text-[15px] border-collapse">
-
+        {header.some((h) => h.replace(/<[^>]+>/g, '').trim()) && (
         <thead>
           <tr className="bg-accent/5">
             {header.map((h, i) => (
@@ -1511,6 +1578,7 @@ function TableBlock({ header, rows }: { header: string[]; rows: string[][] }) {
             ))}
           </tr>
         </thead>
+        )}
         <tbody>
           {rows.map((row, ri) => (
             <tr key={ri} className="hover:bg-accent/5 transition-colors">
