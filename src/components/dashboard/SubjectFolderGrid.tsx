@@ -36,9 +36,14 @@ export function SubjectFolderGrid({ apostilas, exerciseCounts, stats, query = ''
       if ((a as ApostilaSummary & { isPlaceholder?: boolean }).isPlaceholder) continue;
       const category = a.category?.trim() || 'Geral';
       if (q && !normalize(a.title || '').includes(q) && !normalize(category).includes(q)) continue;
-      const arr = map.get(category) ?? [];
+      // Mesma disciplina com caixa/acento diferentes é uma só pasta
+      // (ex.: 'Sistemas Operacionais Abertos e Mobile' x minúscula).
+      const key = normalize(fixKnownAccents(category));
+      const existingKey = Array.from(map.keys()).find((k) => normalize(fixKnownAccents(k)) === key);
+      const groupKey = existingKey ?? fixKnownAccents(category);
+      const arr = map.get(groupKey) ?? [];
       arr.push(a);
-      map.set(category, arr);
+      map.set(groupKey, arr);
     }
 
     for (const [, arr] of map) {
@@ -56,9 +61,9 @@ export function SubjectFolderGrid({ apostilas, exerciseCounts, stats, query = ''
 
   const openSubject = (category: string) => navigate(`/materia/${encodeURIComponent(category)}`);
   const coverFor = (apostila: ApostilaSummary) =>
-    apostila.cover_url || buildCoverDataUri({ title: apostila.title, category: apostila.category, semester: apostila.semester, teacher: apostila.teacher }, theme);
+    apostila.cover_url || buildCoverDataUri({ title: fixKnownAccents(apostila.title), category: apostila.category ? fixKnownAccents(apostila.category) : apostila.category, semester: apostila.semester, teacher: apostila.teacher }, theme);
   const fallbackCoverFor = (apostila: ApostilaSummary) =>
-    buildCoverDataUri({ title: apostila.title, category: apostila.category, semester: apostila.semester, teacher: apostila.teacher }, theme);
+    buildCoverDataUri({ title: fixKnownAccents(apostila.title), category: apostila.category ? fixKnownAccents(apostila.category) : apostila.category, semester: apostila.semester, teacher: apostila.teacher }, theme);
 
   return (
     <div className="space-y-12">

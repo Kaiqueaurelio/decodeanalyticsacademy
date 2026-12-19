@@ -135,6 +135,16 @@ export function McpSyncButton() {
             'O servidor MCP não oferece sincronização neste ambiente. Atualizamos seus dados direto da plataforma.',
           icon: <AlertCircle className="h-4 w-4 text-amber-500" />,
         });
+      } else if (err instanceof TypeError) {
+        // "Failed to fetch": endpoint MCP fora do ar/não deployado. Não é
+        // falha do aluno: atualiza direto da plataforma e avisa honesto.
+        console.warn('MCP inacessível:', err.message);
+        await refreshLocalData().catch(() => undefined);
+        toast.warning('Servidor de sincronização indisponível', {
+          description:
+            'Não conseguimos falar com o servidor MCP agora. Atualizamos seus dados direto da plataforma; nada foi perdido.',
+          icon: <AlertCircle className="h-4 w-4 text-amber-500" />,
+        });
       } else if (controller.signal.aborted) {
         toast.error('A sincronização demorou demais', {
           description: `Cancelamos após ${SYNC_TIMEOUT_MS / 1000} segundos para não travar a tela. Seus dados atuais foram mantidos; tente novamente.`,

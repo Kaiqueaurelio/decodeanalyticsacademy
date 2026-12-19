@@ -83,7 +83,7 @@ export function useContinueWhereLeft(limit = 3) {
             .order('created_at', { ascending: false })
             .limit(10),
           (supabase.from('apostila_page_progress' as never) as any)
-            .select('apostila_id, page_key, status, updated_at')
+            .select('apostila_id, page_key, status, updated_at, scroll_fraction')
             .eq('user_id', user.id)
             .order('updated_at', { ascending: false })
             .limit(500),
@@ -146,11 +146,27 @@ export function useContinueWhereLeft(limit = 3) {
         for (const row of (pageProgress?.data || []) as any[]) {
           markPart(row.apostila_id, `page:${row.page_key}`, row.status);
         }
+        const scrollFractionByApostila = new Map<string, number>();
+        for (const row of (pageProgress?.data || []) as any[]) {
+          const f = Number(row.scroll_fraction || 0);
+          if (f > (scrollFractionByApostila.get(row.apostila_id) || 0)) {
+            scrollFractionByApostila.set(row.apostila_id, f);
+          }
+        }
         const progressFor = (apId: string) => {
           const total = totalParts.get(apId) || 0;
           const viewed = Math.min(total || Number.MAX_SAFE_INTEGER, viewedParts.get(apId)?.size || 0);
+          // Fração rolada gravada é o piso: 1 parte com muitas seções
+          // rolada até a metade não é 0% só porque é 1 parte vista.
+          let fraction = scrollFractionByApostila.get(apId) || 0;
+          if (!fraction && user?.id) {
+            try {
+              fraction = Number(localStorage.getItem(`apostila_scroll_fraction_${user.id}_${apId}`) || 0);
+            } catch { fraction = 0; }
+          }
+          const fractionPct = fraction > 0 ? Math.max(1, Math.min(100, Math.round(fraction * 100))) : 0;
           return {
-            progress: readingProgressPercent(viewed, total),
+            progress: Math.max(readingProgressPercent(viewed, total), fractionPct),
             completedLessons: completedParts.get(apId)?.size || 0,
             totalLessons: total || undefined,
           };

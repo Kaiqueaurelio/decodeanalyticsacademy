@@ -102,14 +102,20 @@ export function isSubstantialDuplicateContent(first: string, second: string): bo
   // Similaridade alta de shingles + tamanhos comparáveis = mesma aula.
   // Resumo curto dentro de texto longo NÃO cai aqui (razão de tamanho).
   if (shorter.length < 400) return false;
-  if (shorter.length / longer.length < 0.55) return false;
+  const sizeRatio = shorter.length / longer.length;
+  if (sizeRatio < 0.3) return false;
   const a = wordShingles(left);
   const b = wordShingles(right);
   if (a.size === 0 || b.size === 0) return false;
   let shared = 0;
   for (const shingle of a) if (b.has(shingle)) shared++;
   const containment = shared / Math.min(a.size, b.size);
-  return containment >= 0.85;
+  // NP1 recomeçando após o Resumo Final: títulos diferentes, corpo similar
+  // mas tamanhos desiguais. Contenção alta com tamanho comparável, ou
+  // contenção moderada em texto longo, é a mesma aula repetida.
+  if (containment >= 0.85 && sizeRatio >= 0.55) return true;
+  if (containment >= 0.7 && sizeRatio >= 0.35 && shorter.length >= 800) return true;
+  return containment >= 0.6 && sizeRatio >= 0.5 && shorter.length >= 2000;
 }
 
 export function mergeDistinctPages<T extends { content?: string; id: string }>(pages: T[]): T[] {
@@ -197,7 +203,9 @@ const KNOWN_ACCENT_REGEXES: Array<[RegExp, string]> = KNOWN_ACCENT_WORDS
 export function fixKnownAccents(value: string): string {
   let out = (value || '')
     .replace(/Elebora[cç][aã]o/g, 'Elaboração')
-    .replace(/resumo para op exame/gi, 'Resumo para o exame');
+    .replace(/resumo para op exame/gi, 'Resumo para o exame')
+    .replace(/gest[aã]o de projeos/gi, 'Gestão de Projetos')
+    .replace(/\bprojeos\b/gi, 'projetos');
   for (const [re, replacement] of KNOWN_ACCENT_REGEXES) out = out.replace(re, replacement);
   return out;
 }

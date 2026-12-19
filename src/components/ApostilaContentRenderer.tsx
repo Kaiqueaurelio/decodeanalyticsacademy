@@ -143,6 +143,26 @@ function removeEditorialPlaceholders(value: string): string {
  * caminhos onde o chip vazava na tela.
  */
 function cleanLegacyChips(value: string): string {
+  // Abertura órfã sem fechamento no fragmento ('**endereços MAC',
+  // '**roteamento', '**máquinas não determinísticas'): protege pares
+  // válidos da mesma linha e remove qualquer ** restante.
+  value = (() => {
+    // Não toca em cerca de código (ex.: ** de potência em Python).
+    const fences: string[] = [];
+    const withoutFences = value.replace(/(```|~~~)[\s\S]*?\1/g, (m) => {
+      fences.push(m);
+      return `\u0003${fences.length - 1}\u0004`;
+    });
+    const valid: string[] = [];
+    const protectedValue = withoutFences.replace(/\*\*[^*\n]{1,300}?\*\*/g, (m) => {
+      valid.push(m);
+      return `\u0001${valid.length - 1}\u0002`;
+    });
+    return protectedValue
+      .replace(/\*\*/g, '')
+      .replace(/\u0001(\d+)\u0002/g, (_m, i: string) => valid[Number(i)] ?? '')
+      .replace(/\u0003(\d+)\u0004/g, (_m, i: string) => fences[Number(i)] ?? '');
+  })();
   return normalizeExoticChars(value)
     .replace(/&#(?:92|x5c);/gi, '\\')
     // Lixo de importação (varredura 42/56): nunca vai para o aluno.
@@ -221,6 +241,13 @@ function normalizeSplitBold(value: string): string {
       if (/<(?:p|div|li|ul|ol|h[1-6]|br|table|tr|td)\b/i.test(inner)) return full;
       const text = stripInlineTags(inner).replace(/\s+/g, ' ').trim();
       return text ? `**${text}**` : full;
+    })
+    // Par atravessando linhas/tags de bloco: '**endereços MAC\n...**' ou
+    // fechamento em outra linha/tag. Vira <strong> limpo (sem ** cru).
+    .replace(/\*\*([^*]{1,400}?)\*\*/gs, (full, inner: string) => {
+      if (!/[\n<]/.test(inner)) return full;
+      const text = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      return text ? `<strong>${text}</strong>` : full;
     });
 }
 

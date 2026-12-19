@@ -112,6 +112,16 @@ export default function SimuladoPage() {
         }));
       }
       if (error) {
+        // Fallback: monta pela RPC SECURITY DEFINER (gabarito nunca vem ao
+        // cliente) se a Edge Function falhar/não estiver deployada.
+        const { error: rpcError } = await supabase.rpc('create_weekly_simulado' as never, {
+          _restart: true,
+        } as never);
+        if (!rpcError) {
+          toast.success('Simulado pronto! Boa sorte.');
+          await loadLatest();
+          return;
+        }
         // FunctionsHttpError esconde o corpo: mostra a mensagem do servidor.
         let serverMessage = '';
         try {

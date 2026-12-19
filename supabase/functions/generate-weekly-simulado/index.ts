@@ -171,7 +171,7 @@ serve(async (req) => {
 
     let poolQuery = admin
       .from("exercises")
-      .select("id, question, options, apostila_id, type, correct_answer, explanation, apostilas!inner(id, title, category, published)")
+      .select("id, question, options, apostila_id, type, apostilas!inner(id, title, category, published)")
       .in("type", ["objective", "multiple_choice"])
       .eq("apostilas.published", true);
 
@@ -193,7 +193,25 @@ serve(async (req) => {
         status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
     }
+    // Gabarito saiu de exercises para exercise_answers (hardening): ler de
+    // exercises devolvia pool vazio e o simulado "não montava".
+    const answerByExercise = new Map<string, { correct_answer: string | null; explanation: string | null }>();
+    const poolIds = (rawPool ?? []).map((ex: any) => ex.id).filter(Boolean);
+    for (let i = 0; i < poolIds.length; i += 200) {
+      const { data: answerRows, error: answerError } = await admin
+        .from("exercise_answers")
+        .select("exercise_id, correct_answer, explanation")
+        .in("exercise_id", poolIds.slice(i, i + 200));
+      if (answerError) {
+        console.error("[weekly-simulado] answers error", answerError.code, answerError.message);
+        return new Response(JSON.stringify({ error: "Não foi possível consultar os exercícios agora. Tente novamente." }), {
+          status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
+      (answerRows ?? []).forEach((r: any) => answerByExercise.set(r.exercise_id, r));
+    }
     const pool = (rawPool ?? [])
+      .map((ex: any) => ({ ...ex, ...(answerByExercise.get(ex.id) ?? { correct_answer: null, explanation: null }) }))
       .map((ex: any) => ({
         ...ex,
         options: Array.isArray(ex.options) ? ex.options.map((o: unknown) => String(o ?? "")) : [],

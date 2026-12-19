@@ -38,8 +38,8 @@ export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress 
     
     const dynamicSvg = buildCoverDataUri(
       {
-        title: apostila.title,
-        category: apostila.category,
+        title: fixKnownAccents(apostila.title),
+        category: apostila.category ? fixKnownAccents(apostila.category) : apostila.category,
         semester: (apostila as any).semester ?? null,
         teacher: (apostila as any).teacher ?? null,
       },
@@ -114,8 +114,8 @@ export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress 
             const target = e.currentTarget;
             const dynamicSvg = buildCoverDataUri(
               {
-                title: apostila.title,
-                category: apostila.category,
+                title: fixKnownAccents(apostila.title),
+                category: apostila.category ? fixKnownAccents(apostila.category) : apostila.category,
                 semester: (apostila as any).semester ?? null,
                 teacher: (apostila as any).teacher ?? null,
               },

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { ArrowLeft, BarChart3, CheckCircle2, ExternalLink, GraduationCap, Info, Loader2, PlusCircle, Wand2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { iconFor } from '@/lib/free-course-icons';
+import { fixKnownAccents } from '@/lib/content-formatting';
 
 type Course = {
   id: string;
@@ -156,7 +157,7 @@ export default function CoursesPage() {
               className="h-8 shrink-0 rounded-full px-4 text-xs"
               onClick={() => setSelectedArea(area)}
             >
-              {area}
+              {fixKnownAccents(area)}
             </Button>
           ))}
         </div>
@@ -192,13 +193,13 @@ export default function CoursesPage() {
                     <div className="min-w-0 flex-1 space-y-2.5 sm:space-y-3">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge variant="outline" className="h-5 rounded-full px-2 text-[10px]">{course.area}</Badge>
+                          <Badge variant="outline" className="h-5 rounded-full px-2 text-[10px]">{fixKnownAccents(course.area)}</Badge>
                           {course.featured && <Badge className="h-5 rounded-full px-2 text-[10px]">Destaque</Badge>}
                           <Badge variant={isReady ? 'secondary' : 'outline'} className={cn('h-5 rounded-full px-2 text-[10px]', !isReady && 'text-muted-foreground')}>
                             {isReady ? 'Link ativo' : 'Sem link validado'}
                           </Badge>
                         </div>
-                        <h2 className="text-sm font-bold leading-snug text-foreground sm:text-lg">{course.title}</h2>
+                        <h2 className="text-sm font-bold leading-snug text-foreground sm:text-lg">{fixKnownAccents(course.title)}</h2>
                         <p className="text-[11px] sm:text-xs font-medium text-primary/90">{course.provider}</p>
                       </div>
                       <p className="text-xs sm:text-sm leading-5 sm:leading-6 text-muted-foreground line-clamp-3 sm:line-clamp-none">{course.description}</p>

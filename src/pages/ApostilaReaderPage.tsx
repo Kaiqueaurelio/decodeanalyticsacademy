@@ -679,6 +679,31 @@ export default function ApostilaReaderPage() {
           if (lessonRows.length > 0) {
             await supabase.from('apostila_lesson_progress').upsert(lessonRows as any);
           }
+          // Fração rolada da apostila (card Continue): apostila de 1 parte
+          // com muitas seções não reflete em partes vistas. Best-effort:
+          // se a coluna ainda não existir (migration pendente), ignora.
+          const fraction = (() => {
+            const c = contentRef.current;
+            if (!c) return 0;
+            const max = c.scrollHeight - c.clientHeight;
+            return max > 0 ? Math.min(1, Math.max(0, c.scrollTop / max)) : 0;
+          })();
+          if (fraction > 0) {
+            const currentLesson = navigationFlat[Math.min(viewedSnapshot, navigationFlat.length) - 1];
+            if (currentLesson?.id.startsWith('page:')) {
+              await (supabase.from('apostila_page_progress' as any) as any)
+                .upsert({
+                  user_id: uid, apostila_id: id,
+                  page_key: currentLesson.id.slice(5),
+                  status: atBottomSnapshot ? 'completed' : 'in_progress',
+                  scroll_fraction: fraction,
+                })
+                .then(() => undefined, () => undefined);
+            }
+            try {
+              localStorage.setItem(`apostila_scroll_fraction_${uid}_${id}`, String(fraction));
+            } catch { /* sem storage */ }
+          }
           queryClient.invalidateQueries();
         }, 800);
       }
