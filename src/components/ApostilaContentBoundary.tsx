@@ -15,6 +15,8 @@ const LazyRenderer = lazy(() =>
 
 interface Props {
   content: string;
+  lessonTitle?: string;
+  apostilaTitle?: string;
 }
 
 interface State {
@@ -94,11 +96,11 @@ class ApostilaErrorBoundary extends Component<Props & { children: ReactNode }, S
  * - ErrorBoundary para qualquer erro de runtime / chunk não carregado
  * - Fallback de texto simples preserva a leitura mesmo em falha total
  */
-export function ApostilaContentBoundary({ content }: Props) {
+export function ApostilaContentBoundary({ content, lessonTitle, apostilaTitle }: Props) {
   return (
     <ApostilaErrorBoundary content={content}>
       <Suspense fallback={<SimpleFallback content={content} />}>
-        <LazyRenderer content={content} />
+        <LazyRenderer content={content} lessonTitle={lessonTitle} apostilaTitle={apostilaTitle} />
       </Suspense>
     </ApostilaErrorBoundary>
   );

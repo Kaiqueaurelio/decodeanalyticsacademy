@@ -164,6 +164,8 @@ function renderInline(input: string): { __html: string } {
 
   // 1. Markdown inline → HTML
   safe = safe
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt: string, src: string) =>
+      `<img src="${safeUrl(src).replace(/"/g, '&quot;')}" alt="${String(alt).replace(/"/g, '&quot;')}" loading="lazy" style="max-width:100%;height:auto;border-radius:10px" />`)
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, text: string, href: string) =>
       `<a href="${safeUrl(href).replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="text-primary underline">${text}</a>`)
     .replace(/\*{3}([^*\n]+)\*{3}/g, '<strong><em>$1</em></strong>')
@@ -175,7 +177,14 @@ function renderInline(input: string): { __html: string } {
     .replace(/^\s*#{1,6}\s+/gm, '');
 
   // 2. Sanitização final do HTML gerado (markdown + tags HTML cruas no input)
-  safe = sanitizeHtml(safe);
+  safe = sanitizeHtml(safe)
+    .replace(/style="([^"]*)"/gi, (_m, style: string) => {
+      const kept = style
+        .split(';')
+        .map((d) => d.trim())
+        .filter((d) => d && !/^(font-size|line-height|font-family|width|height|max-width|min-width)\s*:/i.test(d));
+      return kept.length ? `style="${kept.join('; ')}"` : '';
+    });
 
   // 3. Restaura blocos KaTeX (HTML pronto) por último — sem escape/purify (confiável)
   safe = safe.replace(/__DECODE_MATH_(\d+)__/g, (_m, i) => mathPlaceholders[Number(i)] || '');
@@ -204,7 +213,8 @@ type Block =
     }
   | { type: 'audio'; label: string; url: string; quizId?: string }
   | { type: 'audio-quiz'; aulaId: string; quizId: string }
-  | { type: 'divider' };
+  | { type: 'divider' }
+  | { type: 'embed'; url: string };
 
 const AUDIO_RE = /\.(mp3|wav|ogg|m4a|aac|webm)(\?.*)?$/i;
 
@@ -540,6 +550,14 @@ function parseBlocks(rawInput: string): Block[] {
         continue;
       }
 
+      // vídeo incorporado (iframe do YouTube/Vimeo ou <video>) em linha própria
+      const embedMatch = trimmed.match(/<(?:iframe|video)\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/i);
+      if (embedMatch && /^https:\/\//i.test(embedMatch[1])) {
+        flushParagraph();
+        blocks.push({ type: 'embed', url: embedMatch[1] });
+        i++; continue;
+      }
+
       // divisor horizontal
       if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(trimmed)) {
         flushParagraph();
@@ -648,42 +666,21 @@ function parseBlocks(rawInput: string): Block[] {
         i++; continue;
       }
 
-      // tabela markdown (GFM): pipes externos opcionais, separador com
-      // células :?-{1,}:? e pipe escapado \| dentro da célula. Exige o
-      // mesmo nº de células no separador e no cabeçalho (>= 2 colunas)
-      // para não transformar prosa com pipe em tabela.
-      const splitTableRow = (line: string): string[] => {
-        const cells: string[] = [];
-        let current = '';
-        for (let k = 0; k < line.length; k++) {
-          if (line[k] === '\\' && line[k + 1] === '|') { current += '|'; k++; continue; }
-          if (line[k] === '|') { cells.push(current); current = ''; continue; }
-          current += line[k];
+      // tabela markdown: detecta cabeçalho + separador
+      const isTableRow = (t: string) => t.includes('|') && t.split('|').filter((c) => c.trim()).length >= 2;
+      const isTableSep = (t: string) => /^[|\s:.-]+$/.test(t) && t.includes('-') && t.includes('|');
+      const splitRow = (t: string) => t.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+      if (isTableRow(trimmed) && i + 1 < lines.length && isTableSep(lines[i + 1].trim())) {
+        flushParagraph();
+        const header = splitRow(trimmed);
+        i += 2; // pula header + sep
+        const rows: string[][] = [];
+        while (i < lines.length && isTableRow(lines[i].trim()) && !isTableSep(lines[i].trim())) {
+          rows.push(splitRow(lines[i].trim()));
+          i++;
         }
-        cells.push(current);
-        if (cells.length && cells[0].trim() === '') cells.shift();
-        if (cells.length && cells[cells.length - 1].trim() === '') cells.pop();
-        return cells.map((c) => c.trim());
-      };
-      const isTableSeparator = (line: string, columns: number): boolean => {
-        const cells = splitTableRow(line);
-        return cells.length === columns && cells.length >= 2 && cells.every((c) => /^:?-{1,}:?$/.test(c));
-      };
-      if (trimmed.includes('|') && i + 1 < lines.length) {
-        const header = splitTableRow(trimmed);
-        if (header.length >= 2 && header.some(Boolean) && isTableSeparator(lines[i + 1].trim(), header.length)) {
-          flushParagraph();
-          i += 2; // pula header + sep
-          const rows: string[][] = [];
-          while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
-            const row = splitTableRow(lines[i].trim());
-            if (row.length < 2) break;
-            rows.push(row);
-            i++;
-          }
-          blocks.push({ type: 'table', header, rows });
-          continue;
-        }
+        blocks.push({ type: 'table', header, rows });
+        continue;
       }
 
       // blockquote
@@ -787,7 +784,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   const lineCount = code.split('\n').length;
 
   return (
-    <figure className="my-6 rounded-xl border border-border/60 bg-[#22272e] overflow-hidden shadow-sm select-text min-w-0 max-w-full">
+    <figure className="my-4 sm:my-6 rounded-xl border border-border/60 bg-[#22272e] overflow-hidden shadow-sm select-text min-w-0 max-w-full">
       <figcaption className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-white/10 bg-black/20">
         <span className="flex items-center gap-2 min-w-0">
           <span className="inline-block h-2 w-2 rounded-full bg-primary/70 flex-shrink-0" />
@@ -987,7 +984,7 @@ function CalloutBlock({ kind, title, content }: { kind: 'info' | 'tip' | 'warnin
       : { bg: 'bg-primary/5', border: 'border-primary/40', text: 'text-foreground', icon: 'text-primary' };
 
   return (
-    <aside className={cn("my-6 p-5 rounded-2xl border flex gap-4 transition-all duration-300 hover:shadow-md", colors.bg, colors.border)}>
+    <aside className={cn("my-4 sm:my-6 p-4 sm:p-5 rounded-2xl border flex gap-3 sm:gap-4 transition-all duration-300 hover:shadow-md", colors.bg, colors.border)}>
       <div className={cn("mt-0.5 h-10 w-10 rounded-xl flex items-center justify-center bg-card shadow-sm shrink-0", colors.border, "border-[0.5px]")}>
         <Icon className={cn("h-5 w-5", colors.icon)} />
       </div>
@@ -1003,7 +1000,7 @@ function CalloutBlock({ kind, title, content }: { kind: 'info' | 'tip' | 'warnin
 function QuoteBlock({ content }: { content: string }) {
   return (
     <blockquote
-      className="my-7 sm:my-10 pl-4 sm:pl-8 pr-3 sm:pr-4 py-2 border-l-4 border-primary/30 italic text-foreground/80 text-[15.5px] sm:text-[17px] leading-relaxed sm:leading-loose font-medium bg-primary/5 rounded-r-2xl break-words"
+      className="my-5 sm:my-10 pl-4 sm:pl-8 pr-3 sm:pr-4 py-2 border-l-4 border-primary/30 italic text-foreground/80 text-[15.5px] sm:text-[17px] leading-relaxed sm:leading-loose font-medium bg-primary/5 rounded-r-2xl break-words"
       dangerouslySetInnerHTML={renderInline(content)}
     />
 
@@ -1013,7 +1010,7 @@ function QuoteBlock({ content }: { content: string }) {
 function ListBlock({ items, ordered }: { items: string[]; ordered: boolean }) {
   if (ordered) {
     return (
-      <ol className="my-6 ml-2 space-y-3 list-none counter-reset-decode">
+      <ol className="my-4 sm:my-6 ml-1 sm:ml-2 space-y-2.5 sm:space-y-3 list-none counter-reset-decode">
         {items.map((it, idx) => (
           <li key={idx} className="pl-9 sm:pl-12 relative text-[15px] sm:text-[16px] leading-relaxed text-foreground/90 group py-1 break-words">
             <span className="absolute left-0 top-[0.2em] w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-accent/10 border border-border/40 text-muted-foreground font-display font-black text-[11px] sm:text-[12px] flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-all duration-300 shadow-sm">
@@ -1027,7 +1024,7 @@ function ListBlock({ items, ordered }: { items: string[]; ordered: boolean }) {
     );
   }
   return (
-    <ul className="my-6 ml-2 space-y-3">
+    <ul className="my-4 sm:my-6 ml-1 sm:ml-2 space-y-2.5 sm:space-y-3">
       {items.map((it, idx) => (
         <li key={idx} className="pl-7 sm:pl-10 relative text-[15px] sm:text-[16px] leading-relaxed text-foreground/90 group py-1 break-words">
           <span className="absolute left-1 top-[0.6em] w-2.5 h-2.5 rounded-full border-2 border-primary/30 group-hover:bg-primary group-hover:border-primary transition-all duration-300 shadow-sm" />
@@ -1063,7 +1060,7 @@ function HtmlTableBlock({ html }: { html: string }) {
 
   return (
     <div
-      className="my-10 w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-sm"
+      className="my-6 sm:my-10 w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-sm"
       data-apostila-table-source="html"
       data-apostila-table-cells={String(countHtmlTableCells(safeHtml))}
       dangerouslySetInnerHTML={{ __html: safeHtml }}
@@ -1074,18 +1071,18 @@ function HtmlTableBlock({ html }: { html: string }) {
 function TableBlock({ header, rows }: { header: string[]; rows: string[][] }) {
   return (
     <div
-      className="my-10 w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-sm"
+      className="my-6 sm:my-10 w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-sm"
       data-apostila-table-source="markdown"
       data-apostila-table-cells={String(header.length + rows.reduce((total, row) => total + row.length, 0))}
     >
-      <table className="w-full text-[15px] border-collapse">
+      <table className="w-max min-w-full text-sm sm:text-[15px] border-collapse">
 
         <thead>
           <tr className="bg-accent/5">
             {header.map((h, i) => (
               <th
                 key={i}
-                className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-[0.2em] text-muted-foreground border-b border-border/40"
+                className="text-left px-3 py-2.5 sm:px-4 sm:py-3 font-bold text-[10px] uppercase tracking-[0.14em] text-muted-foreground border-b border-border/40 min-w-[7rem]"
                 dangerouslySetInnerHTML={renderInline(h)}
               />
             ))}
@@ -1097,7 +1094,7 @@ function TableBlock({ header, rows }: { header: string[]; rows: string[][] }) {
               {row.map((cell, ci) => (
                 <td
                   key={ci}
-                  className="px-4 py-3 text-foreground/80 border-b border-border/20 align-top leading-relaxed"
+                  className="px-3 py-2.5 sm:px-4 sm:py-3 text-foreground/80 border-b border-border/20 align-top leading-relaxed min-w-[7rem]"
                   dangerouslySetInnerHTML={renderInline(cell)}
                 />
               ))}
@@ -1129,14 +1126,14 @@ function HeadingBlock({ level, content, id, active }: { level: number; content: 
   const activeCls = active ? 'apostila-heading-active' : '';
   if (level === 1) {
     return (
-      <h1 id={id} data-active={active || undefined} className={cn('font-display text-2xl sm:text-4xl lg:text-5xl font-black mt-9 sm:mt-12 mb-4 sm:mb-6 text-foreground tracking-tight leading-tight scroll-mt-24 break-words [overflow-wrap:anywhere]', activeCls)}>
+      <h1 id={id} data-active={active || undefined} className={cn('font-display text-xl sm:text-3xl lg:text-4xl font-bold mt-7 sm:mt-12 mb-3 sm:mb-6 text-foreground tracking-tight leading-tight scroll-mt-24 break-words [overflow-wrap:anywhere]', activeCls)}>
         {text}
       </h1>
     );
   }
   if (level === 2) {
     return (
-      <h2 id={id} data-active={active || undefined} className={cn('font-display text-2xl sm:text-3xl font-black mt-10 mb-4 text-foreground tracking-tight leading-snug scroll-mt-24 border-b border-primary/20 pb-2.5', activeCls)}>
+      <h2 id={id} data-active={active || undefined} className={cn('font-display text-lg sm:text-2xl font-bold mt-8 sm:mt-10 mb-3 sm:mb-4 text-foreground tracking-tight leading-snug scroll-mt-24 border-b border-primary/20 pb-2.5', activeCls)}>
         {text}
       </h2>
 
@@ -1144,7 +1141,7 @@ function HeadingBlock({ level, content, id, active }: { level: number; content: 
   }
   if (level === 3) {
     return (
-      <h3 id={id} data-active={active || undefined} className={cn('font-display text-lg sm:text-xl font-bold mt-7 mb-2.5 text-foreground tracking-tight leading-snug scroll-mt-24', activeCls)}>
+      <h3 id={id} data-active={active || undefined} className={cn('font-display text-base sm:text-xl font-bold mt-6 sm:mt-7 mb-2 sm:mb-2.5 text-foreground tracking-tight leading-snug scroll-mt-24', activeCls)}>
         {text}
       </h3>
     );
@@ -1176,7 +1173,7 @@ function ApostilaTOC({ items, activeId }: { items: Array<{ id: string; level: nu
   return (
     <nav
       aria-label="Sumário da apostila"
-      className="not-prose mb-10 rounded-2xl border border-border/70 bg-muted/30 backdrop-blur-sm overflow-hidden shadow-sm"
+      className="not-prose mb-6 sm:mb-10 rounded-2xl border border-border/70 bg-muted/30 backdrop-blur-sm overflow-hidden shadow-sm"
     >
       <button
         type="button"
@@ -1240,6 +1237,8 @@ function ApostilaTOC({ items, activeId }: { items: Array<{ id: string; level: nu
 
 interface Props {
   content: string;
+  lessonTitle?: string;
+  apostilaTitle?: string;
   /** Quando informado, destaca o heading correspondente (split-view do editor). */
   activeHeadingId?: string | null;
 }
@@ -1249,17 +1248,31 @@ interface Props {
  * blocos especiais (citação, callout, tabela, lista, código, mídia) e
  * ritmo de leitura confortável (~68ch, line-height 1.75).
  */
-export function ApostilaContentRenderer({ content, activeHeadingId }: Props) {
+export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle, apostilaTitle }: Props) {
   const blocks = useMemo(() => {
     try {
-      return parseBlocks(content);
+      const parsed = parseBlocks(content);
+      // O conteúdo costuma começar com um H1 que repete o título já exibido
+      // no topo da página (aula ou apostila) — não mostrar duas vezes.
+      const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/^(apostila|aula|capitulo|modulo)\s*[\u2014\u2013:\-]\s*/i, '')
+        .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+      const titles = [lessonTitle, apostilaTitle].filter(Boolean).map((t) => norm(t as string)).filter((t) => t.length >= 6);
+      const firstHeadingIdx = parsed.findIndex((b) => b.type === 'heading');
+      if (firstHeadingIdx >= 0 && firstHeadingIdx <= 2) {
+        const h = norm((parsed[firstHeadingIdx] as { content: string }).content);
+        if (h && titles.some((t) => h === t || h.includes(t) || t.includes(h))) {
+          parsed.splice(firstHeadingIdx, 1);
+        }
+      }
+      return parsed;
     } catch (err) {
       console.error('[ApostilaContentRenderer] parse error, falling back to plain text:', err);
       // Fallback: renderiza o conteúdo como parágrafos simples para evitar tela preta
       const paragraphs = (content || '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
       return paragraphs.map((content) => ({ type: 'paragraph' as const, content }));
     }
-  }, [content]);
+  }, [content, lessonTitle, apostilaTitle]);
 
   // Identifica o índice do primeiro parágrafo "real" (para aplicar drop-cap)
   const firstParagraphIdx = useMemo(
@@ -1366,6 +1379,12 @@ export function ApostilaContentRenderer({ content, activeHeadingId }: Props) {
           case 'table': return <TableBlock key={i} header={b.header} rows={b.rows} />;
           case 'html-table': return <HtmlTableBlock key={i} html={b.html} />;
           case 'heading': return <HeadingBlock key={i} level={b.level} content={b.content} id={headingIds[i]} active={!!activeHeadingId && headingIds[i] === activeHeadingId} />;
+          case 'embed':
+            return (
+              <div key={i} className="my-5 aspect-video w-full overflow-hidden rounded-xl border border-border/40 bg-black">
+                <iframe src={b.url} title="Vídeo da apostila" className="h-full w-full" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+              </div>
+            );
           case 'divider':
             return (
               <div key={i} className="my-8 flex items-center justify-center" aria-hidden>

@@ -823,7 +823,7 @@ export default function ApostilaReaderPage() {
   }
 
   return (
-    <div className="flex h-[100dvh] min-h-0 w-full max-w-full bg-background text-foreground overflow-hidden flex-col md:flex-row relative">
+    <div className="flex h-[calc(100dvh-6rem)] sm:h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-8rem)] min-h-0 w-full max-w-full bg-background text-foreground overflow-hidden flex-col md:flex-row relative">
       {(apostilaStatus === 'em_manutencao' || hasInconsistency) && (
         <div className="absolute top-0 left-0 right-0 z-[60] bg-amber-500/90 backdrop-blur-md text-black py-2 px-4 flex items-center justify-between animate-in fade-in slide-in-from-top duration-500">
           <div className="flex items-center gap-2 overflow-hidden">
@@ -905,7 +905,7 @@ export default function ApostilaReaderPage() {
       )}
 
       {/* Main */}
-      <main className="flex-1 flex min-w-0 flex-col">
+      <main className="flex-1 flex min-w-0 min-h-0 flex-col">
 
         {/* Top bar */}
         <div className={cn(
@@ -1165,7 +1165,7 @@ export default function ApostilaReaderPage() {
                 <article className="reader-prose mt-6 relative selection:bg-cyan-500/30" onMouseUp={handleSelection}>
                   {lessonContent ? (
                     <div className="relative">
-                      <ApostilaContentBoundary content={lessonContent} />
+                      <ApostilaContentBoundary content={lessonContent} lessonTitle={currentLesson?.title} apostilaTitle={apostilaTitle} />
                       
                       {/* Render markers for existing notes */}
                       {notes.map((note) => (
@@ -1244,6 +1244,37 @@ export default function ApostilaReaderPage() {
           </div>
         </div>
       </div>
+        {/* Navegação entre partes — sempre visível no celular */}
+        {totalLessons > 1 && (
+          <div className="shrink-0 border-t border-border/60 bg-background/95 backdrop-blur px-2 py-2 md:hidden">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => prevLesson && setSelectedLessonId(prevLesson.id)}
+                disabled={!prevLesson}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-border/60 text-sm font-medium disabled:opacity-40"
+                aria-label="Parte anterior"
+              >
+                <ChevronLeft className="h-4 w-4" /> Anterior
+              </button>
+              <button
+                onClick={() => setTocOpen(true)}
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-border/60 px-3 text-xs font-medium text-muted-foreground"
+                aria-label="Abrir índice da apostila"
+              >
+                Parte {currentIndex + 1} de {totalLessons}
+              </button>
+              <button
+                onClick={() => nextLesson && setSelectedLessonId(nextLesson.id)}
+                disabled={!nextLesson}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-40"
+                aria-label="Próxima parte"
+              >
+                Próxima <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
     </main>
 
       {/* Notes drawer */}
