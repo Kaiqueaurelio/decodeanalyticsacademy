@@ -181,3 +181,51 @@ describe('ApostilaContentRenderer', () => {
     expect(items).toEqual(['Android — Plataforma', 'Android Runtime', 'Aplicativos Android']);
   });
 });
+
+describe('segunda rodada — Aspectos Teóricos partes 3 e 4', () => {
+  it('renderiza LaTeX em bloco com escapes e símbolos', () => {
+    const { container } = render(<ApostilaContentRenderer content={'\\[ \\delta(S0,A)=S1 \\]\n\n\\[ \\Sigma \\subseteq \\Gamma \\]\n\n\\[ O(\\log n) \\]'} />);
+    expect(container.querySelectorAll('.katex').length).toBe(3);
+    expect(container.textContent).toContain('δ');
+    expect(container.textContent).toContain('⊆');
+    expect(container.textContent).not.toContain('\\delta');
+  });
+
+  it('comando LaTeX solto vira símbolo e aspas escapadas limpam', () => {
+    const { container } = render(<ApostilaContentRenderer content={'Se \\Sigma \\subseteq \\Gamma e \\"S0\\" pertence: a \\in \\Sigma.'} />);
+    expect(container.textContent).toContain('⊆');
+    expect(container.textContent).toContain('∈');
+    expect(container.textContent).toContain('"S0"');
+    expect(container.textContent).not.toContain('\\"');
+  });
+
+  it('fórmula inline não some nem cola palavras', () => {
+    const { container } = render(<ApostilaContentRenderer content={'o valor de$x$recebe o próprio valor de $x = x + 2$ somado.'} />);
+    expect(container.querySelectorAll('.katex').length).toBe(2);
+    expect(container.textContent).toContain('de x recebe');
+  });
+
+  it('cerca escapada vira bloco de código', () => {
+    const { container } = render(<ApostilaContentRenderer content={'Antes.\n\n\\`\\`\\`text\nlinha um\n\\`\\`\\`\n\nDepois.'} />);
+    expect(container.querySelector('pre')?.textContent).toContain('linha um');
+    expect(container.textContent).not.toContain('```');
+  });
+
+  it('tabela de 2 colunas sem pipes nas pontas e sem separador', () => {
+    const a = render(<ApostilaContentRenderer content={'Conceito | Definição\n--- | ---\nDecidível | Para'} />);
+    expect(a.container.querySelector('table')?.textContent).toContain('Decidível');
+    const b = render(<ApostilaContentRenderer content={'Conceito | Definição\nDecidível | Para sempre\nIndecidível | Não para'} />);
+    expect(b.container.querySelector('table')?.textContent).toContain('Indecidível');
+  });
+
+  it('diagrama ASCII fica em pre, não tabela', () => {
+    const { container } = render(<ApostilaContentRenderer content={'┌────────┐\n│  FITA  │\n└────────┘\n    ▼'} />);
+    expect(container.querySelector('pre')?.textContent).toContain('FITA');
+    expect(container.querySelector('table')).toBeNull();
+  });
+
+  it('quebras literais \\n viram estrutura', () => {
+    const { container } = render(<ApostilaContentRenderer content={'Intro.\\n\\n| A | B |\\n|---|---|\\n| 1 | 2 |'} />);
+    expect(container.querySelector('table')?.textContent).toContain('1');
+  });
+});

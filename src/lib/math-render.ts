@@ -13,13 +13,18 @@ import 'katex/dist/katex.min.css';
 
 export function renderMathToHTML(tex: string, displayMode: boolean): string {
   try {
-    return katex.renderToString(tex, {
+    // Comandos com barra duplicada (\\delta) viram comando normal.
+    const normalized = tex.replace(/\\\\([a-zA-Z]+)/g, '\\$1');
+    const html = katex.renderToString(normalized, {
       displayMode,
       throwOnError: false,
       output: 'html',
       trust: false,
       strict: 'ignore',
     });
+    // Fórmula nunca some: erro/vazio do KaTeX mostra o texto da fórmula.
+    if (!html || html.includes('katex-error')) throw new Error('katex-error');
+    return html;
   } catch {
     const safe = tex.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c] as string));
     return `<code class="text-warning">${safe}</code>`;

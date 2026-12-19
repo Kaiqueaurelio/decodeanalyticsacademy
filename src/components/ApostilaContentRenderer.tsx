@@ -120,7 +120,10 @@ function renderInline(input: string): { __html: string } {
   // `&lt;u&gt;Título&lt;/u&gt;`. Decodificamos antes do markdown e sanitizamos no final.
   input = normalizePlainMathExpressions(normalizeRichContent(input))
     // Importadores às vezes duplicam a barra: \\(x\\) deve virar \\(x\\)
-    .replace(/\\\\([()\[\]])/g, '\\$1');
+    .replace(/\\\\([()\[\]])/g, '\\$1')
+    // Aspas e cifrões escapados vazando do importador: \"S0\" -> "S0", \$x\$ -> $x$
+    .replace(/\\"/g, '"')
+    .replace(/\\\$/g, '$');
 
   // Se o input já parece ser HTML sanitizado (com tags span/div/style injetadas pelo editor)
   // precisamos tomar cuidado para não escapar as tags HTML válidas que o editor usa
@@ -159,6 +162,11 @@ function renderInline(input: string): { __html: string } {
       return `${pre}${MATH_TOKEN_PREFIX}${mathPlaceholders.length - 1}__`;
     });
 
+  // Comandos LaTeX soltos, sem delimitadores (\in, \subseteq, \delta...):
+  // viram o símbolo em vez de vazar crus ou sumir.
+  safe = safe.replace(/\\(delta|Delta|alpha|beta|gamma|theta|lambda|mu|pi|sigma|Sigma|in|subseteq|subset|supseteq|approx|leq|geq|neq|infty|to|times|cdot|div|pm|sqrt|log|ln|emptyset|forall|exists|land|lor|neg|oplus|otimes|cap|cup|mid|parallel|perp|angle|degree)\b/g,
+    (_m, name: string) => ({ ...LATEX_SYMBOL_NAMES, subseteq: '⊆', subset: '⊂', supseteq: '⊇', log: 'log', ln: 'ln', emptyset: '∅', forall: '∀', exists: '∃', land: '∧', lor: '∨', neg: '¬', oplus: '⊕', otimes: '⊗', cap: '∩', cup: '∪', mid: '∣', parallel: '∥', perp: '⊥', angle: '∠', degree: '°' } as Record<string, string>)[name] || name);
+
   // Expoentes e índices escritos em texto puro, fora de delimitadores LaTeX.
   safe = safe
     .replace(/([A-Za-z0-9)\]])(?:\^\{([^{}]{1,24})\}|\^(-?\d+|[A-Za-z]))/g,
@@ -191,7 +199,9 @@ function renderInline(input: string): { __html: string } {
     });
 
   // 3. Restaura blocos KaTeX (HTML pronto) por último — sem escape/purify (confiável)
-  safe = safe.replace(/__DECODE_MATH_(\d+)__/g, (_m, i) => mathPlaceholders[Number(i)] || '');
+  safe = safe.replace(/([A-Za-zÀ-ÿ])__DECODE_MATH_(\d+)__/g, '$1 __DECODE_MATH_$2__')
+    .replace(/__DECODE_MATH_(\d+)__([A-Za-zÀ-ÿ])/g, '__DECODE_MATH_$1__ $2')
+    .replace(/__DECODE_MATH_(\d+)__/g, (_m, i) => mathPlaceholders[Number(i)] || '');
 
   return { __html: safe };
 }
@@ -487,13 +497,25 @@ function extractHtmlTableFragments(text: string, token: (index: number) => strin
 function parseBlocks(rawInput: string, depth = 0): Block[] {
   const blocks: Block[] = [];
   if (!rawInput) return blocks;
-  const raw = wrapInferredCodeBlocks(normalizeMarkdownEscapes(rawInput));
+  let pre = normalizeMarkdownEscapes(rawInput);
+  // Conteúdo salvo com quebras literais (\n) em vez de quebras reais.
+  const literalBreaks = (pre.match(/\\n/g) || []).length;
+  const realBreaks = (pre.match(/\n/g) || []).length;
+  if (literalBreaks >= 3 && realBreaks < literalBreaks / 2) {
+    pre = pre.replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+  }
+  pre = pre
+    // Cercas escapadas \`\`\`text viram cerca de verdade
+    .replace(/^([ \t]*)(?:\\`){3,}/gm, '$1```')
+    // <br> como quebra de linha (tabelas/listas coladas por importador)
+    .replace(/<br\s*\/?>/gi, '\n');
+  const raw = wrapInferredCodeBlocks(pre);
   const htmlTables: string[] = [];
   const tableToken = (index: number) => `${HTML_TABLE_TOKEN_PREFIX}${index}__`;
   const extractHtmlTables = (text: string) => extractHtmlTableFragments(text, tableToken, htmlTables);
 
   // 1) Extrai blocos de código triplos
-  const codeRe = /(?:```|~~~)([\w+-]*)[^\n]*\n?([\s\S]*?)(?:```|~~~)/g;
+  const codeRe = /(?:`{3,}|~{3,})[ \t]*([\w+-]*)[^\n]*\n?([\s\S]*?)(?:`{3,}|~{3,})/g;
   let lastIdx = 0;
   let m: RegExpExecArray | null;
   const segments: { text: string; isCode?: { lang: string; code: string } }[] = [];
@@ -680,9 +702,10 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       }
 
       // tabela markdown: detecta cabeçalho + separador
-      const isTableRow = (t: string) => t.includes('|') && t.split('|').length >= 3;
+      const isTableRow = (t: string) => t.includes('|') && t.split('|').length >= 2 && /[A-Za-zÀ-ÿ0-9]/.test(t);
       const isTableSep = (t: string) => /^[|\s:.-]+$/.test(t) && t.includes('-') && t.includes('|');
-      const splitRow = (t: string) => t.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+      const splitRow = (t: string) => t.replace(/^\|/, '').replace(/\|$/, '')
+        .replace(/\\\|/g, '\u0001').split('|').map((c) => c.trim().replace(/\u0001/g, '|'));
       if (isTableRow(trimmed) && i + 1 < lines.length && isTableSep(lines[i + 1].trim())) {
         flushParagraph();
         const header = splitRow(trimmed);
@@ -702,6 +725,42 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
           i++;
         }
         blocks.push({ type: 'table', header, rows });
+        continue;
+      }
+
+      // tabela sem linha separadora: 3+ linhas com pipes e mesmo nº de colunas
+      if (isTableRow(trimmed) && !isTableSep(trimmed)) {
+        const cols = splitRow(trimmed).length;
+        let j = i;
+        const pipeRows: string[][] = [];
+        while (j < lines.length) {
+          const t = lines[j].trim();
+          if (!t || !isTableRow(t) || isTableSep(t) || splitRow(t).length !== cols) break;
+          pipeRows.push(splitRow(t));
+          j++;
+        }
+        if (pipeRows.length >= 3 && cols >= 2) {
+          flushParagraph();
+          blocks.push({ type: 'table', header: pipeRows[0], rows: pipeRows.slice(1) });
+          i = j;
+          continue;
+        }
+      }
+
+      // diagrama ASCII (caixas/setas): desenho monoespaçado, nunca tabela
+      const isAsciiArt = (t: string) => /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄]/.test(t)
+        || /^\+[\-=+]+\+$/.test(t);
+      if (isAsciiArt(trimmed)) {
+        flushParagraph();
+        const art: string[] = [];
+        while (i < lines.length) {
+          const t = lines[i];
+          if (!t.trim()) break;
+          if (!isAsciiArt(t.trim()) && !/^\s*\|.*\|\s*$/.test(t) && !/^\s*[▼▲►◄]\s*$/.test(t)) break;
+          art.push(t.replace(/\s+$/, ''));
+          i++;
+        }
+        if (art.length) blocks.push({ type: 'code', lang: 'text', code: art.join('\n') });
         continue;
       }
 

@@ -314,6 +314,8 @@ export default function ApostilaReaderPage() {
   const skipTopScrollRef = useRef(false);
   const scrollSpyRafRef = useRef<number | null>(null);
   const [fetchedContents, setFetchedContents] = useState<Record<string, string>>({});
+  // Progresso pela rolagem no modo contínuo (parte mais longe já vista).
+  const [scrollViewedParts, setScrollViewedParts] = useState(0);
   const queryClient = useQueryClient();
 
 
@@ -549,9 +551,17 @@ export default function ApostilaReaderPage() {
       if (!container) return;
       const sections = container.querySelectorAll<HTMLElement>('[data-part-lesson-id]');
       let current: string | null = null;
-      sections.forEach((el) => {
-        if (el.getBoundingClientRect().top <= 180) current = el.dataset.partLessonId || current;
+      let viewed = 0;
+      sections.forEach((el, idx) => {
+        if (el.getBoundingClientRect().top <= 180) {
+          current = el.dataset.partLessonId || current;
+          viewed = idx + 1;
+        }
       });
+      // Fim da rolagem = viu tudo que está renderizado.
+      const atBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 8;
+      if (atBottom) viewed = Math.max(viewed, sections.length);
+      if (viewed > 0) setScrollViewedParts((v) => Math.max(v, viewed));
       if (current && current !== selectedLessonId) {
         skipTopScrollRef.current = true;
         setSelectedLessonId(current);
@@ -572,7 +582,9 @@ export default function ApostilaReaderPage() {
 
 
   const totalLessons = flat.length;
-  const completedLessons = flat.filter((l) => l.progress_status === "completed").length;
+  const dbCompletedLessons = flat.filter((l) => l.progress_status === "completed").length;
+  // Lateral acompanha a rolagem: mostra o maior entre concluído no banco e já visto.
+  const completedLessons = Math.min(totalLessons, Math.max(dbCompletedLessons, scrollViewedParts));
   const progressPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
 
   // Carregar conteúdo da lição + nota + marcar em_progresso
