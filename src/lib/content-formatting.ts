@@ -80,6 +80,13 @@ export function isEffectivelySameContent(first: string, second: string): boolean
  * página grande que compartilha muitos parágrafos com outra página seja
  * descartada quando ainda contém material novo.
  */
+function wordShingles(normalized: string, size = 5): Set<string> {
+  const words = normalized.split(' ').filter(Boolean);
+  const out = new Set<string>();
+  for (let i = 0; i + size <= words.length; i++) out.add(words.slice(i, i + size).join(' '));
+  return out;
+}
+
 export function isSubstantialDuplicateContent(first: string, second: string): boolean {
   const left = normalizeContentForComparison(first);
   const right = normalizeContentForComparison(second);
@@ -88,8 +95,21 @@ export function isSubstantialDuplicateContent(first: string, second: string): bo
 
   const shorter = left.length <= right.length ? left : right;
   const longer = left.length > right.length ? left : right;
+  if (longer.includes(shorter)) return true;
 
-  return longer.includes(shorter);
+  // Varredura 42/56: NP1 x NP2 e Partes 1=3 têm títulos diferentes e corpo
+  // quase igual (edições da mesma aula), não igualdade nem contenção exata.
+  // Similaridade alta de shingles + tamanhos comparáveis = mesma aula.
+  // Resumo curto dentro de texto longo NÃO cai aqui (razão de tamanho).
+  if (shorter.length < 400) return false;
+  if (shorter.length / longer.length < 0.55) return false;
+  const a = wordShingles(left);
+  const b = wordShingles(right);
+  if (a.size === 0 || b.size === 0) return false;
+  let shared = 0;
+  for (const shingle of a) if (b.has(shingle)) shared++;
+  const containment = shared / Math.min(a.size, b.size);
+  return containment >= 0.85;
 }
 
 export function mergeDistinctPages<T extends { content?: string; id: string }>(pages: T[]): T[] {
@@ -133,7 +153,12 @@ export function fixKnownAccents(value: string): string {
     .replace(/\bprecisao\b/g, 'precisão')
     .replace(/\bAPROXIMACAO\b/g, 'APROXIMAÇÃO')
     .replace(/\bAproximacao\b/g, 'Aproximação')
-    .replace(/\baproximacao\b/g, 'aproximação');
+    .replace(/\baproximacao\b/g, 'aproximação')
+    .replace(/Elebora[cç][aã]o/g, 'Elaboração')
+    .replace(/resumo para op exame/gi, 'Resumo para o exame')
+    .replace(/Gerencia de Memoria/g, 'Gerência de Memória')
+    .replace(/\bGramaticas\b/g, 'Gramáticas')
+    .replace(/\bMetodos\b/g, 'Métodos');
 }
 
 /** Página/lição claramente de teste não aparece para o aluno (sem apagar). */
@@ -169,6 +194,7 @@ export function isPlaceholderPageContent(value: string): boolean {
     'conteúdo em processamento',
     'material em fase de estruturação',
     'este conteúdo está sendo estruturado',
+    'comece a escrever aqui',
   ].some((marker) => normalized === normalizeContentForComparison(marker));
 }
 

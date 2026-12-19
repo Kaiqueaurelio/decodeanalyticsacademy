@@ -832,4 +832,25 @@ describe('nona rodada — resíduos, acentos, duplicação', () => {
     expect(text).not.toContain('$AA$');
     expect(text).toContain('AA');
   });
+
+  it('pós-varredura: ** partido por span, chip com espaços e lixo de importação', () => {
+    const content = [
+      '<p><span style="color:red">**</span>Termo importante<span>**</span> e <span>*</span><span>*</span>outro</p>',
+      '<p>Estado \\<span>T</span>\\ e símbolo \\ A \\ e seta \\rightarrow e \\text{base} \\times 2</p>',
+      '<p>%%writefile aula.py</p>',
+      '<p>convert_to_text(arquivo) JSON-RENDER Comece a escrever aqui</p>',
+      '<p>FunÃ§Ã£o principal do sistema</p>',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const text = container.textContent || '';
+    expect(text).not.toContain('**');
+    expect(text).not.toContain('\\\\T');
+    expect(text).toContain('Termo importante');
+    expect(text).toContain('→');
+    expect(text).toContain('base');
+    expect(text).not.toContain('writefile');
+    expect(text).not.toContain('JSON-RENDER');
+    expect(text).not.toContain('Comece a escrever');
+    expect(text).toContain('Função');
+  });
 });

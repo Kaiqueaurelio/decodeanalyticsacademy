@@ -59,7 +59,7 @@ export function QuickCheck({ exercise }: { exercise: QuickExercise }) {
               }`}
             >
               <span className="font-semibold">{letter})</span>
-              <span className="flex-1">{option}</span>
+              <span className="flex-1">{option.replace(/^\s*[A-Ea-e]\s*[).:\-]\s*/, '')}</span>
               {isCorrect && <Check className="mt-0.5 h-4 w-4 text-emerald-500" />}
               {isWrongPick && <X className="mt-0.5 h-4 w-4 text-red-500" />}
             </button>

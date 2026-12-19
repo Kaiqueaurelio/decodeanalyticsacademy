@@ -1,3 +1,4 @@
+import { fixKnownAccents } from '@/lib/content-formatting';
 import { FileText, Lock, CheckCircle2, Circle, Clock } from 'lucide-react';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -106,7 +107,7 @@ export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress 
       >
         <img
           src={cover}
-          alt={apostila.title}
+          alt={fixKnownAccents(apostila.title)}
           loading="lazy"
           onError={(e) => {
             // Se a imagem falhar (404/broken), tenta o fallback SVG dinâmico via data URI
@@ -149,7 +150,7 @@ export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress 
         <div className="flex items-start gap-2 h-[2.8rem] sm:h-[3.2rem]">
           <div className="flex flex-col flex-1 min-w-0">
             <h3 className="text-[13px] sm:text-[14px] font-bold leading-tight line-clamp-2 group-hover:text-primary transition-colors group-hover:underline decoration-primary/30 underline-offset-2">
-              {apostila.title}
+              {fixKnownAccents(apostila.title)}
             </h3>
             {(apostila.updated_at || (apostila as any).saved_date) && (
               <div className="flex items-center gap-1 mt-1 opacity-60 text-[8px] uppercase font-bold tracking-widest text-muted-foreground">
@@ -208,7 +209,7 @@ export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress 
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`Progresso da apostila ${apostila.title}`}
+            aria-label={`Progresso da apostila ${fixKnownAccents(apostila.title)}`}
           >
             <div
               className={`h-full rounded-full transition-all duration-500 ${

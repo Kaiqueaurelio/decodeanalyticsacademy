@@ -1,4 +1,3 @@
-import { untypedSupabase } from '@/lib/untyped-supabase';
 /**
  * useApostilaProgressMap — calcula o progresso real de leitura de cada apostila
  * do aluno (lições concluídas / total de lições) para exibir a marcação
@@ -35,19 +34,19 @@ export function useApostilaProgressMap() {
       setLoading(true);
       try {
         const [lessonsRes, progressRes, pagesRes, pageProgressRes] = await Promise.all([
-          untypedSupabase
+          supabase
             .from('apostila_lessons')
             .select('id, apostila_chapters(apostila_modules(apostila_id))')
             .limit(5000),
-          untypedSupabase
+          supabase
             .from('apostila_lesson_progress')
             .select('lesson_id, status')
             .eq('user_id', user.id)
             .limit(5000),
-          untypedSupabase.from('apostila_pages')
+          supabase.from('apostila_pages')
             .select('id, apostila_id')
             .limit(5000),
-          untypedSupabase.from('apostila_page_progress')
+          supabase.from('apostila_page_progress')
             .select('apostila_id, page_key, status')
             .eq('user_id', user.id)
             .limit(5000),
@@ -60,7 +59,7 @@ export function useApostilaProgressMap() {
 
         for (const row of lessonsRes.data || []) {
           const apostilaId =
-            ((row as unknown as { apostila_chapters?: { apostila_modules?: { apostila_id?: string } } })?.apostila_chapters?.apostila_modules?.apostila_id) ?? null;
+            row?.apostila_chapters?.apostila_modules?.apostila_id ?? null;
           if (!apostilaId) continue;
           lessonToApostila.set(row.id, apostilaId);
           totals[apostilaId] = (totals[apostilaId] || 0) + 1;
@@ -71,6 +70,14 @@ export function useApostilaProgressMap() {
             .filter((row) => row?.status === 'completed' || row?.status === 'concluida')
             .map((row) => `${row.apostila_id}:${row.page_key}`),
         );
+        // Rolagem contínua grava in_progress: card reflete leitura parcial,
+        // não 0% depois de rolar/responder.
+        const inProgressByApostila: Record<string, number> = {};
+        for (const row of pageProgressRes.data || []) {
+          if (row?.status === 'in_progress' && row?.apostila_id) {
+            inProgressByApostila[row.apostila_id] = (inProgressByApostila[row.apostila_id] || 0) + 1;
+          }
+        }
         const localPageProgress = new Map<string, Record<string, string>>();
         const completed: Record<string, number> = {};
 
@@ -95,6 +102,11 @@ export function useApostilaProgressMap() {
         }
 
         for (const row of progressRes.data || []) {
+          if (row?.status === 'in_progress') {
+            const apId = lessonToApostila.get(row.lesson_id);
+            if (apId) inProgressByApostila[apId] = (inProgressByApostila[apId] || 0) + 1;
+            continue;
+          }
           if (row?.status !== 'completed' && row?.status !== 'concluida') continue;
           const apostilaId = lessonToApostila.get(row.lesson_id);
           if (!apostilaId) continue;
@@ -104,12 +116,15 @@ export function useApostilaProgressMap() {
         const next: ApostilaProgressMap = {};
         for (const [apostilaId, total] of Object.entries(totals)) {
           const done = completed[apostilaId] || 0;
-          const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+          const partial = Math.min(total - done, inProgressByApostila[apostilaId] || 0);
+          const percent = total > 0
+            ? Math.min(100, Math.round(((done + partial * 0.5) / total) * 100) || (partial > 0 ? 1 : 0))
+            : 0;
           next[apostilaId] = {
             completed: done,
             total,
             percent,
-            status: percent >= 100 ? 'concluida' : done > 0 ? 'em-andamento' : 'nao-iniciada',
+            status: percent >= 100 ? 'concluida' : done > 0 || partial > 0 ? 'em-andamento' : 'nao-iniciada',
           };
         }
 

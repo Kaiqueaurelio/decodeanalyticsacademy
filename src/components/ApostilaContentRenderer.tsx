@@ -174,6 +174,26 @@ function removeEditorialPlaceholders(value: string): string {
 function cleanLegacyChips(value: string): string {
   return normalizeExoticChars(value)
     .replace(/&#(?:92|x5c);/gi, '\\')
+    // Lixo de importação (varredura 42/56): nunca vai para o aluno.
+    .replace(/%%writefile[^\n<]*/gi, '')
+    .replace(/\bconvert_to_text\b[^\n<]*/gi, '')
+    .replace(/JSON-RENDER/g, '')
+    .replace(/Conteúdo em processamento\.?/gi, '')
+    .replace(/Comece a escrever aqui\.?/gi, '')
+    // Mojibake comum de importação (Ãƒ = Ã, Ã© = é, Ã£ = ã, Ã§ = ç, Ã¡ = á)
+    .replace(/Ãƒ/g, 'Ã').replace(/Ã©/g, 'é').replace(/Ã£/g, 'ã')
+    .replace(/Ã§/g, 'ç').replace(/Ã¡/g, 'á').replace(/Ã³/g, 'ó')
+    .replace(/Ã­/g, 'í').replace(/Ãª/g, 'ê').replace(/Ã´/g, 'ô')
+    // LaTeX cru fora de math: \rightarrow, \times, \text{...}, bmatrix
+    .replace(/\\begin\{(?:bmatrix|pmatrix|vmatrix|matrix)\}/g, '[')
+    .replace(/\\end\{(?:bmatrix|pmatrix|vmatrix|matrix)\}/g, ']')
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\(?:rightarrow|to)(?![A-Za-z])/g, '→')
+    .replace(/\\leftarrow(?![A-Za-z])/g, '←')
+    .replace(/\\times(?![A-Za-z])/g, '×')
+    .replace(/\\cdot(?![A-Za-z])/g, '·')
+    // Chip com espaços/tags entre barra e token: \ <span>T</span> \, <span>\T</span>\
+    .replace(/(?<!\\\()\\\s*(?:<[^>]+>\s*)*([A-Za-z][A-Za-z0-9]{0,7}|[δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])(?:\s*<[^>]+>)*\s*\\(?![A-Za-z0-9_)])/g, '$1')
     // Chip com tags no meio: \<span>A</span>\, <span>\</span>A<span>\</span>
     // — perde as barras, mantém o conteúdo.
     .replace(/(?<!\\\()\\(?:<[^>]+>\s*)*([A-Za-z][A-Za-z0-9]{0,7}|[δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])(?:\s*<[^>]+>)*\\(?![A-Za-z0-9_])/g, '$1')
@@ -194,7 +214,7 @@ function cleanLegacyChips(value: string): string {
     // Comandos LaTeX conhecidos com barra dos dois lados (\right\, \left\,
     // \cdot\): left/right somem (só dimensionam), os demais viram símbolo.
     .replace(/\\(left|right|big|Big|bigg|Bigg)\\?/g, '')
-    .replace(/\\(cdot|times|div|pm|mp|leq|geq|neq|approx|infty|to|rightarrow|leftarrow|in|subseteq|subset|alpha|beta|gamma|delta|theta|lambda|mu|pi|sigma|phi|omega|Delta|Sigma|Gamma|Omega)\\/g,
+    .replace(/\\(cdot|times|div|pm|mp|leq|geq|neq|approx|infty|to|rightarrow|leftarrow|in|subseteq|subset|alpha|beta|gamma|delta|theta|lambda|mu|pi|sigma|phi|omega|Delta|Sigma|Gamma|Omega)\\(?!\))/g,
       (_m, name: string) => ({ cdot:'·',times:'×',div:'÷',pm:'±',mp:'∓',leq:'≤',geq:'≥',neq:'≠',approx:'≈',infty:'∞',to:'→',rightarrow:'→',leftarrow:'←',in:'∈',subseteq:'⊆',subset:'⊂',alpha:'α',beta:'β',gamma:'γ',delta:'δ',theta:'θ',lambda:'λ',mu:'μ',pi:'π',sigma:'σ',phi:'φ',omega:'ω',Delta:'Δ',Sigma:'Σ',Gamma:'Γ',Omega:'Ω' } as Record<string,string>)[name] || name)
     .replace(/(?<!\\\()\\([A-Za-z]\w*)\\(?!\))/g, '$1');
 }
@@ -206,7 +226,22 @@ function cleanLegacyChips(value: string): string {
  * não são tocados.
  */
 function cleanStrayAsterisks(value: string): string {
+  // ** sem par na mesma linha é órfão; **texto** válido fica para o markdown.
+  let inFence = false;
+  value = value.split('\n').map((line) => {
+    if (/^\s*(```|~~~)/.test(line)) { inFence = !inFence; return line; }
+    if (inFence) return line;
+    const count = (line.match(/\*\*/g) || []).length;
+    return count % 2 === 1 ? line.replace(/\*\*/g, '') : line;
+  }).join('\n');
   return normalizeExoticChars(value)
+    // ** partido por tags: *<span>*</span>, <span>*</span><span>*</span>
+    .replace(/\*(?:\s*<\/?(?:span|strong|em|b|i)\b[^>]*>\s*)+\*/g, '**')
+    .replace(/<(?:span|strong|em|b|i)\b[^>]*>\s*\*\*\s*<\/(?:span|strong|em|b|i)>/g, '')
+    // ** órfão em qualquer posição: colado em espaço/pontuação/tag ou sem par
+    // na mesma linha. Negrito válido **texto** (sem espaço nas pontas) fica.
+    .replace(/\*\*(?=[.,;:!?)]|<)/g, '')
+    // * solto entre tags ou colado em tag
     // Metadado com rótulo em tag: <strong>Disciplina:</strong>* Redes
     .replace(/(<\/(?:strong|b|em|span)>)\*(?=\s)/g, '$1')
     .replace(/(<\/(?:strong|b|em|span)>)\*(?=[A-Za-zÀ-ÿ])/g, '$1 ')
@@ -223,7 +258,6 @@ function cleanStrayAsterisks(value: string): string {
     // '**' órfão sem par e shortcode de importador [et_pb_section ...].
     .replace(/\*\s*:/g, ':')
     .replace(/\s\*+(?=\s*(?:<\/(?:p|li|div|span|strong|em)>|$))/gm, '')
-    .replace(/\*\*(?=[\s.,;:!?)]|$)/gm, '')
     .replace(/\[\/?et_pb_[^\]]*\]/gi, '')
     .replace(/\[(?:\/)?(?:vc_|et_)[a-z_]+[^\]]*\]/gi, '');
 }

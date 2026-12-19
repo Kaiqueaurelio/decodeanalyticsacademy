@@ -43,6 +43,13 @@ describe('desduplicação segura do conteúdo das apostilas', () => {
     expect(pages).toEqual([{ id: 'completa', content: expanded }]);
   });
 
+  it('reconhece NP1 x NP2: títulos diferentes, corpo quase igual', () => {
+    const body = Array.from({ length: 60 }, (_, i) => `conceito numero ${i} explicado com exemplo pratico detalhado`).join(' ');
+    const np2 = `Redes NP2 ${body} revisao final da prova`;
+    const np1 = `Fundamentos ${body.replace('numero 10', 'numero dez')} resumo`;
+    expect(isSubstantialDuplicateContent(np2, np1)).toBe(true);
+  });
+
   it('preserva duas páginas quando ambas têm conteúdo único', () => {
     const first = 'conceitos fundamentais e introdução ao assunto';
     const second = 'conceitos fundamentais e aplicações práticas avançadas';

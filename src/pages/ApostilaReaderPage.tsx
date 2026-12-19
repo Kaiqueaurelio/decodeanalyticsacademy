@@ -269,7 +269,7 @@ function flatten(tree: Tree): FlatLesson[] {
         // Duplicação entre partes (Redes NP1/NP2, Unity, Cartesiano 3x):
         // parte cujo conteúdo já está integralmente numa parte anterior
         // não se repete na rolagem — sem apagar dado nenhum.
-        if (contentKey.length >= 200 && keptContents.some((kept) => kept.includes(contentKey))) continue;
+        if (contentKey.length >= 200 && keptContents.some((kept) => isSubstantialDuplicateContent(kept, contentKey))) continue;
         if (contentKey) { seenContent.add(contentKey); keptContents.push(contentKey); }
         const dateMatch = l.saved_date || extractChronologyDates(l.title)[0] || extractChronologyDates(l.content_md)[0] || null;
         out.push({ ...l, title: fixKnownAccents(l.title), moduleTitle: fixKnownAccents(m.title), chapterTitle: fixKnownAccents(c.title), date: dateMatch });
@@ -328,6 +328,8 @@ export default function ApostilaReaderPage() {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const skipTopScrollRef = useRef(false);
   const scrollSpyRafRef = useRef<number | null>(null);
+  const progressSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const savedProgressRef = useRef<Set<string>>(new Set());
   const [fetchedContents, setFetchedContents] = useState<Record<string, string>>({});
   const [quickExercises, setQuickExercises] = useState<QuickExercise[]>([]);
   // Progresso pela rolagem no modo contínuo (parte mais longe já vista).
@@ -640,7 +642,45 @@ export default function ApostilaReaderPage() {
       // Fim da rolagem = viu tudo que está renderizado.
       const atBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 8;
       if (atBottom) viewed = Math.max(viewed, sections.length);
-      if (viewed > 0) setScrollViewedParts((v) => Math.max(v, viewed));
+      if (viewed > 0) {
+        setScrollViewedParts((v) => Math.max(v, viewed));
+        // Grava progresso da rolagem contínua: partes vistas viram
+        // in_progress (a última, completed ao chegar no fim) para o card
+        // do dashboard refletir a leitura, não ficar 0%.
+        if (progressSaveTimerRef.current) clearTimeout(progressSaveTimerRef.current);
+        const viewedSnapshot = viewed;
+        const atBottomSnapshot = atBottom;
+        progressSaveTimerRef.current = setTimeout(async () => {
+          const { data: auth } = await supabase.auth.getUser();
+          const uid = auth?.user?.id;
+          if (!uid || !id) return;
+          const rows: Array<Record<string, string>> = [];
+          navigationFlat.slice(0, viewedSnapshot).forEach((lesson, idx) => {
+            const status = atBottomSnapshot && idx === viewedSnapshot - 1 ? 'completed' : 'in_progress';
+            const key = `${lesson.id}:${status}`;
+            if (savedProgressRef.current.has(key)) return;
+            savedProgressRef.current.add(key);
+            if (lesson.id.startsWith('page:')) {
+              rows.push({ user_id: uid, apostila_id: id, page_key: lesson.id.slice(5), status });
+              saveLocalPageProgress(uid, id, lesson.id.slice(5), status as 'in_progress' | 'completed');
+            }
+          });
+          if (rows.length > 0) {
+            await (supabase.from('apostila_page_progress' as any) as any).upsert(rows);
+          }
+          const lessonRows = navigationFlat.slice(0, viewedSnapshot)
+            .filter((lesson) => !lesson.id.startsWith('page:'))
+            .map((lesson, idx) => ({
+              user_id: uid,
+              lesson_id: lesson.id,
+              status: atBottomSnapshot && idx === viewedSnapshot - 1 ? 'completed' : 'in_progress',
+            }));
+          if (lessonRows.length > 0) {
+            await supabase.from('apostila_lesson_progress').upsert(lessonRows as any);
+          }
+          queryClient.invalidateQueries();
+        }, 800);
+      }
       const maxScroll = container.scrollHeight - container.clientHeight;
       setScrollFraction(maxScroll > 0 ? Math.min(1, Math.max(0, container.scrollTop / maxScroll)) : 0);
       if (current && current !== selectedLessonId) {
@@ -873,6 +913,22 @@ export default function ApostilaReaderPage() {
       bookmarked: !l.bookmarked,
     })));
   }
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onSel = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        const sel = window.getSelection();
+        if (sel && sel.toString().trim().length >= 3 && contentRef.current?.contains(sel.anchorNode)) {
+          handleSelection();
+        }
+      }, 250);
+    };
+    document.addEventListener('selectionchange', onSel);
+    return () => { document.removeEventListener('selectionchange', onSel); if (timer) clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSelection = () => {
     const selection = window.getSelection();
@@ -1372,7 +1428,7 @@ export default function ApostilaReaderPage() {
                           Aula de {new Date(`${lesson.date}T12:00:00`).toLocaleDateString('pt-BR')}
                         </div>
                       )}
-                      <article className="reader-prose mt-6 relative selection:bg-cyan-500/30" onMouseUp={handleSelection}>
+                      <article data-allow-copy className="reader-prose mt-6 relative select-text selection:bg-cyan-500/30" onMouseUp={handleSelection} onTouchEnd={() => setTimeout(handleSelection, 60)}>
                         {partContent ? (
                           <div className="relative">
                             <ApostilaContentBoundary content={partContent} lessonTitle={lesson.title} apostilaTitle={apostilaTitle} idPrefix={`parte-${partIdx + 1}`} />
@@ -1401,8 +1457,8 @@ export default function ApostilaReaderPage() {
                       {partContent && (
                         <FlashcardsFromPart content={partContent} apostilaId={id || ''} userId={user?.id} />
                       )}
-                      {quickExercises.length > 0 && (
-                        <QuickCheck exercise={quickExercises[partIdx % quickExercises.length]} />
+                      {partIdx < quickExercises.length && (
+                        <QuickCheck exercise={quickExercises[partIdx]} />
                       )}
                     </section>
                   );
