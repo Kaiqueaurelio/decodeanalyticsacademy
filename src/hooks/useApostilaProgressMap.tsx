@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { untypedSupabase } from '@/lib/untyped-supabase';
 import { useAuth } from '@/hooks/useAuth';
 import { readingProgressPercent } from '@/lib/student-stats';
 
@@ -16,6 +17,14 @@ export type ApostilaProgress = {
 };
 
 export type ApostilaProgressMap = Record<string, ApostilaProgress>;
+
+// Esta tabela está nas migrações do repositório, mas não nos tipos gerados
+// desta instância. Mantém a consulta no mesmo cliente e tipa seu resultado.
+type PageProgressRow = {
+  apostila_id: string;
+  page_key: string;
+  status: string;
+};
 
 export function useApostilaProgressMap() {
   const { user } = useAuth();
@@ -47,10 +56,11 @@ export function useApostilaProgressMap() {
           supabase.from('apostila_pages')
             .select('id, apostila_id')
             .limit(5000),
-          supabase.from('apostila_page_progress')
+          untypedSupabase.from('apostila_page_progress')
             .select('apostila_id, page_key, status')
             .eq('user_id', user.id)
-            .limit(5000),
+            .limit(5000)
+            .returns<PageProgressRow[]>(),
         ]);
 
         if (!active) return;

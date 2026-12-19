@@ -49,6 +49,14 @@ export function getBuildInfo() {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "8.8.1",
+    date: "2026-12-19",
+    title: "Correção de tipagem do progresso de leitura",
+    changes: [
+      { kind: 'fix', text: 'Consulta de progresso por página com resultado tipado, compatível com os tipos gerados da pré-visualização.' },
+    ],
+  },
+  {
     version: "8.8.0",
     date: "2026-11-08",
     title: "Revisão por disciplina, Ella via NVIDIA e pentest",
