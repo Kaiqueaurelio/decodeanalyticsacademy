@@ -1153,7 +1153,7 @@ export default function ApostilaReaderPage() {
                     {currentLesson?.estimated_minutes || 12} min
                   </span>
                 </div>
-                <h1 className="break-words font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl md:text-4xl">
+                <h1 className="break-words font-display text-xl font-semibold leading-snug tracking-tight sm:text-3xl md:text-4xl">
                   {currentLesson?.title}
                 </h1>
                 {currentLesson?.date && (

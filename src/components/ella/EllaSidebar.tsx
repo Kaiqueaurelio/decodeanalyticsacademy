@@ -78,7 +78,7 @@ export function EllaSidebar() {
           <Button
             aria-label="Abrir Ella"
             className={cn(
-              "h-14 w-14 rounded-full shadow-[0_8px_30px_rgba(168,85,247,0.3)] p-0 overflow-hidden bg-background cursor-grab active:cursor-grabbing",
+              "h-11 w-11 sm:h-14 sm:w-14 rounded-full shadow-[0_8px_30px_rgba(168,85,247,0.3)] p-0 overflow-hidden bg-background cursor-grab active:cursor-grabbing",
               "ring-2 ring-primary/60 hover:scale-110 transition-all duration-300 active:scale-95",
               "border-2 border-background"
             )}

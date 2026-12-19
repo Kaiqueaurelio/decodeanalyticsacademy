@@ -95,21 +95,25 @@
 
 @media (max-width: 640px) {
   .reader-prose {
-    font-size: 16px;
-    line-height: 1.65;
-    overflow-wrap: anywhere;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 15.5px;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+    padding-bottom: 7rem;
   }
+  .reader-prose p { margin-bottom: 0.85em; }
 
-  .reader-prose h1 { font-size: 1.55rem; }
-  .reader-prose h2 { font-size: 1.3rem; }
-  .reader-prose h3 { font-size: 1.1rem; }
-  .reader-prose h4 { font-size: 0.95rem; }
+  .reader-prose h1 { font-size: 1.25rem; }
+  .reader-prose h2 { font-size: 1.12rem; }
+  .reader-prose h3 { font-size: 1rem; }
+  .reader-prose h4 { font-size: 0.9rem; }
   .reader-prose h1,
   .reader-prose h2,
   .reader-prose h3,
   .reader-prose h4 {
-    margin-top: 1.5em;
-    overflow-wrap: anywhere;
+    margin-top: 1.2em;
+    margin-bottom: 0.45em;
+    overflow-wrap: break-word;
   }
 
   .reader-prose blockquote {

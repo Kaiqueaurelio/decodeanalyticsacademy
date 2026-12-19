@@ -115,17 +115,18 @@ export default function LoginPage() {
 
   const authSettling = authLoading || !isSessionHydrated || status === 'loading' || status === 'hydrating';
 
-  const scheduleSubmitStatusReset = () => {
+  const scheduleSubmitStatusReset = (ms: number = motionTokens.duration.success) => {
     if (submitStatusResetRef.current !== null) window.clearTimeout(submitStatusResetRef.current);
     submitStatusResetRef.current = window.setTimeout(() => {
       setSubmitStatus('idle');
       submitStatusResetRef.current = null;
-    }, motionTokens.duration.success);
+    }, ms);
   };
 
   const showTransientError = () => {
     setSubmitStatus('error');
-    scheduleSubmitStatusReset();
+    // Dominó do erro dura ~1,55s (1,1s + atrasos); resetar antes cortava a queda no meio.
+    scheduleSubmitStatusReset(1600);
   };
 
   const showTransientSuccess = () => {
