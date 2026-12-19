@@ -136,15 +136,15 @@ function renderInline(input: string): { __html: string } {
   const mathPlaceholders: string[] = [];
   let safe = input
     .replace(/\$\$([\s\S]+?)\$\$/g, (_m, tex) => {
-      mathPlaceholders.push(renderMathToHTML(String(tex).trim(), true));
+      mathPlaceholders.push(renderMathToHTML(normalizeTex(String(tex)), true));
       return `${MATH_TOKEN_PREFIX}${mathPlaceholders.length - 1}__`;
     })
-    .replace(/\\\[([\s\S]+?)\\\]/g, (_m, tex) => {
-      mathPlaceholders.push(renderMathToHTML(String(tex).trim(), true));
+    .replace(/\\{1,2}\[([\s\S]+?)\\{1,2}\]/g, (_m, tex) => {
+      mathPlaceholders.push(renderMathToHTML(normalizeTex(String(tex)), true));
       return `${MATH_TOKEN_PREFIX}${mathPlaceholders.length - 1}__`;
     })
-    .replace(/\\\(([\s\S]+?)\\\)/g, (_m, tex) => {
-      mathPlaceholders.push(renderMathToHTML(String(tex).trim(), false));
+    .replace(/\\{1,2}\(([\s\S]+?)\\{1,2}\)/g, (_m, tex) => {
+      mathPlaceholders.push(renderMathToHTML(normalizeTex(String(tex)), false));
       return `${MATH_TOKEN_PREFIX}${mathPlaceholders.length - 1}__`;
     })
     .replace(/(^|[^\\$])\$([^$]{1,300}?)\$(?!\d)/g, (full, pre, tex) => {
@@ -161,13 +161,13 @@ function renderInline(input: string): { __html: string } {
         || /[δ∈Σ≈≤≥≠αβγθλμπ∞→←±×÷√]/.test(t)
         || /^[a-zA-Z]\s*[=+\-*/<>]/.test(t);
       if (!looksMath) return full;
-      mathPlaceholders.push(renderMathToHTML(t, false));
+      mathPlaceholders.push(renderMathToHTML(normalizeTex(t), false));
       return `${pre}${MATH_TOKEN_PREFIX}${mathPlaceholders.length - 1}__`;
     });
 
   // Comandos LaTeX soltos, sem delimitadores (\in, \subseteq, \delta...):
   // viram o símbolo em vez de vazar crus ou sumir.
-  safe = safe.replace(/\\(delta|Delta|alpha|beta|gamma|theta|lambda|mu|pi|sigma|Sigma|in|subseteq|subset|supseteq|approx|leq|geq|neq|infty|to|times|cdot|div|pm|sqrt|log|ln|emptyset|forall|exists|land|lor|neg|oplus|otimes|cap|cup|mid|parallel|perp|angle|degree)\b/g,
+  safe = safe.replace(/\\{1,2}(delta|Delta|alpha|beta|gamma|theta|lambda|mu|pi|sigma|Sigma|in|subseteq|subset|supseteq|approx|leq|geq|neq|infty|to|times|cdot|div|pm|sqrt|log|ln|emptyset|forall|exists|land|lor|neg|oplus|otimes|cap|cup|mid|parallel|perp|angle|degree)\b/g,
     (_m, name: string) => ({ ...LATEX_SYMBOL_NAMES, subseteq: '⊆', subset: '⊂', supseteq: '⊇', log: 'log', ln: 'ln', emptyset: '∅', forall: '∀', exists: '∃', land: '∧', lor: '∨', neg: '¬', oplus: '⊕', otimes: '⊗', cap: '∩', cup: '∪', mid: '∣', parallel: '∥', perp: '⊥', angle: '∠', degree: '°' } as Record<string, string>)[name] || name);
 
   // Expoentes e índices escritos em texto puro, fora de delimitadores LaTeX.
@@ -496,6 +496,43 @@ function extractHtmlTableFragments(text: string, token: (index: number) => strin
     .replace(/<(td|th)\b[\s\S]*?<\/\1\s*>(?:\s*<(td|th)\b[\s\S]*?<\/\2\s*>)*/gi, capture);
 }
 
+
+const MATH_SYMBOL_TO_COMMAND: Record<string, string> = {
+  'δ': '\\delta', 'Δ': '\\Delta', 'λ': '\\lambda', 'Σ': '\\Sigma', 'σ': '\\sigma',
+  'Γ': '\\Gamma', '⊆': '\\subseteq', '⊂': '\\subset', '∈': '\\in', 'α': '\\alpha',
+  'β': '\\beta', 'γ': '\\gamma', 'θ': '\\theta', 'μ': '\\mu', 'π': '\\pi',
+  '≈': '\\approx', '≤': '\\leq', '≥': '\\geq', '≠': '\\neq', '∞': '\\infty',
+  '→': '\\to', '×': '\\times', '·': '\\cdot', '±': '\\pm', '√': '\\sqrt',
+};
+
+/** Normaliza o TeX interno: barra duplicada e símbolo com barra viram comando. */
+function normalizeTex(tex: string): string {
+  return tex
+    .replace(/\\([δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√])/g, (_m, sym: string) => MATH_SYMBOL_TO_COMMAND[sym] || sym)
+    .replace(/\\\\([a-zA-Z]+)/g, '\\$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Causa raiz da 4ª rodada: delimitadores math em linhas separadas (com
+ * linhas em branco entre eles) eram partidos em parágrafos distintos e os
+ * comandos convertidos para símbolo mantendo a barra (\delta -> \δ).
+ * Aqui os blocos math são extraídos ANTES de qualquer conversão, colapsados
+ * numa linha só e devolvidos como $$...$$ / \(...\) para o renderInline
+ * renderizar com KaTeX. Fora de cercas de código apenas.
+ */
+function normalizeMathBlocks(text: string): string {
+  const collapse = (tex: string) => normalizeTex(tex);
+  return text
+    // \[ ... \] e \[ ... \] multilinha (inclusive linhas em branco dentro)
+    .replace(/\\{1,2}\[([\s\S]+?)\\{1,2}\]/g, (_m, tex: string) => `\n\n$$${collapse(tex)}$$\n\n`)
+    // $$ ... $$ multilinha
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_m, tex: string) => `\n\n$$${collapse(tex)}$$\n\n`)
+    // \( ... \) e \( ... \) multilinha
+    .replace(/\\{1,2}\(([\s\S]+?)\\{1,2}\)/g, (_m, tex: string) => `\\(${collapse(tex)}\\)`);
+}
+
 /** Quebra o conteúdo de uma seção em blocos tipados. */
 function parseBlocks(rawInput: string, depth = 0): Block[] {
   const blocks: Block[] = [];
@@ -512,6 +549,10 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
     .replace(/^([ \t]*)(?:\\`){3,}/gm, '$1```')
     // <br> como quebra de linha (tabelas/listas coladas por importador)
     .replace(/<br\s*\/?>/gi, '\n');
+  // Math antes de tudo: blocos \\[...\\] partidos em linhas viram $$...$$ numa linha.
+  pre = pre.split(/(^```[\s\S]*?^```|^~~~[\s\S]*?^~~~)/gm)
+    .map((part) => (/^(```|~~~)/.test(part) ? part : normalizeMathBlocks(part)))
+    .join('');
   const raw = wrapInferredCodeBlocks(pre);
   const htmlTables: string[] = [];
   const tableToken = (index: number) => `${HTML_TABLE_TOKEN_PREFIX}${index}__`;
@@ -717,11 +758,24 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       }
 
       // tabela markdown: detecta cabeçalho + separador
-      const stripRowPrefix = (t: string) => t.replace(/^(?:[-*+]|\d+[.)])\s+(?=\|)/, '').replace(/^#{1,6}\s+(?=\|)/, '');
+      const stripRowPrefix = (t: string) => t.trim()
+        .replace(/^(?:>\s*)+(?=\|)/, '')
+        .replace(/^(?:[-*+]|\d+[.)])\s+(?=\|)/, '')
+        .replace(/^#{1,6}\s+(?=\|)/, '');
       const isTableRow = (rawT: string) => { const t = stripRowPrefix(rawT); return t.includes('|') && t.split('|').length >= 2 && /[A-Za-zÀ-ÿ0-9]/.test(t); };
-      const isTableSep = (t: string) => /^[|\s:.-]+$/.test(t) && t.includes('-') && t.includes('|');
-      const splitRow = (rawT: string) => stripRowPrefix(rawT).replace(/^\|/, '').replace(/\|$/, '')
-        .replace(/\\\|/g, '\u0001').split('|').map((c) => c.trim().replace(/\u0001/g, '|'));
+      const isTableSep = (rawT: string) => { const t = stripRowPrefix(rawT); return /^[|\s:.-]+$/.test(t) && t.includes('-') && t.includes('|'); };
+      // Pipes duplicados nas pontas/meio ('|| Conceito || Definição ||') e
+      // células vazias extremas ('| | --- | --- | | |') normalizam antes do parse.
+      const splitRow = (rawT: string) => {
+        const cells = stripRowPrefix(rawT)
+          .replace(/\\\|/g, '\u0001')
+          .replace(/\|{2,}/g, '|')
+          .replace(/^\|/, '').replace(/\|$/, '')
+          .split('|').map((c) => c.trim().replace(/\u0001/g, '|'));
+        while (cells.length > 1 && cells[0] === '') cells.shift();
+        while (cells.length > 1 && cells[cells.length - 1] === '') cells.pop();
+        return cells;
+      };
       if (isTableRow(trimmed) && i + 1 < lines.length && isTableSep(lines[i + 1].trim())) {
         flushParagraph();
         const header = splitRow(trimmed);

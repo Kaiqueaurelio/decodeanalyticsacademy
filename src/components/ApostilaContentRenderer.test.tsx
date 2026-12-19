@@ -288,3 +288,36 @@ describe('terceira rodada — variantes tabela/fórmula', () => {
     expect(container.textContent).toContain('depois');
   });
 });
+
+describe('quarta rodada — causa raiz math/tabelas', () => {
+  it('bloco math com delimitadores em linhas separadas e escapes duplicados', () => {
+    const content = '\\\\[\n\n\\\\delta(S_0,A)=S_1\n\n\\\\]\n\n\\[\nY=\\lambda(S,X)\n\\]\n\n\\[ \\Sigma \\subseteq \\Gamma \\]\n\n\\[ O(\\log n) \\]\n\n\\[ S_T \\xrightarrow{X_T} S_{T+1} \\]\n\nestado \\(S_0\\) inicial.';
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    expect(container.querySelectorAll('.katex').length).toBe(6);
+    expect(container.textContent).not.toContain('\\[');
+    expect(container.textContent).not.toContain('\\δ');
+    expect(container.textContent).not.toContain('\\delta');
+  });
+  it('math inline $x$ não some nem cola palavras', () => {
+    const { container } = render(<ApostilaContentRenderer content={'o valor de $x$ recebe o próprio valor de $x$ somado a 2.\n\n$x = x + 2$\n\n- item com $x$ no meio da frase'} />);
+    expect(container.querySelectorAll('.katex').length).toBe(4);
+    expect(container.textContent).not.toContain('derecebe');
+    expect(container.textContent).not.toContain('desomado');
+    expect(container.textContent).toContain('recebe');
+  });
+  it('tabela com pipes duplicados nas pontas', () => {
+    const content = '|| Conceito || Definição ||\n| | --------------------- | ------------------------------------------------------------ | | |\n|| Decidível || Para sempre ||\n|| Indecidível || Não para ||';
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const table = container.querySelector('table');
+    expect(table).not.toBeNull();
+    expect(table?.textContent).toContain('Decidível');
+    expect(table?.textContent).toContain('Indecidível');
+    expect(table?.querySelectorAll('th').length).toBe(2);
+    expect(container.textContent).not.toContain('---------------------');
+  });
+  it('tabela indentada dentro de lista (Redes)', () => {
+    const content = '- Equipamentos:\n\n    | Equipamento | Camada |\n    | --- | --- |\n    | Hub | Física |\n    | Switch | Enlace |';
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    expect(container.querySelector('table')?.textContent).toContain('Switch');
+  });
+});
