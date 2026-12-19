@@ -70,9 +70,11 @@ export function AdminCreateUserDialog({ onCreated }: Props) {
       return;
     }
 
+    // Nunca exibir a senha inicial (nem no toast): ela é entregue ao aluno
+    // pelo canal combinado e trocada no primeiro acesso.
     toast.success('Aluno cadastrado e liberado para acessar.', {
-      description: `Senha inicial: ${password}`,
-      duration: 10000,
+      description: 'Entregue a senha inicial ao aluno pelo canal combinado; ele troca no primeiro acesso.',
+      duration: 8000,
     });
     reset();
     setOpen(false);
@@ -133,9 +135,16 @@ export function AdminCreateUserDialog({ onCreated }: Props) {
           </div>
 
           <div>
-            <Label className="text-xs">Senha inicial</Label>
+            <Label className="text-xs">Senha inicial <span className="text-muted-foreground">(gerada e oculta — não é exibida na tela)</span></Label>
             <div className="flex gap-2 mt-1.5">
-              <Input value={password} onChange={(e) => setPassword(e.target.value)} className="font-mono" />
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="font-mono"
+                aria-label="Senha inicial (oculta)"
+              />
               <Button type="button" variant="outline" size="icon" onClick={() => setPassword(randomPassword())} title="Gerar nova senha">
                 <RefreshCw className="h-4 w-4" />
               </Button>

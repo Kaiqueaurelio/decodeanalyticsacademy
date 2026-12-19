@@ -18,13 +18,15 @@ export function FlashcardSummaryWidget() {
       const { count: totalCount } = await supabase
         .from('flashcards')
         .select('*', { count: 'exact', head: true })
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .not('front', 'ilike', '[Teste%');
       setTotal(totalCount || 0);
 
       const { count: dueCount } = await supabase
         .from('flashcards')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', user.id)
+        .not('front', 'ilike', '[Teste%')
         .lte('next_review', new Date().toISOString());
       setDueToday(dueCount || 0);
     };

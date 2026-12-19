@@ -27,7 +27,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getSubjectColor } from '@/lib/subject-colors';
-import { BY_SEMESTER, canonicalSubjectKey, guessSemesterFromCategory, subjectKey } from '@/lib/subject-semester-map';
+import { BY_SEMESTER, canonicalSubjectKey, subjectKey } from '@/lib/subject-semester-map';
 import { ensureApostilaExists } from '@/lib/create-placeholder-apostila';
 import { logMaintenance } from '@/lib/maintenance-logger';
 import { AdminNotionGalleryCard } from './admin/AdminNotionGalleryCard';
@@ -43,6 +43,9 @@ import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
 import { downloadStudentPerformancePdf } from '@/lib/student-performance-report';
 import { fetchPlatformCounts, formatCount } from '@/lib/platform-counts';
+import { computeAdminHealth } from '@/lib/admin-health';
+import { auditApostilaPendencias, countByApostila } from '@/lib/apostila-pendencias';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 interface Props { 
@@ -111,6 +114,10 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
   const [fixedApostilas, setFixedApostilas] = useState<Record<string, string>>({});
   const [apostilas, setApostilas] = useState<ApostilaRow[]>([]);
   const [validationSummary, setValidationSummary] = useState<{ open_alerts: number; open_errors: number; apostilas_with_open_alerts: number } | null>(null);
+  // Fonte única com a tela Revisão (get_review_queue) e com a auditoria de
+  // pendências: null = ainda não consultado/falhou (nunca vira zero falso).
+  const [reviewPendingIds, setReviewPendingIds] = useState<string[] | null>(null);
+  const [incompleteIds, setIncompleteIds] = useState<string[] | null>(null);
   const [rankings, setRankings] = useState<Ranking[]>([]);
   const [engagement, setEngagement] = useState<{ day: string; apostilas: number; exercises: number }[]>([]);
   const [answerAccessLog, setAnswerAccessLog] = useState<AnswerAccessLog[]>([]);
@@ -182,7 +189,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
     try {
       const since = new Date(Date.now() - 6 * 86400000);
       since.setHours(0, 0, 0, 0);
-      const [counts, c, l, list, rank, views, answers, fixedData, validation] = await Promise.all([
+      const [counts, c, l, list, rank, views, answers, fixedData, validation, reviewQueue, exerciseLinks, materialLinks, pageTexts] = await Promise.all([
         fetchPlatformCounts(supabase),
         supabase.from('apostila_comments').select('id', { count: 'exact', head: true }),
         supabase.from('apostila_likes').select('id', { count: 'exact', head: true }),
@@ -198,6 +205,10 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
         supabase.from('answers').select('created_at').gte('created_at', since.toISOString()).limit(5000),
         supabase.from('fixed_apostilas').select('semester, subject_key, apostila_id'),
         (supabase.rpc as any)('get_apostila_validation_dashboard', { _limit: 1 }),
+        (supabase.rpc as any)('get_review_queue'),
+        supabase.from('exercises').select('apostila_id').limit(5000),
+        supabase.from('apostila_materials').select('apostila_id').limit(5000),
+        supabase.from('apostila_pages').select('apostila_id, title, content').limit(5000),
       ]);
 
       const failed = [c, l, list, rank, views, answers, fixedData]
@@ -224,6 +235,24 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       }));
       if (!list.error) setApostilas(list.data || []);
       if (!validation.error && validation.data?.summary) setValidationSummary(validation.data.summary);
+      // Mesma fila da tela Revisão: pendente lá = pendente aqui.
+      if (!reviewQueue.error && Array.isArray(reviewQueue.data)) {
+        setReviewPendingIds(reviewQueue.data.map((item: any) => item.id).filter(Boolean));
+      }
+      // Mesma auditoria da tela Verificar Apostilas (glossário/exercícios/materiais).
+      if (!list.error && !exerciseLinks.error && !materialLinks.error && !pageTexts.error) {
+        const pageText: Record<string, string> = {};
+        for (const pg of pageTexts.data || []) {
+          pageText[pg.apostila_id] = `${pageText[pg.apostila_id] || ''} ${pg.title || ''} ${pg.content || ''}`;
+        }
+        const withPages = (list.data || []).map((a: any) => ({ ...a, content: `${a.content || ''} ${pageText[a.id] || ''}` }));
+        const audited = auditApostilaPendencias(
+          withPages,
+          countByApostila(exerciseLinks.data || []),
+          countByApostila(materialLinks.data || []),
+        );
+        setIncompleteIds(audited.filter((row) => row.missing.length > 0).map((row) => row.id));
+      }
       if (!rank.error) setRankings(rank.data || []);
 
       // Engajamento real dos últimos 7 dias
@@ -292,14 +321,13 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       if (categoryFilter === '__uncategorized' && a.category?.trim()) return false;
       if (categoryFilter !== 'all' && categoryFilter !== '__uncategorized' && a.category !== categoryFilter) return false;
       
-      // Filtro de semestre integrado: sem semestre gravado, usa o mapa
-      // disciplina -> semestre (mesma regra do dashboard do aluno).
+      // Filtro de semestre integrado
       if (filterSemester && filterSemester !== 'all') {
-        const rowSemester = (a as any).semester ?? guessSemesterFromCategory(a.category);
-        if (filterSemester === 'none') {
-          if (rowSemester !== null && rowSemester !== undefined) return false;
-        } else if (rowSemester === null || rowSemester === undefined || rowSemester.toString() !== filterSemester) {
-          return false;
+        const rowSemester = (a as any).semester;
+        if (rowSemester !== undefined && rowSemester !== null) {
+           if (rowSemester.toString() !== filterSemester) return false;
+        } else if (filterSemester !== '0' && filterSemester !== 'none') {
+           return false;
         }
       }
 
@@ -738,13 +766,15 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
         .trim();
       return text.length < 20;
     });
-    const issueIds = new Set([...withoutCategory, ...publishedEmpty].map((item) => item.id));
-    const diagnosticAffected = validationSummary?.apostilas_with_open_alerts ?? 0;
-    const affected = Math.max(issueIds.size, diagnosticAffected);
-    const healthy = Math.max(0, apostilas.length - affected);
-    const score = apostilas.length > 0 ? Math.round((healthy / apostilas.length) * 100) : 100;
-    return { drafts, staleDrafts, withoutCategory, publishedEmpty, score };
-  }, [apostilas, validationSummary]);
+    const health = computeAdminHealth({
+      apostilaIds: apostilas.map((item) => item.id),
+      structuralIssueIds: [...withoutCategory, ...publishedEmpty].map((item) => item.id),
+      diagnosticAffected: validationSummary ? validationSummary.apostilas_with_open_alerts : null,
+      reviewPendingIds,
+      incompleteIds,
+    });
+    return { drafts, staleDrafts, withoutCategory, publishedEmpty, ...health };
+  }, [apostilas, validationSummary, reviewPendingIds, incompleteIds]);
 
   const mostRecentlyEdited = useMemo(() => {
     return [...apostilas].sort((left, right) => {
@@ -755,11 +785,15 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
   }, [apostilas]);
 
 
-  if (loading) {
+  if (loading && apostilas.length === 0 && stats.apostilas === null) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-24" role="status" aria-label="Carregando painel administrativo">
-        <RefreshCw className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Carregando painel…</p>
+      <div className="space-y-4 px-2" role="status" aria-label="Carregando painel administrativo">
+        <Skeleton className="h-10 w-72" />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28 w-full" />)}
+        </div>
+        {[1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
+        <p className="text-xs text-muted-foreground">Carregando a Central… nenhum contador é zero até as fontes responderem.</p>
       </div>
     );
   }
@@ -816,11 +850,31 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
         <h2 className="text-base font-bold">Precisa de atenção</h2>
         {(() => {
           const items = [
-            (validationSummary?.open_errors ?? 0) > 0 && {
-              key: 'erros', tone: 'border-red-500/30 bg-red-500/5',
-              title: `${validationSummary!.open_errors} erro(s) crítico(s) no diagnóstico`,
+            (validationSummary?.open_alerts ?? 0) > 0 && {
+              key: 'erros', tone: (validationSummary!.open_errors > 0 ? 'border-red-500/30 bg-red-500/5' : 'border-amber-500/30 bg-amber-500/5'),
+              title: validationSummary!.open_errors > 0
+                ? `${validationSummary!.open_errors} erro(s) crítico(s) no diagnóstico`
+                : `${validationSummary!.open_alerts} alerta(s) aberto(s) no diagnóstico`,
               desc: `${validationSummary!.open_alerts} alerta(s) aberto(s) nas apostilas`,
               action: 'Verificar apostilas', tab: 'apostila-validation',
+            },
+            (contentHealth.reviewPending ?? 0) > 0 && {
+              key: 'revisao', tone: 'border-amber-500/30 bg-amber-500/5',
+              title: `${contentHealth.reviewPending} apostila(s) aguardando revisão`,
+              desc: 'Mesma fila da tela Revisão de apostilas — ainda não liberadas aos alunos',
+              action: 'Abrir Revisão', tab: '__route:/revisao',
+            },
+            (contentHealth.incomplete ?? 0) > 0 && {
+              key: 'incompletas', tone: 'border-amber-500/30 bg-amber-500/5',
+              title: `${contentHealth.incomplete} apostila(s) incompleta(s)`,
+              desc: 'Falta glossário, exercícios (mín. 5) ou materiais — auditoria de pendências',
+              action: 'Ver pendências', tab: 'apostila-validation',
+            },
+            !contentHealth.complete && {
+              key: 'fonte-indisponivel', tone: 'border-border bg-card',
+              title: 'Saúde ainda não confirmada',
+              desc: 'Uma das fontes (diagnóstico, revisão ou pendências) não respondeu — o percentual não é 100% até ela responder',
+              action: 'Sincronizar', tab: '__reload',
             },
             contentHealth.publishedEmpty.length > 0 && {
               key: 'vazias', tone: 'border-red-500/30 bg-red-500/5',
@@ -845,7 +899,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
             return (
               <p className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                Nenhuma pendência crítica agora. Saúde das apostilas em {contentHealth.score}%.
+                Nenhuma pendência agora. Saúde das apostilas em {contentHealth.score}% (diagnóstico, revisão e pendências conferidos).
               </p>
             );
           }
@@ -855,7 +909,11 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                 <button
                   key={item.key}
                   type="button"
-                  onClick={() => onNavigate(item.tab)}
+                  onClick={() => {
+                    if (item.tab === '__reload') void load();
+                    else if (item.tab.startsWith('__route:')) navigate(item.tab.slice('__route:'.length));
+                    else onNavigate(item.tab);
+                  }}
                   className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${item.tone}`}
                 >
                   <span>
@@ -1004,7 +1062,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                   Saúde das Apostilas
                 </CardTitle>
                 <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">
-                  {contentHealth.score}% OK
+                  {contentHealth.score === null ? 'SAÚDE —' : `${contentHealth.score}% OK`}
                 </Badge>
               </div>
               <CardDescription>Auditoria automática de renderização</CardDescription>
@@ -1016,9 +1074,9 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                   <div className="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-3">
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-muted-foreground">Integridade Visual</span>
-                      <span className="font-mono text-emerald-500">{contentHealth.score === 100 ? 'STATUS: NOMINAL' : 'STATUS: REQUER ATENÇÃO'}</span>
+                      <span className="font-mono text-emerald-500">{contentHealth.score === null ? 'STATUS: AGUARDANDO FONTES' : contentHealth.score === 100 ? 'STATUS: NOMINAL' : 'STATUS: REQUER ATENÇÃO'}</span>
                     </div>
-                    <Progress value={contentHealth.score} className="h-2" />
+                    <Progress value={contentHealth.score ?? 0} className="h-2" aria-label={contentHealth.score === null ? 'Saúde ainda não confirmada' : `Saúde das apostilas em ${contentHealth.score}%`} />
                   </div>
 
                   {/* Lista de Alertas */}
@@ -1094,6 +1152,30 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                       </div>
                     )}
 
+                    {(contentHealth.reviewPending ?? 0) > 0 && (
+                      <button type="button" onClick={() => navigate('/revisao')} className="flex w-full items-center justify-between p-3 rounded-xl bg-amber-500/5 border border-amber-500/10 hover:bg-amber-500/10 transition-colors text-left">
+                        <div className="flex items-center gap-3">
+                          <AlertTriangle className="h-4 w-4 text-amber-500" />
+                          <div className="text-sm">
+                            <p className="font-medium">{contentHealth.reviewPending} aguardando revisão</p>
+                            <p className="text-[10px] text-muted-foreground">Mesma fila da tela Revisão de apostilas</p>
+                          </div>
+                        </div>
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    )}
+                    {(contentHealth.incomplete ?? 0) > 0 && (
+                      <button type="button" onClick={() => onNavigate('apostila-validation')} className="flex w-full items-center justify-between p-3 rounded-xl bg-amber-500/5 border border-amber-500/10 hover:bg-amber-500/10 transition-colors text-left">
+                        <div className="flex items-center gap-3">
+                          <AlertTriangle className="h-4 w-4 text-amber-500" />
+                          <div className="text-sm">
+                            <p className="font-medium">{contentHealth.incomplete} incompleta(s)</p>
+                            <p className="text-[10px] text-muted-foreground">Glossário, exercícios ou materiais faltando</p>
+                          </div>
+                        </div>
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    )}
                     {contentHealth.score === 100 && (
                       <div className="py-12 text-center space-y-3">
                         <div className="mx-auto h-12 w-12 rounded-full bg-emerald-500/10 flex items-center justify-center">

@@ -294,11 +294,11 @@ export function ApostilaValidationDashboard({ externalQuery = '' }: { externalQu
             </div>
           )}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-            <MetricCard label="Validações" value={dataUnavailable ? '—' : summary.total_runs} icon={<Activity className="h-4 w-4" />} />
-            <MetricCard label="Alertas abertos" value={dataUnavailable ? '—' : summary.open_alerts} tone={dataUnavailable ? 'warning' : summary.open_alerts ? 'warning' : 'ok'} icon={<AlertTriangle className="h-4 w-4" />} />
-            <MetricCard label="Erros críticos" value={dataUnavailable ? '—' : summary.open_errors} tone={dataUnavailable ? 'warning' : summary.open_errors ? 'error' : 'ok'} icon={<ShieldAlert className="h-4 w-4" />} />
-            <MetricCard label="Apostilas afetadas" value={dataUnavailable ? '—' : summary.apostilas_with_open_alerts} tone={dataUnavailable ? 'warning' : summary.apostilas_with_open_alerts ? 'warning' : 'ok'} icon={<BookOpen className="h-4 w-4" />} />
-            <MetricCard label="Última execução" value={dataUnavailable ? 'Não disponível' : formatDate(summary.last_run_at)} compact icon={<Clock3 className="h-4 w-4" />} />
+            <MetricCard label="Validações" value={dataUnavailable || loading ? '—' : summary.total_runs} icon={<Activity className="h-4 w-4" />} />
+            <MetricCard label="Alertas abertos" value={dataUnavailable || loading ? '—' : summary.open_alerts} tone={dataUnavailable ? 'warning' : summary.open_alerts ? 'warning' : 'ok'} icon={<AlertTriangle className="h-4 w-4" />} />
+            <MetricCard label="Erros críticos" value={dataUnavailable || loading ? '—' : summary.open_errors} tone={dataUnavailable ? 'warning' : summary.open_errors ? 'error' : 'ok'} icon={<ShieldAlert className="h-4 w-4" />} />
+            <MetricCard label="Apostilas afetadas" value={dataUnavailable || loading ? '—' : summary.apostilas_with_open_alerts} tone={dataUnavailable ? 'warning' : summary.apostilas_with_open_alerts ? 'warning' : 'ok'} icon={<BookOpen className="h-4 w-4" />} />
+            <MetricCard label="Última execução" value={dataUnavailable || loading ? '—' : formatDate(summary.last_run_at)} compact icon={<Clock3 className="h-4 w-4" />} />
           </div>
 
           <div className="relative">

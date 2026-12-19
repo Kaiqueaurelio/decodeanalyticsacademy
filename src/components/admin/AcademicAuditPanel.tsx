@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import jsPDF from 'jspdf';
 import { autoLinkApostila } from '@/lib/auto-link-materials';
 import { SECURITY_COPY } from '@/lib/security-copy';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type AuditLog = {
   id: string;
@@ -246,6 +247,11 @@ export function AcademicAuditPanel() {
 
         <ScrollArea className="h-[500px] rounded-md border border-border/50">
           <div className="p-4 space-y-3">
+            {loading && logs.length === 0 && (
+              <div className="space-y-2" role="status" aria-label="Carregando registros de auditoria">
+                {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-20 w-full" />)}
+              </div>
+            )}
             {paginated.map(l => {
               const p = profiles[l.user_id];
               const isCritical = l.event_type === 'essay_model_answer_revealed' || l.event_type === 'login_failed';

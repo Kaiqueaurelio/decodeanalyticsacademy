@@ -48,6 +48,10 @@ export function ApostilaMaterialsManager({ apostilaId, apostilaTitle, open: open
     else setInternalOpen(v);
   };
   const [linked, setLinked] = useState<LinkedMaterial[]>([]);
+  // Contagem do botão: null = ainda não consultou. Antes o botão mostrava
+  // "Materiais (0)" sempre, porque a lista só carregava ao abrir o diálogo —
+  // mesmo com arquivos vinculados (e 103 materiais no acervo).
+  const [linkedCount, setLinkedCount] = useState<number | null>(null);
   const [allMaterials, setAllMaterials] = useState<{ id: string; title: string; type: string; file_url: string | null; description: string | null }[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
@@ -83,11 +87,31 @@ export function ApostilaMaterialsManager({ apostilaId, apostilaTitle, open: open
 
     const cleanLinkedItems = dedupeByMaterialName(linkedItems, (item) => item.material);
     setLinked(cleanLinkedItems);
+    setLinkedCount(cleanLinkedItems.length);
     setAllMaterials(dedupeByMaterialName(mats || [], (material) => material));
     setLoading(false);
   };
 
   useEffect(() => { if (open) load(); }, [open, apostilaId]);
+
+  // Contagem leve ao montar (só vínculos desta apostila, deduplicada pelo
+  // mesmo critério do diálogo) para o botão nunca exibir zero falso.
+  useEffect(() => {
+    if (hideTrigger) return;
+    let cancelled = false;
+    (async () => {
+      const { data: links, error } = await supabase
+        .from('apostila_materials').select('material_id').eq('apostila_id', apostilaId);
+      if (cancelled || error) return;
+      const ids = [...new Set((links || []).map((l: any) => l.material_id).filter(Boolean))];
+      if (ids.length === 0) { setLinkedCount(0); return; }
+      const { data: mats, error: matsError } = await supabase
+        .from('materials').select('id, title').in('id', ids);
+      if (cancelled || matsError) return;
+      setLinkedCount(dedupeByMaterialName(mats || [], (m) => m).length);
+    })();
+    return () => { cancelled = true; };
+  }, [apostilaId, hideTrigger]);
 
   const linkedKeys = new Set(linked.map(l => materialDedupeKey(l.material)));
   const available = allMaterials.filter(m => !linkedKeys.has(materialDedupeKey(m)) && (!search.trim() || m.title.toLowerCase().includes(search.toLowerCase())));
@@ -189,7 +213,7 @@ export function ApostilaMaterialsManager({ apostilaId, apostilaTitle, open: open
     <>
       {!hideTrigger && (
         <Button size="sm" variant="outline" className="text-xs gap-1.5" onClick={() => setOpen(true)}>
-          <Paperclip className="h-3 w-3" /> {triggerLabel} ({linked.length})
+          <Paperclip className="h-3 w-3" /> {triggerLabel} ({linkedCount === null ? '…' : linkedCount})
         </Button>
       )}
 

@@ -6,7 +6,7 @@ import { AppImage } from '@/components/ui/app-image';
 import { highlightCode } from '@/lib/shiki-highlighter';
 import { cn } from '@/lib/utils';
 import { renderMathToHTML } from '@/lib/math-render';
-import { normalizeMarkdownEscapes, normalizeRichContent, normalizeSectionTitle } from '@/lib/content-formatting';
+import { fixKnownAccents, isSubstantialDuplicateContent, normalizeMarkdownEscapes, normalizeRichContent, normalizeSectionTitle } from '@/lib/content-formatting';
 import { ProfessionalAudioPlayer } from './ProfessionalAudioPlayer';
 import { AudioQuizSystem } from './AudioQuizSystem';
 import { useQuery } from '@tanstack/react-query';
@@ -126,35 +126,6 @@ function normalizeExoticChars(value: string): string {
     .replace(/[＊∗✱✳]/g, '*');
 }
 
-/**
- * Acentos perdidos na importação, só palavras conhecidas e seguras
- * (mesma lista da migration): corrige na exibição sem tocar outras
- * palavras nem código (renderInline/heading, não bloco de código).
- */
-const KNOWN_ACCENT_FIXES: Array<[RegExp, string]> = [
-  [/\bINTRODUCAO\b/g, 'INTRODUÇÃO'],
-  [/\bIntroducao\b/g, 'Introdução'],
-  [/\bintroducao\b/g, 'introdução'],
-  [/\bREFERENCIAS\b/g, 'REFERÊNCIAS'],
-  [/\bReferencias\b/g, 'Referências'],
-  [/\breferencias\b/g, 'referências'],
-  [/\bCOMUTACAO\b/g, 'COMUTAÇÃO'],
-  [/\bComutacao\b/g, 'Comutação'],
-  [/\bcomutacao\b/g, 'comutação'],
-  [/\bPRECISAO\b/g, 'PRECISÃO'],
-  [/\bPrecisao\b/g, 'Precisão'],
-  [/\bprecisao\b/g, 'precisão'],
-  [/\bAPROXIMACAO\b/g, 'APROXIMAÇÃO'],
-  [/\bAproximacao\b/g, 'Aproximação'],
-  [/\baproximacao\b/g, 'aproximação'],
-];
-
-function fixKnownAccents(value: string): string {
-  let out = value;
-  for (const [re, replacement] of KNOWN_ACCENT_FIXES) out = out.replace(re, replacement);
-  return out;
-}
-
 /** Placeholder editorial nunca vai para o aluno; frase fica limpa. */
 function removeEditorialPlaceholders(value: string): string {
   return value
@@ -225,7 +196,36 @@ function cleanLegacyChips(value: string): string {
  * em span. Multiplicação entre números (2 * 3) e negrito/itálico válidos
  * não são tocados.
  */
+/**
+ * Negrito partido por tags inline (ENEM/Grafos/Redes/Aspectos):
+ * `**<span>Vértices</span>**`, `<strong>**Vértices**</strong>`,
+ * `<span>**Disciplina:**</span>`, `**<span>Comutação</span> de pacotes**`,
+ * `*<span>*Vértices*</span>*`. O parser markdown não casa ** com tag no
+ * meio e a limpeza de órfãos comia só um lado, deixando ** cru na tela.
+ * Normaliza para negrito comum antes de qualquer outra
+ * regra. Só tags inline; bloco (p/div/li/br) nunca é atravessado.
+ */
+function normalizeSplitBold(value: string): string {
+  const stripInlineTags = (inner: string) =>
+    inner.replace(/<\/?(?:span|strong|em|b|i|u|small|mark)\b[^>]*>/gi, '');
+  return value
+    // *<span>*texto*</span>* e *<em>*</em>texto<em>*</em>*
+    .replace(/\*<(?:span|em|i)\b[^>]*>\*([^*<>]{1,200}?)\*<\/(?:span|em|i)>\*/gi, '**$1**')
+    .replace(/\*<(?:span|em|i)\b[^>]*>\*<\/(?:span|em|i)>([^*<>]{1,200}?)<(?:span|em|i)\b[^>]*>\*<\/(?:span|em|i)>\*/gi, '**$1**')
+    // <strong>**texto**</strong> / <span>**texto:**</span>
+    .replace(/<(?:strong|b|span|em|i)\b[^>]*>\s*\*\*([^*]{1,300}?)\*\*\s*<\/(?:strong|b|span|em|i)>/gi,
+      (_m, inner: string) => `<strong>${stripInlineTags(inner).trim()}</strong>`)
+    // **<span>texto</span> resto** — tags inline dentro do par viram texto
+    .replace(/\*\*([^*]{1,300}?)\*\*/g, (full, inner: string) => {
+      if (!/<(?:span|strong|em|b|i|u|small|mark)\b/i.test(inner)) return full;
+      if (/<(?:p|div|li|ul|ol|h[1-6]|br|table|tr|td)\b/i.test(inner)) return full;
+      const text = stripInlineTags(inner).replace(/\s+/g, ' ').trim();
+      return text ? `**${text}**` : full;
+    });
+}
+
 function cleanStrayAsterisks(value: string): string {
+  value = normalizeSplitBold(value);
   // ** sem par na mesma linha é órfão; **texto** válido fica para o markdown.
   let inFence = false;
   value = value.split('\n').map((line) => {
@@ -998,9 +998,9 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       // Item de lista salvo como heading (## * VLANs;) vira item, sem o *.
       const hMatch = trimmed.match(/^(#{1,6})\s*(.+)$/);
       if (hMatch && isTableSep(trimmed)) { i++; continue; }
-      if (hMatch && /^[*+\-•]\s*\S/.test(hMatch[2].trim())) {
+      if (hMatch && /^[*+\-•](?!\*)\s*\S/.test(hMatch[2].trim())) {
         flushParagraph();
-        blocks.push({ type: 'list', items: [hMatch[2].trim().replace(/^[*+\-•]\s*/, '')], ordered: false });
+        blocks.push({ type: 'list', items: [hMatch[2].trim().replace(/^[*+\-•](?!\*)\s*/, '')], ordered: false });
         i++; continue;
       }
       if (hMatch && !isTableRow(trimmed)) {
@@ -1310,7 +1310,7 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
           items.push(itemLine
             .replace(/<\/?(?:p|div|li)\b[^>]*>/gi, '')
             .replace(/^#{1,6}\s*/, '')
-            .replace(/^[*+•]\s*/, '')
+            .replace(/^[*+•](?!\*)\s*/, '')
             .trim());
           j = k + 1;
           while (j < lines.length && !lines[j].trim()) j++;
@@ -1324,7 +1324,7 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       }
 
       // lista (não-ordenada ou ordenada)
-      const ulMatch = trimmed.match(/^(?:[*+\-•]\s+|\*(?!\*)\s*)(.+)$/);
+      const ulMatch = trimmed.match(/^(?:[*+\-•]\s+|\*(?![*\s<])\s*)(.+)$/);
       const olMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
       if (ulMatch || olMatch) {
         flushParagraph();
@@ -1332,10 +1332,10 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
         const items: string[] = [];
         // Item com marcador duplicado ('- * NAT;') perde o segundo marcador;
         // item que é só o marcador ('- *', de <li>*</li>) é descartado.
-        const cleanItem = (raw: string) => raw.trim().replace(/^[*+•]\s*/, '').trim();
+        const cleanItem = (raw: string) => raw.trim().replace(/^[*+•](?!\*)\s*/, '').trim();
         while (i < lines.length) {
           const t = lines[i].trim();
-          const u = t.match(/^(?:[*+\-•]\s+|\*(?!\*)\s*)(.+)$/);
+          const u = t.match(/^(?:[*+\-•]\s+|\*(?![*\s<])\s*)(.+)$/);
           const o = t.match(/^\d+[.)]\s+(.+)$/);
           if (ordered && o) { const it = cleanItem(o[1]); if (it && !/^[*•]$/.test(it)) items.push(it); i++; }
           else if (!ordered && u) { const it = cleanItem(u[1]); if (it && !/^[*•]$/.test(it)) items.push(it); i++; }
@@ -1399,17 +1399,26 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
     .replace(/[^a-zA-Z0-9]+/g, ' ')
     .trim().toLowerCase();
   const seen = new Set<string>();
+  const keptFingerprints: string[] = [];
   const deduped: Block[] = [];
   for (let idx = 0; idx < merged.length; idx++) {
     const b = merged[idx];
     const fp = fingerprint(b);
     const substantial = fp.length >= 50 && b.type !== 'heading';
-    if (substantial && seen.has(fp)) {
+    // NP1+NP2 na mesma parte: corpo quase igual com edição leve não é
+    // idêntico — similaridade alta (shingles) com tamanhos comparáveis
+    // também é cópia. Bloco curto ou com conteúdo único fica.
+    const nearDuplicate = substantial && fp.length >= 200 && keptFingerprints.some(
+      (kept) => kept.length >= 200
+        && Math.min(kept.length, fp.length) / Math.max(kept.length, fp.length) >= 0.55
+        && isSubstantialDuplicateContent(kept, fp),
+    );
+    if (substantial && (seen.has(fp) || nearDuplicate)) {
       const prevKept = deduped[deduped.length - 1];
       if (prevKept?.type === 'heading' && seen.has(`h:${fingerprint(prevKept)}`)) deduped.pop();
       continue;
     }
-    if (substantial) seen.add(fp);
+    if (substantial) { seen.add(fp); keptFingerprints.push(fp); }
     if (b.type === 'heading' && fp) {
       const next = merged[idx + 1];
       const nextFp = next ? fingerprint(next) : '';

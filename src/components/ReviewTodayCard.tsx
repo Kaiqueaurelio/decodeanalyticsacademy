@@ -18,6 +18,7 @@ export function ReviewTodayCard() {
         .from('flashcards')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', user.id)
+        .not('front', 'ilike', '[Teste%')
         .or(`next_review.lte.${new Date().toISOString()},next_review.is.null`);
       setDueCount(count || 0);
     })();

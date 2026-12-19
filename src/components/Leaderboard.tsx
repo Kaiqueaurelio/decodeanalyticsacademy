@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { levelFromXp } from '@/lib/student-stats';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Crown, Medal, Award } from 'lucide-react';
@@ -27,7 +28,7 @@ export function Leaderboard() {
     setRanking((data as LeaderboardRpcEntry[]).map(entry => ({
       user_id: entry.user_id,
       xp_points: entry.xp_points,
-      level: entry.level,
+      level: levelFromXp(entry.xp_points),
       full_name: entry.full_name || 'Anonimo',
     })));
   };

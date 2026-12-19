@@ -114,7 +114,7 @@ export function VersionHistoryPanel() {
           </div>
           <div>
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold flex items-center gap-1">
-              <Clock className="h-3 w-3" /> Versão registrada em
+              <Clock className="h-3 w-3" /> Build gerado em
             </p>
             <p className="text-sm font-medium mt-1">
               {build.buildTime ? formatDate(build.buildTime) : '—'}
@@ -167,18 +167,18 @@ export function VersionHistoryPanel() {
       {/* Linha do tempo */}
       <ol className="relative space-y-4 sm:pl-6">
         <span className="hidden sm:block absolute left-[7px] top-2 bottom-2 w-px bg-border" aria-hidden />
-        {releases.map((release, index) => (
+        {releases.map((release) => (
           <li key={release.version} className="relative">
             <span
               className={`hidden sm:block absolute -left-6 top-5 h-3.5 w-3.5 rounded-full border-2 border-background ${
-                index === 0 ? 'bg-primary' : 'bg-muted-foreground/40'
+                release.version === build.version ? 'bg-primary' : 'bg-muted-foreground/40'
               }`}
               aria-hidden
             />
             <Card className="p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-sm font-bold">v{release.version}</span>
-                {index === 0 && <Badge className="text-[10px]">Atual</Badge>}
+                {release.version === build.version && <Badge className="text-[10px]">Atual</Badge>}
                 <span className="text-xs text-muted-foreground">{formatDate(release.date)}</span>
               </div>
               <h3 className="mt-1 font-semibold">{release.title}</h3>

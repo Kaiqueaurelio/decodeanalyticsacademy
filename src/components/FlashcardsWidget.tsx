@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { isTestFlashcard } from '@/lib/student-stats';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Card } from '@/components/ui/card';
@@ -72,7 +73,8 @@ export function FlashcardsWidget({ apostilaId }: Props) {
         toast.error('Não foi possível carregar os flashcards desta apostila.');
         return;
       }
-      setCards((data || []) as Flashcard[]);
+      // Cartões semeados de teste não aparecem para o aluno.
+      setCards(((data || []) as Flashcard[]).filter((c) => !isTestFlashcard(c.front)));
     };
 
     void loadCards();

@@ -158,7 +158,7 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
                         className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span className="min-w-0 flex-1 truncate">{fixKnownAccents(a.title)}</span>
-                        {a.category && <span className="shrink-0 text-[11px] text-muted-foreground">{a.category}</span>}
+                        {a.category && <span className="shrink-0 text-[11px] text-muted-foreground">{fixKnownAccents(a.category)}</span>}
                       </button>
                     </li>
                   ))}

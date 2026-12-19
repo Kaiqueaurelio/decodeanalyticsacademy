@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import type { ApostilaSummary } from '@/hooks/queries/useDashboardData';
 import { getSubjectColor } from '@/lib/subject-colors';
+import { fixKnownAccents } from '@/lib/content-formatting';
 
 interface Props {
   apostilas: ApostilaSummary[];
@@ -114,7 +115,7 @@ export function ApostilasReadingCarousel({ apostilas, exerciseCounts }: Props) {
                     <FolderOpen className="h-5 w-5" strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold leading-tight">{category}</span>
+                    <span className="block truncate text-sm font-semibold leading-tight">{fixKnownAccents(category)}</span>
                     <span className="mt-1 block text-[11px] text-muted-foreground">
                       {list.length} {list.length === 1 ? 'apostila' : 'apostilas'}
                       {totalExercises > 0 ? ` · ${totalExercises} exercícios` : ''}
@@ -143,7 +144,7 @@ export function ApostilasReadingCarousel({ apostilas, exerciseCounts }: Props) {
                             <FileText className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" strokeWidth={1.8} />
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-[13px] font-medium leading-tight group-hover:text-primary">
-                                {apostila.title}
+                                {fixKnownAccents(apostila.title)}
                               </span>
                               <span className="mt-0.5 block text-[10px] text-muted-foreground">
                                 {apostila.semester ? `${apostila.semester}º semestre` : 'Extracurricular'}

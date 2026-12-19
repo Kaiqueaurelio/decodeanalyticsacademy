@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import type { ApostilaSummary } from '@/hooks/queries/useDashboardData';
 import { getSubjectColor } from '@/lib/subject-colors';
+import { fixKnownAccents } from '@/lib/content-formatting';
 
 interface Props {
   apostilas: ApostilaSummary[];
@@ -14,15 +15,16 @@ interface Props {
 // "Atividades para fazer" = apostilas com exercícios pendentes, priorizando matéria foco
 export function ActivitiesToDoSection({ apostilas, exerciseCounts, examFocusSubject }: Props) {
   const navigate = useNavigate();
-  const focus = examFocusSubject?.toLowerCase() || '';
+  const stripAccents = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const focus = stripAccents(examFocusSubject || '');
 
   const list = useMemo(() => {
     if (!Array.isArray(apostilas)) return [];
     return [...apostilas]
       .filter((a) => a && (exerciseCounts?.[a.id] || 0) > 0)
       .sort((a, b) => {
-        const af = focus && (a.category || '').toLowerCase().includes(focus) ? -1 : 0;
-        const bf = focus && (b.category || '').toLowerCase().includes(focus) ? -1 : 0;
+        const af = focus && stripAccents(a.category || '').includes(focus) ? -1 : 0;
+        const bf = focus && stripAccents(b.category || '').includes(focus) ? -1 : 0;
         return af - bf;
       })
       .slice(0, 3);
@@ -70,10 +72,10 @@ export function ActivitiesToDoSection({ apostilas, exerciseCounts, examFocusSubj
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-sm truncate group-hover:text-primary transition-colors">
-                    {a.title}
+                    {fixKnownAccents(a.title)}
                   </div>
                   <div className="text-[11px] text-muted-foreground truncate">
-                    {a.category || 'Geral'} · {exerciseCounts[a.id] || 0} exercícios
+                    {fixKnownAccents(a.category || 'Geral')} · {exerciseCounts[a.id] || 0} exercícios
                   </div>
                 </div>
                 <span className={`hidden sm:inline px-2.5 py-1 rounded-full text-[10px] font-bold border ${tone.tone}`}>
@@ -141,11 +143,11 @@ export function RecommendedExercisesSection({ apostilas, exerciseCounts }: RecPr
                 <div className={`w-12 h-12 rounded-xl ${cfg.bg} ${cfg.text} flex items-center justify-center mb-3`}>
                   <Icon className="h-6 w-6" />
                 </div>
-                <div className="font-bold text-sm leading-tight truncate" title={a.category || 'Geral'}>
-                  {a.category || 'Geral'}
+                <div className="font-bold text-sm leading-tight truncate" title={fixKnownAccents(a.category || 'Geral')}>
+                  {fixKnownAccents(a.category || 'Geral')}
                 </div>
                 <div className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 h-8">
-                  {a.title}
+                  {fixKnownAccents(a.title)}
                 </div>
                 <div className="flex items-center gap-1 mt-2 mb-3">
                   {[0, 1, 2].map((d) => (

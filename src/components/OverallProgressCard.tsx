@@ -121,7 +121,15 @@ export function OverallProgressCard({
           {/* Barras por grupo */}
           <div className="space-y-2 min-w-0">
             {loading ? (
-              <p className="text-xs text-muted-foreground text-center py-3">Carregando…</p>
+              <div className="space-y-2" aria-label="Carregando progresso por área">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <div className="h-3 w-20 rounded bg-muted animate-pulse" />
+                    <div className="flex-1 h-2 rounded-full bg-muted animate-pulse" />
+                    <div className="h-3 w-8 rounded bg-muted animate-pulse" />
+                  </div>
+                ))}
+              </div>
             ) : visibleGroups.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-3">
                 Comece estudando uma apostila para ver seu progresso por área.

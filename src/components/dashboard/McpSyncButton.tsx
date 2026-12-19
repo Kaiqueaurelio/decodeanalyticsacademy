@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { RefreshCw, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { SUPABASE_URL, supabase } from '@/integrations/supabase/client';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '@/integrations/supabase/client';
+import { ensureFreshAccessToken } from '@/lib/auth-session';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useQueryClient } from '@tanstack/react-query';
@@ -55,8 +56,10 @@ export function McpSyncButton() {
         throw new McpNotConfiguredError('Endpoint MCP configurado é inválido.');
       }
 
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
+      // Token fresco (renova se vencendo): access_token expirado é 401 no
+      // gateway antes de a função MCP sequer rodar.
+      const accessToken = await ensureFreshAccessToken();
+      if (!accessToken) {
         toast.error('Sessão expirada', {
           description: 'Faça login novamente para sincronizar seus dados.',
           icon: <AlertCircle className="h-4 w-4 text-destructive" />,
@@ -64,32 +67,54 @@ export function McpSyncButton() {
         return;
       }
 
-      // 2. Chamar o endpoint MCP. Ele responde JSON-RPC: um HTTP 200 com
-      // `error` no corpo NÃO é sucesso (ex.: método de sync inexistente).
-      const response = await fetch(endpoint, {
+      // 2. Chamar o endpoint MCP com o protocolo real (tools/call).
+      // O método antigo "sync/student-data" não existe no servidor MCP, e a
+      // chamada ia SEM o header `apikey` — o gateway do Supabase responde
+      // 401 ("No API key found") antes de qualquer JSON-RPC. Era o 401 do
+      // botão. `my_progress` é read-only e confirma autenticação + dados.
+      const isOwnSupabase = (() => {
+        try { return new URL(endpoint).host === new URL(SUPABASE_URL).host; } catch { return false; }
+      })();
+      const callMcp = (token: string) => fetch(endpoint, {
         method: 'POST',
         signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
+          // Streamable HTTP do MCP exige aceitar JSON e SSE.
+          Accept: 'application/json, text/event-stream',
+          Authorization: `Bearer ${token}`,
+          ...(isOwnSupabase ? { apikey: SUPABASE_PUBLISHABLE_KEY } : {}),
         },
         body: JSON.stringify({
           jsonrpc: '2.0',
           id: 'sync-student-data',
-          method: 'sync/student-data',
-          params: { userId: user.id },
+          method: 'tools/call',
+          params: { name: 'my_progress', arguments: {} },
         }),
       });
 
-      const payload = await response.json().catch(() => null);
-      const rpcError = payload?.error as { code?: number; message?: string } | undefined;
+      let response = await callMcp(accessToken);
+      if (response.status === 401) {
+        await response.text().catch(() => '');
+        const renewed = await ensureFreshAccessToken(true);
+        if (renewed && renewed !== accessToken) response = await callMcp(renewed);
+      }
+
+      // Resposta pode vir como JSON ou SSE (linhas `data: {...}`).
+      const raw = await response.text().catch(() => '');
+      let payload: { error?: { code?: number; message?: string }; result?: { isError?: boolean } } | null = null;
+      try { payload = JSON.parse(raw); } catch {
+        const dataLine = raw.split('\n').find((line) => line.startsWith('data:'));
+        if (dataLine) { try { payload = JSON.parse(dataLine.slice(5).trim()); } catch { payload = null; } }
+      }
+      const rpcError = payload?.error;
 
       if (response.status === 404 || response.status === 501 || rpcError?.code === -32601) {
         throw new McpNotConfiguredError(
           rpcError?.message || `Endpoint MCP respondeu ${response.status}.`,
         );
       }
-      if (!response.ok || rpcError) {
+      if (!response.ok || rpcError || payload?.result?.isError) {
         throw new Error(rpcError?.message || `Erro na sincronização: ${response.status}`);
       }
 

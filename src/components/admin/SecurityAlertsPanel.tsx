@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ShieldAlert, ShieldCheck, RefreshCw, Check, Search, TriangleAlert } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ALERT_HINT, ALERT_LABEL, useSecurityAlerts, type SecurityAlertKind } from '@/hooks/useSecurityAlerts';
 import { SECURITY_COPY } from '@/lib/security-copy';
+import { supabase } from '@/integrations/supabase/client';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const FILTERS: { id: 'open' | 'critical' | 'all'; label: string }[] = [
   { id: 'open', label: 'Em aberto' },
@@ -28,7 +30,41 @@ function formatDate(value: string) {
   }
 }
 
+type LoginFailure = { id: string; created_at: string | null; identifier: string | null };
+
 export function SecurityAlertsPanel() {
+  // Falhas de login vivem no log de auditoria (audit_logs/login_failed,
+  // gravadas pela função ra-auth), NÃO em security_notifications. Sem esta
+  // leitura, o painel dizia "0 alertas" com falhas de login no log.
+  const [loginFailures, setLoginFailures] = useState<LoginFailure[] | null>(null);
+  const [loginFailureTotal, setLoginFailureTotal] = useState<number | null>(null);
+  const [loginFailureError, setLoginFailureError] = useState(false);
+
+  const loadLoginFailures = useCallback(async () => {
+    const { data, error, count } = await supabase
+      .from('audit_logs')
+      .select('id, created_at, metadata', { count: 'exact' })
+      .eq('event_type', 'login_failed')
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error) { setLoginFailureError(true); return; }
+    setLoginFailureError(false);
+    setLoginFailureTotal(count ?? (data || []).length);
+    setLoginFailures((data || []).map((row) => {
+      const metadata = row.metadata && typeof row.metadata === 'object' && !Array.isArray(row.metadata)
+        ? row.metadata as Record<string, unknown>
+        : null;
+      return {
+        id: row.id,
+        created_at: row.created_at,
+        // Só o identificador tentado; IP nunca é exibido.
+        identifier: typeof metadata?.identifier === 'string' ? metadata.identifier : null,
+      };
+    }));
+  }, []);
+
+  useEffect(() => { void loadLoginFailures(); }, [loadLoginFailures]);
+
   const { alerts, loading, error, reload, acknowledge, acknowledgeAll, openCount, criticalCount } =
     useSecurityAlerts({ enabled: true, notify: true });
   const [filter, setFilter] = useState<'open' | 'critical' | 'all'>('open');
@@ -64,7 +100,7 @@ export function SecurityAlertsPanel() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => void reload()} disabled={loading}>
+            <Button variant="outline" size="sm" onClick={() => { void reload(); void loadLoginFailures(); }} disabled={loading}>
               <RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               Atualizar
             </Button>
@@ -79,7 +115,10 @@ export function SecurityAlertsPanel() {
           <Badge variant={criticalCount > 0 ? 'destructive' : 'secondary'}>
             {criticalCount} crítico{criticalCount === 1 ? '' : 's'}
           </Badge>
-          <Badge variant="outline">{openCount} em aberto</Badge>
+          <Badge variant="outline">{loading && alerts.length === 0 ? '—' : openCount} alerta(s) de autorização em aberto</Badge>
+          <Badge variant={loginFailureTotal ? 'destructive' : 'outline'}>
+            {loginFailureTotal === null ? '—' : loginFailureTotal} falha(s) de login no log
+          </Badge>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {FILTERS.map((f) => (
               <Button
@@ -113,12 +152,18 @@ export function SecurityAlertsPanel() {
           </p>
         )}
 
-        {!error && filtered.length === 0 && (
+        {!error && loading && alerts.length === 0 && (
+          <div className="space-y-2" role="status" aria-label="Carregando alertas de segurança">
+            {[1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
+          </div>
+        )}
+
+        {!error && !loading && filtered.length === 0 && (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center">
             <ShieldCheck className="h-6 w-6 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-            <p className="text-sm font-medium">Nenhum alerta {filter === 'all' ? 'registrado' : 'em aberto'}</p>
+            <p className="text-sm font-medium">Nenhum alerta de autorização {filter === 'all' ? 'registrado' : 'em aberto'}</p>
             <p className="max-w-sm text-xs text-muted-foreground">
-              Toda tentativa recusada pelo servidor aparece aqui automaticamente, em tempo real.
+              Tentativas recusadas pelo servidor aparecem aqui em tempo real. Falhas de login ficam no log abaixo — são registros separados.
             </p>
           </div>
         )}
@@ -175,6 +220,36 @@ export function SecurityAlertsPanel() {
             </ul>
           </ScrollArea>
         )}
+
+        <section className="mt-6 space-y-2" aria-label="Falhas de login registradas no log">
+          <h3 className="text-sm font-semibold">
+            Falhas de login no log{loginFailureTotal !== null ? ` (${loginFailureTotal})` : ''}
+          </h3>
+          {loginFailureError && (
+            <p className="text-xs text-destructive">Não foi possível consultar o log de falhas de login. Isso não significa que não existam falhas.</p>
+          )}
+          {!loginFailureError && loginFailures === null && (
+            <div className="space-y-2" role="status" aria-label="Carregando falhas de login">
+              {[1, 2].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+            </div>
+          )}
+          {loginFailures !== null && loginFailures.length === 0 && (
+            <p className="text-xs text-muted-foreground">Nenhuma falha de login registrada no log de auditoria.</p>
+          )}
+          {loginFailures !== null && loginFailures.length > 0 && (
+            <ul className="space-y-1.5">
+              {loginFailures.map((failure) => (
+                <li key={failure.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2.5 text-xs">
+                  <span className="font-medium">Falha de login{failure.identifier ? <> · <span className="font-mono">{failure.identifier}</span></> : ''}</span>
+                  <span className="text-muted-foreground">{failure.created_at ? formatDate(failure.created_at) : '—'}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {loginFailureTotal !== null && loginFailures !== null && loginFailureTotal > loginFailures.length && (
+            <p className="text-[11px] text-muted-foreground">Mostrando as {loginFailures.length} mais recentes de {loginFailureTotal}. Histórico completo na Auditoria Acadêmica (filtro “Falha de Login”).</p>
+          )}
+        </section>
       </CardContent>
     </Card>
   );

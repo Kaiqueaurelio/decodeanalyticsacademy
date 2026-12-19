@@ -45,6 +45,7 @@ interface ApostilaHealthBarProps {
   onTogglePublish: () => void;
   onPreview: () => void;
   onOpenPanel: () => void;
+  onOpenHistory?: () => void;
   onSplitByDate?: () => void;
   wordCount: number;
   exerciseCount: number;
@@ -72,6 +73,7 @@ export function ApostilaHealthBar({
   onTogglePublish,
   onPreview,
   onOpenPanel,
+  onOpenHistory,
   onSplitByDate,
   wordCount,
   exerciseCount,
@@ -311,46 +313,17 @@ export function ApostilaHealthBar({
           </Button>
         </div>
 
-        {/* GRUPO 3 - PUBLICAÇÃO */}
+        {/* GRUPO 3 - HISTÓRICO (Visualizar/Prévia/Salvar já estão na barra
+            superior e no botão SALVAR — sem duplicar aqui) */}
         <div className="flex items-center gap-1 pl-3">
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={() => window.open(`/apostilas/${(window as any).__apostila_id || ''}`, '_blank')}
-            className="h-8 gap-1.5 px-3 text-[10px] font-black uppercase text-blue-500 hover:bg-blue-500/10"
-            title="Ver como o aluno enxerga"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            Visualizar
-          </Button>
-
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={onPreview}
-            className="h-8 gap-1.5 px-3 text-[10px] font-black uppercase text-amber-500 hover:bg-amber-500/10"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            Prévia
-          </Button>
-
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onOpenHistory}
             className="h-8 gap-1.5 px-3 text-[10px] font-black uppercase text-muted-foreground hover:bg-accent"
           >
             <Clock className="h-3.5 w-3.5" />
             Histórico
-          </Button>
-
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={onSave}
-            className="h-8 gap-1.5 px-3 text-[10px] font-black uppercase text-emerald-600 hover:bg-emerald-500/10"
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Salvar
           </Button>
         </div>
 
