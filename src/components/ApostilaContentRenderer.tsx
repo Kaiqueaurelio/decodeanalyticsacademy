@@ -122,10 +122,32 @@ function renderInline(input: string): { __html: string } {
     // Importadores às vezes duplicam a barra: \\(x\\) deve virar \\(x\\)
     .replace(/\\\\([()\[\]])/g, '\\$1')
     // Aspas e cifrões escapados vazando do importador: \"S0\" -> "S0", \$x\$ -> $x$
-    .replace(/\\([δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])/g, '$1')
-    .replace(/\\([A-Za-z]\w*)\\/g, '$1')
+    // Símbolo com barra dos dois lados (\β\, \Γ\) perde as duas barras —
+    // mas nunca dentro de delimitador math (\(...\) é extraído depois).
+    .replace(/(?<!\\\()\\([δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])\\?(?!\))/g, '$1')
+    .replace(/(?<!\\\()\\([A-Za-z](?:_\{?\w+\}?)?)\\(?!\))/g, '$1')
+    .replace(/(?<!\\\()\\([A-Za-z]\w*)\\(?!\))/g, '$1')
     .replace(/\\"/g, '"')
-    .replace(/\\\$/g, '$');
+    .replace(/\\\$/g, '$')
+    // Math colado em tag inline (de<span>$x$</span>recebe) ganha os espaços
+    // que o HTML salvo perdeu, senão a frase cola em volta da fórmula.
+    .replace(/([A-Za-zÀ-ÿ])(<(?:span|em|strong|code|i|b)\b[^>]*>)(\$|\\\()/g, '$1 $2$3')
+    .replace(/(\$|\\\))(<\/(?:span|em|strong|code|i|b)>)([A-Za-zÀ-ÿ])/g, '$1$2 $3');
+
+  // Code span / <code> que contém SÓ math (`\(S_0\)`, `\S0\`, <code>$x$</code>)
+  // não é código: tira o chip e deixa a extração de math renderizar a fórmula.
+  const mathOnlyInner = (inner: string) => {
+    const t = inner.trim();
+    return /^\\{1,2}\([\s\S]+\\{1,2}\)$/.test(t)
+      || /^\$[^$]+\$$/.test(t)
+      || /^\\?[A-Za-z]\w*\\?$/.test(t) && /[\\_\d]/.test(t)
+      || /^[A-Za-z](?:_\{?\w+\}?|\d+)$/.test(t)
+      || /^\\?[δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃]\\?$/.test(t);
+  };
+  input = input
+    .replace(/<code\b[^>]*>([\s\S]*?)<\/code\s*>/gi, (full, inner: string) =>
+      mathOnlyInner(inner.replace(/<[^>]+>/g, '')) ? inner.replace(/<[^>]+>/g, '').trim() : full)
+    .replace(/`([^`\n]+)`/g, (full, inner: string) => (mathOnlyInner(inner) ? inner.trim() : full));
 
   // Se o input já parece ser HTML sanitizado (com tags span/div/style injetadas pelo editor)
   // precisamos tomar cuidado para não escapar as tags HTML válidas que o editor usa
@@ -135,10 +157,16 @@ function renderInline(input: string): { __html: string } {
   // 0. Extrai fórmulas matemáticas ANTES de qualquer escape
   const mathPlaceholders: string[] = [];
   let safe = input
-    .replace(/\$\$([\s\S]+?)\$\$/g, (_m, tex) => {
+    .replace(/\$\$([\s\S]+?)\$\$/g, (full, tex) => {
+      // $$ solto de checklist pareando com o próximo $$ engole itens inteiros
+      // como "fórmula" de prosa. Par implausível: tira os delimitadores e
+      // mantém o texto (os itens voltam a aparecer).
+      if (!isPlausibleMathTex(String(tex))) return String(tex);
       mathPlaceholders.push(renderMathToHTML(normalizeTex(String(tex)), true));
       return `${MATH_TOKEN_PREFIX}${mathPlaceholders.length - 1}__`;
     })
+    // $$ restante é solto (sem par): não vaza cru na tela.
+    .replace(/\$\$/g, '')
     .replace(/\\{1,2}\[([\s\S]+?)\\{1,2}\]/g, (_m, tex) => {
       mathPlaceholders.push(renderMathToHTML(normalizeTex(String(tex)), true));
       return `${MATH_TOKEN_PREFIX}${mathPlaceholders.length - 1}__`;
@@ -197,7 +225,10 @@ function renderInline(input: string): { __html: string } {
       const kept = style
         .split(';')
         .map((d) => d.trim())
-        .filter((d) => d && !/^(font-size|line-height|font-family|width|height|max-width|min-width)\s*:/i.test(d));
+        // height/width em `em` são os struts do KaTeX salvo como HTML;
+        // removê-los colapsa a fórmula até ela "sumir" da tela.
+        .filter((d) => d && !/^(font-size|line-height|font-family|max-width|min-width)\s*:/i.test(d)
+          && !/^(width|height)\s*:(?![^;]*em\s*$)/i.test(d));
       return kept.length ? `style="${kept.join('; ')}"` : '';
     });
 
@@ -522,15 +553,71 @@ function normalizeTex(tex: string): string {
  * numa linha só e devolvidos como $$...$$ / \(...\) para o renderInline
  * renderizar com KaTeX. Fora de cercas de código apenas.
  */
+/**
+ * $$ de checklist ("$$ O que é uma rede...") pareando com o próximo $$ fazia
+ * itens inteiros sumirem como fórmula de prosa. Só é math de verdade se não
+ * tiver tag HTML, marcador de lista nem prosa longa sem comando/símbolo.
+ */
+function isPlausibleMathTex(tex: string): boolean {
+  const t = tex.trim();
+  if (!t) return false;
+  if (/<\/?[a-z][^>]*>/i.test(t)) return false;
+  if (/\n\s*(?:[-*+•]|\d+[.)])\s+\S/.test(t)) return false;
+  if (/\\begin\{/.test(t)) return true;
+  const words = t.split(/\s+/).filter((w) => /[A-Za-zÀ-ÿ]{2,}/.test(w));
+  const hasMathSignal = /\\[a-zA-Z]+|[\^_={}<>]|[δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃]|\d|\s[+\-*/=<>]\s|^[A-Za-z]\s*\(/.test(t);
+  // Prosa curta de checklist ("O que é uma rede") também não é fórmula.
+  if (words.length >= 2 && !hasMathSignal) return false;
+  if (t.includes('\n') && !hasMathSignal) return false;
+  if (/\n\s*\n/.test(t) && words.length > 3 && !hasMathSignal) return false;
+  return true;
+}
+
 function normalizeMathBlocks(text: string): string {
   const collapse = (tex: string) => normalizeTex(tex);
   return text
     // \[ ... \] e \[ ... \] multilinha (inclusive linhas em branco dentro)
     .replace(/\\{1,2}\[([\s\S]+?)\\{1,2}\]/g, (_m, tex: string) => `\n\n$$${collapse(tex)}$$\n\n`)
-    // $$ ... $$ multilinha
-    .replace(/\$\$([\s\S]+?)\$\$/g, (_m, tex: string) => `\n\n$$${collapse(tex)}$$\n\n`)
+    // $$ ... $$ multilinha — par implausível (checklist/prosa) perde só os $$.
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_m, tex: string) =>
+      isPlausibleMathTex(tex) ? `\n\n$$${collapse(tex)}$$\n\n` : tex)
+    // $$ solto no início de item/linha, sem par: some o delimitador, fica o item.
+    .replace(/(^|\n|<li\b[^>]*>)(\s*(?:[-*+•]\s+)?)\$\$\s+(?=[A-ZÀ-Úa-zà-ú])/gm, '$1$2')
     // \( ... \) e \( ... \) multilinha
     .replace(/\\{1,2}\(([\s\S]+?)\\{1,2}\)/g, (_m, tex: string) => `\\(${collapse(tex)}\\)`);
+}
+
+/**
+ * Quinta rodada: partes salvas como HTML (editor rich text) trazem linhas de
+ * tabela/diagrama dentro de <p>| ... |</p>, <li>$$ item</li>, <h2> etc. O
+ * parser de blocos é por linhas markdown, então essas linhas nunca casavam
+ * com tabela/lista/título. Desembrulha os blocos HTML para linhas markdown,
+ * preservando o HTML inline (span/strong/code) dentro de cada linha.
+ * <p>/<div> comuns (prosa rica) ficam como estão; só desembrulha quando o
+ * conteúdo é linha de tabela, diagrama, math ou checklist.
+ */
+function unwrapHtmlBlocks(text: string): string {
+  if (!/<(?:p|div|li|h[1-6]|ul|ol|blockquote|pre)\b/i.test(text)) return text;
+  const innerNeedsLines = (inner: string) => {
+    const plain = inner.replace(/<[^>]+>/g, ' ');
+    return plain.includes('|') || /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄]/.test(plain)
+      || /^\s*(?:\$\$|\[[ xX]\])/.test(plain)
+      || /^\s*#{1,6}\s/.test(plain);
+  };
+  return text
+    .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi,
+      (_m, level: string, inner: string) => `\n\n${'#'.repeat(Number(level))} ${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, ' ').trim()}\n\n`)
+    .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre\s*>/gi, (full, inner: string) => {
+      const plain = inner.replace(/<\/?code\b[^>]*>/gi, '');
+      return plain.includes('|') && /-{3,}/.test(plain) ? `\n\n${plain.trim()}\n\n` : full;
+    })
+    .replace(/<li\b[^>]*>([\s\S]*?)<\/li\s*>/gi,
+      (_m, inner: string) => `\n- ${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, ' ').trim()}`)
+    .replace(/<\/?(?:ul|ol)\b[^>]*>/gi, '\n')
+    .replace(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote\s*>/gi,
+      (_m, inner: string) => `\n\n> ${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, ' ').trim()}\n\n`)
+    .replace(/<(p|div)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, (full, _tag: string, inner: string) =>
+      innerNeedsLines(inner) ? `\n${inner.trim()}\n` : full);
 }
 
 /** Quebra o conteúdo de uma seção em blocos tipados. */
@@ -586,7 +673,7 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       continue;
     }
 
-    const lines = extractHtmlTables(seg.text).split('\n');
+    const lines = unwrapHtmlBlocks(extractHtmlTables(seg.text)).split('\n');
     let i = 0;
     let paragraph: string[] = [];
 
@@ -747,18 +834,38 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
         i++; continue;
       }
 
-      // diagrama ASCII com pipes (fita): setas/caixas nas linhas vizinhas
-      const asciiNear = [trimmed, lines[i+1]?.trim()||'', lines[i+2]?.trim()||''].some(t=>/[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄]/.test(t));
+      // diagrama ASCII com pipes (fita): setas/caixas nas linhas vizinhas.
+      // A fita pode vir como "tabela" (cabeçalho + separadora + linha de ▼),
+      // então olha algumas linhas à frente antes de deixar virar tabela torta.
+      const nearby = lines.slice(i, i + 5).map((l) => l.trim());
+      const asciiNear = nearby.slice(0, 3).some(t=>/[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄]/.test(t))
+        || (nearby.some((t) => /FITA|CABE[ÇC]A DE LEITURA/i.test(t)) && nearby.some((t) => /[▼▲│]/.test(t)));
       if (asciiNear && (trimmed.includes('|') || /[▼▲│]/.test(trimmed))) {
         flushParagraph();
         const art: string[] = [];
-        while (i < lines.length && lines[i].trim() && (/[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄|]/.test(lines[i]))) { art.push(lines[i].replace(/\s+$/,'')); i++; }
+        const isArtLine = (l: string) => /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄|]/.test(l)
+          || /^[A-ZÀ-Ú][A-ZÀ-Ú ]{2,}$/.test(l.trim().replace(/<\/?(?:p|div)\b[^>]*>/gi, '').trim());
+        while (i < lines.length) {
+          if (!lines[i].trim()) {
+            // Linha em branco entre as linhas do diagrama (cada uma num <p>)
+            let j = i + 1;
+            while (j < lines.length && !lines[j].trim()) j++;
+            if (j < lines.length && j - i <= 2 && isArtLine(lines[j])) { i = j; continue; }
+            break;
+          }
+          if (!isArtLine(lines[i])) break;
+          art.push(lines[i].replace(/<\/?(?:p|div)\b[^>]*>/gi, '').replace(/\s+$/, ''));
+          i++;
+        }
         if (art.length) blocks.push({ type: 'code', lang: 'text', code: art.join('\n') });
         continue;
       }
 
       // tabela markdown: detecta cabeçalho + separador
       const stripRowPrefix = (t: string) => t.trim()
+        // Tags de bloco residuais do caminho HTML (<p>| ... |</p>)
+        .replace(/^(?:<\/?(?:p|div|li|span)\b[^>]*>\s*)+(?=\|)/i, '')
+        .replace(/(?<=\|)\s*(?:<\/(?:p|div|li|span)>\s*)+$/i, '')
         .replace(/^(?:>\s*)+(?=\|)/, '')
         .replace(/^(?:[-*+]|\d+[.)])\s+(?=\|)/, '')
         .replace(/^#{1,6}\s+(?=\|)/, '');
@@ -776,10 +883,14 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
         while (cells.length > 1 && cells[cells.length - 1] === '') cells.pop();
         return cells;
       };
-      if (isTableRow(trimmed) && i + 1 < lines.length && isTableSep(lines[i + 1].trim())) {
+      // Separadora pode vir após linhas em branco (cada linha da tabela num
+      // <p> próprio, desembrulhado com quebras entre elas).
+      let sepIdx = i + 1;
+      while (sepIdx < lines.length && !lines[sepIdx].trim()) sepIdx++;
+      if (isTableRow(trimmed) && sepIdx < lines.length && sepIdx - i <= 3 && isTableSep(lines[sepIdx].trim())) {
         flushParagraph();
         const header = splitRow(trimmed);
-        i += 2; // pula header + sep
+        i = sepIdx + 1; // pula header + brancos + sep
         const rows: string[][] = [];
         while (i < lines.length) {
           const t = lines[i].trim();

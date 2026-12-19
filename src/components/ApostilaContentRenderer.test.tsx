@@ -321,3 +321,64 @@ describe('quarta rodada — causa raiz math/tabelas', () => {
     expect(container.querySelector('table')?.textContent).toContain('Switch');
   });
 });
+
+describe('quinta rodada — caminho HTML (editor rich text)', () => {
+  it('tabela pipe dentro de <p> vira tabela de verdade', () => {
+    const { container } = render(<ApostilaContentRenderer content={'<p>| | Conceito | Definição | | |</p><p>| | --- | --- | | |</p><p>| | Algoritmo | Coleção de instruções | | |</p>'} />);
+    const table = container.querySelector('table');
+    expect(table).not.toBeNull();
+    expect(table?.querySelectorAll('th').length).toBe(2);
+    expect(table?.textContent).toContain('Algoritmo');
+    expect(container.textContent).not.toContain('|');
+  });
+  it('tabela Redes com alinhamento -----: em HTML e em markdown', () => {
+    const html = render(<ApostilaContentRenderer content={'<p>| Equipamento | Camada | Função Principal |<br>| :--- | -----: | --- |<br>| Hub | Física | Repete o sinal |<br>| Switch | Enlace | Encaminha quadros |</p>'} />);
+    expect(html.container.querySelector('table')?.querySelectorAll('th').length).toBe(3);
+    expect(html.container.querySelector('table')?.textContent).toContain('Switch');
+    const md = render(<ApostilaContentRenderer content={'| Equipamento | Camada | Função Principal |\n| :--- | -----: | --- |\n| Hub | Física | Repete o sinal |'} />);
+    expect(md.container.querySelector('table')?.querySelectorAll('th').length).toBe(3);
+    expect(md.container.querySelector('table')?.textContent).toContain('Hub');
+  });
+  it('math dentro de code span / <code> renderiza sem chip nem barras', () => {
+    const { container } = render(<ApostilaContentRenderer content={'estado `\\(S_0\\)` e `\\S0\\`, símbolos \\β\\ e \\Γ\\, html <code>\\S0\\</code> fim.'} />);
+    expect(container.querySelectorAll('.katex').length).toBe(1);
+    expect(container.textContent).toContain('β');
+    expect(container.textContent).toContain('Γ');
+    expect(container.textContent).not.toContain('\\');
+    expect(container.querySelector('code')).toBeNull();
+  });
+  it('frase do x em HTML: fórmula aparece e não cola palavras', () => {
+    const { container } = render(<ApostilaContentRenderer content={'<p>Essa expressão indica que o valor de $x$ recebe o próprio valor de $x$ somado a 2.</p><p>Por exemplo:</p><p>$x = x + 2$</p><p>o valor de<span>$x$</span>recebe de novo.</p>'} />);
+    expect(container.querySelectorAll('.katex').length).toBe(4);
+    expect(container.textContent).not.toContain('derecebe');
+    expect(container.textContent).not.toContain('desomado');
+    expect(container.textContent).toContain('de x recebe');
+  });
+  it('checklist com $$ solto em lista HTML não some itens', () => {
+    const { container } = render(<ApostilaContentRenderer content={'<ul><li>$$ O que é uma rede de computadores</li><li>$$ Camadas do modelo OSI</li><li>$$ Protocolos TCP e UDP</li></ul>'} />);
+    expect(container.textContent).toContain('O que é uma rede de computadores');
+    expect(container.textContent).toContain('Camadas do modelo OSI');
+    expect(container.textContent).toContain('Protocolos TCP e UDP');
+    expect(container.textContent).not.toContain('$$');
+    expect(container.querySelectorAll('.katex').length).toBe(0);
+  });
+  it('checklist $$ em markdown também preserva itens', () => {
+    const { container } = render(<ApostilaContentRenderer content={'- $$ O que é uma rede\n- $$ Camadas OSI\n- $$ Protocolos'} />);
+    expect(container.textContent).toContain('O que é uma rede');
+    expect(container.textContent).toContain('Camadas OSI');
+    expect(container.textContent).toContain('Protocolos');
+    expect(container.textContent).not.toContain('$$');
+  });
+  it('diagrama da fita em HTML vira pre, não tabela torta', () => {
+    const { container } = render(<ApostilaContentRenderer content={'<p>│ FITA │ a │ b │</p><p>▼ ▼ ▼</p><p>CABEÇA DE LEITURA</p>'} />);
+    expect(container.querySelector('table')).toBeNull();
+    expect(container.querySelector('pre')?.textContent).toContain('FITA');
+    expect(container.querySelector('pre')?.textContent).toContain('CABEÇA DE LEITURA');
+    expect(container.textContent).not.toContain('<p>');
+  });
+  it('fita disfarçada de tabela (separadora + linha de setas) vira pre', () => {
+    const { container } = render(<ApostilaContentRenderer content={'| FITA | a | b |\n| --- | --- | --- |\n| ▼ | ▼ |  |\nCABEÇA DE LEITURA'} />);
+    expect(container.querySelector('table')).toBeNull();
+    expect(container.querySelector('pre')?.textContent).toContain('FITA');
+  });
+});
