@@ -307,6 +307,13 @@ export default function ApostilaReaderPage() {
     }
   }, [focusMode, soundEnabled]);
   const contentRef = useRef<HTMLDivElement>(null);
+  // Modo contínuo: apostila inteira numa rolagem só, renderizando as partes
+  // progressivamente conforme o aluno desce (100+ seções não pesam de uma vez).
+  const [visibleParts, setVisibleParts] = useState(3);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const skipTopScrollRef = useRef(false);
+  const scrollSpyRafRef = useRef<number | null>(null);
+  const [fetchedContents, setFetchedContents] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
 
 
@@ -422,6 +429,16 @@ export default function ApostilaReaderPage() {
         flat[0];
       if (resume) {
         setSelectedLessonId(resume.id);
+        const resumeIdx = flat.findIndex((l) => l.id === resume.id);
+        if (resumeIdx > 0) {
+          // Modo contínuo: já renderiza até a parte retomada e rola até ela.
+          setVisibleParts(Math.max(3, resumeIdx + 1));
+          skipTopScrollRef.current = true;
+          setTimeout(() => {
+            document.getElementById(`parte-${resume.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`)
+              ?.scrollIntoView({ block: 'start' });
+          }, 350);
+        }
       }
       // Abrir uma apostila nunca deve ocultar silenciosamente páginas de outras
       // datas. O filtro só é aplicado quando a URL contém ?date=AAAA-MM-DD.
@@ -468,6 +485,79 @@ export default function ApostilaReaderPage() {
   const currentIndex = navigationFlat.findIndex((l) => l.id === currentLesson?.id);
   const prevLesson = currentIndex > 0 ? navigationFlat[currentIndex - 1] : null;
   const nextLesson = currentIndex >= 0 && currentIndex < navigationFlat.length - 1 ? navigationFlat[currentIndex + 1] : null;
+
+  const partAnchorId = (lessonId: string) => `parte-${lessonId.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+
+  // Navegação por âncora dentro da rolagem contínua (índice, barra, setas).
+  const goToLesson = (lessonId: string) => {
+    const idx = navigationFlat.findIndex((l) => l.id === lessonId);
+    if (idx >= 0) setVisibleParts((v) => Math.max(v, idx + 1));
+    skipTopScrollRef.current = true;
+    setSelectedLessonId(lessonId);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById(partAnchorId(lessonId))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  };
+
+  // Renderização progressiva: sentinela perto do fim libera mais partes.
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisibleParts((v) => Math.min(v + 3, navigationFlat.length));
+        }
+      },
+      { root: contentRef.current, rootMargin: '1200px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [navigationFlat.length, visibleParts]);
+
+  // Busca conteúdo das partes visíveis que vieram sem content_md na árvore.
+  useEffect(() => {
+    const missing = navigationFlat
+      .slice(0, visibleParts)
+      .filter((l) => !l.content_md && !l.id.startsWith('page:') && fetchedContents[l.id] === undefined);
+    if (missing.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from('apostila_lessons')
+        .select('id, content_md')
+        .in('id', missing.map((l) => l.id));
+      if (cancelled) return;
+      setFetchedContents((prev) => {
+        const next = { ...prev };
+        for (const l of missing) next[l.id] = '';
+        for (const row of data || []) next[row.id] = (row.content_md as string) || '';
+        return next;
+      });
+    })();
+    return () => { cancelled = true; };
+  }, [navigationFlat, visibleParts, fetchedContents]);
+
+  // Progresso acompanha a rolagem: a parte no topo vira a atual (sem pular a tela).
+  const handleContentScroll = () => {
+    if (scrollSpyRafRef.current !== null) return;
+    scrollSpyRafRef.current = requestAnimationFrame(() => {
+      scrollSpyRafRef.current = null;
+      const container = contentRef.current;
+      if (!container) return;
+      const sections = container.querySelectorAll<HTMLElement>('[data-part-lesson-id]');
+      let current: string | null = null;
+      sections.forEach((el) => {
+        if (el.getBoundingClientRect().top <= 180) current = el.dataset.partLessonId || current;
+      });
+      if (current && current !== selectedLessonId) {
+        skipTopScrollRef.current = true;
+        setSelectedLessonId(current);
+      }
+    });
+  };
 
   const handleDateFilterChange = (date: string) => {
     setSelectedDate(date);
@@ -523,7 +613,8 @@ export default function ApostilaReaderPage() {
             progress_status: lesson.progress_status === "completed" ? "completed" : "in_progress",
           })));
         }
-        contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+        if (!skipTopScrollRef.current) contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+        skipTopScrollRef.current = false;
         return;
       }
 
@@ -561,7 +652,8 @@ export default function ApostilaReaderPage() {
           progress_status: l.progress_status === "completed" ? "completed" : "in_progress",
         })));
       }
-      contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      if (!skipTopScrollRef.current) contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      skipTopScrollRef.current = false;
       } catch (error) {
         if (!cancelled) {
           console.error('[ApostilaReader] Falha ao carregar a lição:', error);
@@ -593,8 +685,8 @@ export default function ApostilaReaderPage() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (["INPUT", "TEXTAREA"].includes((e.target as HTMLElement)?.tagName || "")) return;
-      if (e.key === "ArrowLeft" && prevLesson) setSelectedLessonId(prevLesson.id);
-      if (e.key === "ArrowRight" && nextLesson) setSelectedLessonId(nextLesson.id);
+      if (e.key === "ArrowLeft" && prevLesson) goToLesson(prevLesson.id);
+      if (e.key === "ArrowRight" && nextLesson) goToLesson(nextLesson.id);
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -653,7 +745,7 @@ export default function ApostilaReaderPage() {
     toast.success(nextStatus === "completed" ? "Lição concluída" : "Marcada como em progresso");
 
     if (nextStatus === "completed" && nextLesson) {
-      setTimeout(() => setSelectedLessonId(nextLesson.id), 400);
+      setTimeout(() => goToLesson(nextLesson.id), 400);
     }
   }
 
@@ -851,7 +943,7 @@ export default function ApostilaReaderPage() {
           apostilaTitle={apostilaTitle}
           tree={tree}
           selectedLessonId={selectedLessonId}
-          onSelect={(lid) => setSelectedLessonId(lid)}
+          onSelect={(lid) => goToLesson(lid)}
           progressPct={progressPct}
           completedLessons={completedLessons}
           totalLessons={totalLessons}
@@ -875,7 +967,7 @@ export default function ApostilaReaderPage() {
               tree={tree}
               selectedLessonId={selectedLessonId}
               onSelect={(lid) => {
-                setSelectedLessonId(lid);
+                goToLesson(lid);
                 setTocOpen(false);
               }}
               progressPct={progressPct}
@@ -1077,7 +1169,7 @@ export default function ApostilaReaderPage() {
                   <button
                     key={r.id}
                     onClick={() => {
-                      setSelectedLessonId(r.id);
+                      goToLesson(r.id);
                       setSearchOpen(false);
                       setSearchQuery("");
                     }}
@@ -1125,8 +1217,9 @@ export default function ApostilaReaderPage() {
           </div>
           )}
 
-          <div 
-            ref={contentRef} 
+          <div
+            ref={contentRef}
+            onScroll={handleContentScroll}
             className={cn(
               "h-full overflow-y-auto scroll-smooth transition-all duration-500",
               focusMode && "bg-background"
@@ -1136,71 +1229,85 @@ export default function ApostilaReaderPage() {
               "mx-auto w-full min-w-0 break-words px-4 pt-6 pb-32 sm:px-5 md:px-10 md:py-12 transition-all duration-500 [&_img]:max-w-full [&_img]:h-auto [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_iframe]:max-w-full [&_video]:max-w-full",
               focusMode ? "max-w-3xl py-16 md:py-24" : "max-w-[68ch]"
             )}>
-              {lessonLoading ? (
+              {lessonLoading && navigationFlat.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-3 py-16" role="status" aria-busy="true">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">Carregando capítulo{currentLesson?.title ? `: ${currentLesson.title}` : '…'}</p>
+                  <p className="text-sm text-muted-foreground">Carregando apostila…</p>
                 </div>
               ) : (
                 <>
-                <div className="mb-6 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1">
-                    <GraduationCap className="h-3.5 w-3.5" />
-                    {currentLesson?.difficulty || "iniciante"}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {currentLesson?.estimated_minutes || 12} min
-                  </span>
-                </div>
-                <h1 className="break-words font-display text-xl font-semibold leading-snug tracking-tight sm:text-3xl md:text-4xl">
-                  {currentLesson?.title}
-                </h1>
-                {currentLesson?.date && (
-                  <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-muted/30 px-3 py-1 text-xs font-medium text-muted-foreground">
-                    <Calendar className="h-3.5 w-3.5" />
-                    Aula de {new Date(`${currentLesson.date}T12:00:00`).toLocaleDateString('pt-BR')}
+                {navigationFlat.slice(0, visibleParts).map((lesson, partIdx) => {
+                  const partContent = lesson.content_md
+                    || fetchedContents[lesson.id]
+                    || (lesson.id === selectedLessonId ? lessonContent : '');
+                  return (
+                    <section
+                      key={lesson.id}
+                      id={partAnchorId(lesson.id)}
+                      data-part-lesson-id={lesson.id}
+                      className={partIdx > 0 ? "mt-14 border-t border-border/60 pt-10 scroll-mt-4" : "scroll-mt-4"}
+                    >
+                      <div className="mb-4 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                        <span className="font-semibold uppercase tracking-wider">
+                          Parte {partIdx + 1} de {navigationFlat.length}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <GraduationCap className="h-3.5 w-3.5" />
+                          {lesson.difficulty || "iniciante"}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5" />
+                          {lesson.estimated_minutes || 12} min
+                        </span>
+                      </div>
+                      <h1 className="break-words font-display text-xl font-semibold leading-snug tracking-tight sm:text-3xl md:text-4xl">
+                        {lesson.title}
+                      </h1>
+                      {lesson.date && (
+                        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-muted/30 px-3 py-1 text-xs font-medium text-muted-foreground">
+                          <Calendar className="h-3.5 w-3.5" />
+                          Aula de {new Date(`${lesson.date}T12:00:00`).toLocaleDateString('pt-BR')}
+                        </div>
+                      )}
+                      <article className="reader-prose mt-6 relative selection:bg-cyan-500/30" onMouseUp={handleSelection}>
+                        {partContent ? (
+                          <div className="relative">
+                            <ApostilaContentBoundary content={partContent} lessonTitle={lesson.title} apostilaTitle={apostilaTitle} />
+                            {lesson.id === selectedLessonId && notes.map((note) => (
+                              <div
+                                key={note.id}
+                                className="absolute w-2 h-2 rounded-full bg-cyan-500 shadow-[0_0_8px_#00f0ff] cursor-pointer hover:scale-125 transition-transform"
+                                style={{
+                                  top: note.position_data?.top ? `${note.position_data.top}px` : '0',
+                                  left: note.position_data?.left ? `${note.position_data.left}px` : '0'
+                                }}
+                                title={note.content}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toast(note.content, {
+                                    description: `Citando: "${note.context_text?.substring(0, 50)}..."`
+                                  });
+                                }}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="py-8 text-center text-sm text-muted-foreground">Carregando esta parte…</p>
+                        )}
+                      </article>
+                    </section>
+                  );
+                })}
+                {visibleParts < navigationFlat.length && (
+                  <div ref={sentinelRef} className="py-10 text-center text-sm text-muted-foreground" role="status">
+                    Continue rolando para ver o restante da apostila…
                   </div>
                 )}
-                <article className="reader-prose mt-6 relative selection:bg-cyan-500/30" onMouseUp={handleSelection}>
-                  {lessonContent ? (
-                    <div className="relative">
-                      <ApostilaContentBoundary content={lessonContent} lessonTitle={currentLesson?.title} apostilaTitle={apostilaTitle} />
-                      
-                      {/* Render markers for existing notes */}
-                      {notes.map((note) => (
-                        <div 
-                          key={note.id}
-                          className="absolute w-2 h-2 rounded-full bg-cyan-500 shadow-[0_0_8px_#00f0ff] cursor-pointer hover:scale-125 transition-transform"
-                          style={{ 
-                            top: note.position_data?.top ? `${note.position_data.top}px` : '0',
-                            left: note.position_data?.left ? `${note.position_data.left}px` : '0' 
-                          }}
-                          title={note.content}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toast(note.content, {
-                              description: `Citando: "${note.context_text?.substring(0, 50)}..."`
-                            });
-                          }}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center py-20 text-center space-y-4 rounded-3xl border-2 border-dashed border-border/40 bg-muted/5">
-                      <div className="h-16 w-16 rounded-full bg-primary/5 flex items-center justify-center">
-                        <BookOpen className="h-8 w-8 text-primary/30" />
-                      </div>
-                      <div className="space-y-1.5 max-w-sm px-4">
-                        <h3 className="text-lg font-bold">Sem material disponível por enquanto</h3>
-                        <p className="text-sm text-muted-foreground">
-                          O conteúdo detalhado desta lição está sendo finalizado. Explore outros capítulos enquanto isso!
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                </article>
+                {visibleParts >= navigationFlat.length && navigationFlat.length > 1 && (
+                  <p className="mt-14 border-t border-border/60 pt-8 text-center text-sm text-muted-foreground">
+                    Fim da apostila — você viu todas as {navigationFlat.length} partes.
+                  </p>
+                )}
               </>
             )}
 
@@ -1210,7 +1317,7 @@ export default function ApostilaReaderPage() {
             <div className="mt-12 flex flex-col gap-3 border-t border-border/60 pt-6 sm:flex-row sm:justify-between">
               {prevLesson ? (
                 <button
-                  onClick={() => setSelectedLessonId(prevLesson.id)}
+                  onClick={() => goToLesson(prevLesson.id)}
                   className="group flex flex-1 items-center gap-3 rounded-lg border border-border/60 p-4 text-left hover:bg-accent"
                 >
                   <ChevronLeft className="h-5 w-5 text-muted-foreground group-hover:text-foreground" />
@@ -1226,7 +1333,7 @@ export default function ApostilaReaderPage() {
               )}
               {nextLesson ? (
                 <button
-                  onClick={() => setSelectedLessonId(nextLesson.id)}
+                  onClick={() => goToLesson(nextLesson.id)}
                   className="group flex flex-1 items-center justify-end gap-3 rounded-lg border border-border/60 p-4 text-right hover:bg-accent"
                 >
                   <div className="min-w-0">
@@ -1249,7 +1356,7 @@ export default function ApostilaReaderPage() {
           <div className="shrink-0 border-t border-border/60 bg-background/95 backdrop-blur px-2 py-2 md:hidden">
             <div className="flex items-center gap-2">
               <button
-                onClick={() => prevLesson && setSelectedLessonId(prevLesson.id)}
+                onClick={() => prevLesson && goToLesson(prevLesson.id)}
                 disabled={!prevLesson}
                 className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-border/60 text-sm font-medium disabled:opacity-40"
                 aria-label="Parte anterior"
@@ -1264,7 +1371,7 @@ export default function ApostilaReaderPage() {
                 Parte {currentIndex + 1} de {totalLessons}
               </button>
               <button
-                onClick={() => nextLesson && setSelectedLessonId(nextLesson.id)}
+                onClick={() => nextLesson && goToLesson(nextLesson.id)}
                 disabled={!nextLesson}
                 className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-40"
                 aria-label="Próxima parte"
@@ -1333,7 +1440,7 @@ export default function ApostilaReaderPage() {
                     <button
                       key={l.id}
                       onClick={() => {
-                        setSelectedLessonId(l.id);
+                        goToLesson(l.id);
                         setMarksOpen(false);
                       }}
                       className={cn(
