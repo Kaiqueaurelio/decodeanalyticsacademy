@@ -113,33 +113,57 @@ function sanitizeHtml(html: string): string {
   });
 }
 
+/**
+ * Chip legado barra+conteúdo curto+barra (\A\, \β\, \Y = λ(S,X)\, \A/P\,
+ * \S0/0\, também com barra duplicada ou entidade &#92;): perde as barras.
+ * Token curto de 1-3 letras/símbolo/expressão curta limpa; palavra pura
+ * longa (comando LaTeX/caminho) e delimitador \(...\) ficam. Usado no
+ * texto inline, em célula de tabela HTML e em título/sumário — os três
+ * caminhos onde o chip vazava na tela.
+ */
+function cleanLegacyChips(value: string): string {
+  return value
+    .replace(/&#(?:92|x5c);/gi, '\\')
+    // Símbolo com barra dos dois lados (\β\, \Γ\) perde as duas barras —
+    // mas nunca dentro de delimitador math (\(...\) é extraído depois).
+    .replace(/(?<!\\\()\\([δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])\\?(?!\))/g, '$1')
+    .replace(/(?<![A-Za-z0-9_])\\{1,2}([^\\\n<>]{1,48}?)\\{1,2}(?![A-Za-z0-9_])/g, (full, inner: string) => {
+      const t = inner.trim();
+      if (!t || /^[([]/.test(t)) return full;
+      const mathSignal = /[0-9=<>+\/*^_δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃()]/.test(t);
+      if (!mathSignal && !/^[A-Za-z]{1,3}$/.test(t)) return full;
+      if (/^[A-Za-z]{4,}$/.test(t)) return full;
+      if (t.split(/\s+/).some((w) => /^[a-zà-ÿ]{4,}$/.test(w))) return full;
+      return t;
+    })
+    .replace(/(?<!\\\()\\([A-Za-z](?:_\{?\w+\}?)?)\\(?!\))/g, '$1')
+    .replace(/(?<!\\\()\\([A-Za-z]\w*)\\(?!\))/g, '$1');
+}
+
+/**
+ * Asterisco solto de metadado/checklist salvo quebrado: 'Disciplina:* Redes',
+ * 'Tema:*', 'Carrier Sense * Multiple Access *', marcador '* item' colado
+ * em span. Multiplicação entre números (2 * 3) e negrito/itálico válidos
+ * não são tocados.
+ */
+function cleanStrayAsterisks(value: string): string {
+  return value
+    .replace(/:\*(?=\s)/g, ':')
+    .replace(/:\*(?=[A-Za-zÀ-ÿ])/g, ': ')
+    .replace(/(?<=[A-Za-zÀ-ÿ]) \* (?=[A-Za-zÀ-ÿ])/g, ' ')
+    .replace(/(?<=[A-Za-zÀ-ÿ]) \*(?=[.,;:!?)\]]|$)/gm, '')
+    .replace(/(^|>\s*)\*(<\/(?:span|strong|em|b|i)>)?\s+(?=[A-ZÀ-Ú])/gm, '$1$2');
+}
+
 function renderInline(input: string): { __html: string } {
   if (!input) return { __html: '' };
 
   // Alguns conteúdos antigos foram salvos com tags/entidades literais, por exemplo
   // `&lt;u&gt;Título&lt;/u&gt;`. Decodificamos antes do markdown e sanitizamos no final.
-  input = normalizePlainMathExpressions(normalizeRichContent(input))
+  input = cleanStrayAsterisks(cleanLegacyChips(normalizePlainMathExpressions(normalizeRichContent(input))
     // Importadores às vezes duplicam a barra: \\(x\\) deve virar \\(x\\)
-    .replace(/\\\\([()\[\]])/g, '\\$1')
+    .replace(/\\\\([()\[\]])/g, '\\$1')))
     // Aspas e cifrões escapados vazando do importador: \"S0\" -> "S0", \$x\$ -> $x$
-    // Símbolo com barra dos dois lados (\β\, \Γ\) perde as duas barras —
-    // mas nunca dentro de delimitador math (\(...\) é extraído depois).
-    .replace(/(?<!\\\()\\([δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])\\?(?!\))/g, '$1')
-    // Chip em texto puro/célula, sem code span: \S0\, \\S0\\ (barra
-    // duplicada), \Y = λ(S,X)\, \A/P\, \S0/0\ — barra dos dois lados
-    // em volta de conteúdo curto com sinal matemático perde as barras.
-    // Palavra pura (comando LaTeX/caminho) e delimitador \(...\) ficam.
-    .replace(/(?<![A-Za-z0-9_:\/])\\{1,2}([^\\\n<>]{1,48}?)\\{1,2}(?![A-Za-z0-9_])/g, (full, inner: string) => {
-      const t = inner.trim();
-      if (!t || /^[([]/.test(t)) return full;
-      const mathSignal = /[0-9=<>+\/*^_δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃()]/.test(t);
-      if (!mathSignal && !/^[A-Za-z]$/.test(t)) return full;
-      if (/^[A-Za-z]{2,}$/.test(t)) return full;
-      if (t.split(/\s+/).some((w) => /^[a-zà-ÿ]{4,}$/.test(w))) return full;
-      return t;
-    })
-    .replace(/(?<!\\\()\\([A-Za-z](?:_\{?\w+\}?)?)\\(?!\))/g, '$1')
-    .replace(/(?<!\\\()\\([A-Za-z]\w*)\\(?!\))/g, '$1')
     .replace(/\\"/g, '"')
     .replace(/\\\$/g, '$')
     // Math colado em tag inline (de<span>$x$</span>recebe) ganha os espaços
@@ -523,6 +547,9 @@ function processUnfenced(raw: string): string {
 }
 
 function normalizeHtmlTableMarkup(fragment: string): string {
+  // Célula de tabela HTML não passa pelo renderInline: chip legado
+  // (\Y = λ(S,X)\, \A/P\) e asterisco solto limpam aqui também.
+  fragment = cleanStrayAsterisks(cleanLegacyChips(fragment));
   // Separadora markdown salva dentro da tabela HTML (<tr> de traços/pipes)
   // não é linha de dados: descarta em qualquer posição.
   const withoutSepRows = fragment.replace(/<tr\b[^>]*>[\s\S]*?<\/tr\s*>/gi, (row) => {
@@ -613,6 +640,11 @@ function isDiagramText(text: string): boolean {
   const box = lines.filter((l) => /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝]/.test(l)).length;
   const plusBox = lines.filter((l) => /\+[-=]{2,}\+/.test(l)).length;
   const arrows = lines.filter((l) => /[-─]{2,}>|[▼▲►◄]/.test(l)).length;
+  // Diagrama de estados sem caixa: transições '(q0) --a--> (q1)' em linhas
+  // seguidas são desenho monoespaçado, não código nem parágrafo.
+  const transitions = lines.filter((l) => /--\S{0,4}-->|[-─]{2,}>/.test(l)).length;
+  const stateTokens = (text.match(/\(\s*q\d+\s*\)|\bq\d+\b/g) || []).length;
+  if (transitions >= 2 || (transitions >= 1 && stateTokens >= 2)) return true;
   if (/FITA|CABE[ÇC]A DE LEITURA/i.test(text) && (box || arrows)) return true;
   if (plusBox >= 2) return true;
   if (box >= 2) return true;
@@ -868,7 +900,18 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
             }
           }
           blocks.push({ type: 'audio', label: embedded.audio.label, url: embedded.audio.url });
-        } else if (/[;]$/.test(hMatch[2].trim()) || /^[a-z]\)\s/.test(hMatch[2].trim())) {
+        } else if (/[;]$/.test(hMatch[2].trim()) || /^[a-z]\)\s/.test(hMatch[2].trim())
+          // Item de lista salvo como heading que é frase completa terminada
+          // em ponto ('Depois tentam transmitir novamente.', 'A transmissão
+          // ocorre.') não é título: rebaixa para parágrafo. Título numerado
+          // ('1. Introdução.') e Resumo/Glossário ficam como heading.
+          || (() => {
+            const plain = hMatch[2].trim().replace(/<[^>]+>/g, '').trim();
+            if (!/\.$/.test(plain) || /^\d+(?:\.\d+)*[.)]\s/.test(plain)) return false;
+            if (/^(?:resumo|gloss[aá]rio)\b/i.test(plain)) return false;
+            const words = plain.replace(/\.$/, '').split(/\s+/);
+            return words.length >= 3 && words.some((w) => /^[a-zà-ÿ]{3,}$/.test(w));
+          })()) {
           blocks.push({ type: 'paragraph', content: hMatch[2].trim() });
         } else {
           const headingContent = normalizeHeadingText(hMatch[2]);
@@ -1105,7 +1148,8 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       // diagrama ASCII (caixas/setas): desenho monoespaçado, nunca tabela
       const isAsciiArt = (t: string) => /[│┌┐└┘├┤┬┴┼─═║╔╗╚╝▼▲►◄]/.test(t)
         || /\+[-=]{2,}\+/.test(t)
-        || /[-─]{2,}>/.test(t);
+        || /[-─]{2,}>/.test(t)
+        || /--\S{0,4}-->/.test(t);
       if (isAsciiArt(trimmed) && isDiagramText(lines.slice(i, i + 8).join('\n'))) {
         flushParagraph();
         const art: string[] = [];
@@ -1113,7 +1157,8 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
           const t = lines[i];
           if (!t.trim()) break;
           if (!isAsciiArt(t.trim()) && !/^\s*\|.*\|\s*$/.test(t) && !/^\s*[▼▲►◄^|]\s*$/.test(t)
-            && !/^\s*[|+][\s|+\-^]*$/.test(t)) break;
+            && !/^\s*[|+][\s|+\-^]*$/.test(t)
+            && !/\(\s*q\d+\s*\)/.test(t)) break;
           art.push(t.replace(/<[^>]+>/g, '').replace(/\|/g, '│').replace(/\s+$/, ''));
           i++;
         }
@@ -1302,7 +1347,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
 function DiagramBlock({ code }: { code: string }) {
   return (
     <figure className="my-5 rounded-xl border border-border/70 bg-muted/30 overflow-hidden min-w-0 max-w-full">
-      <pre data-allow-copy className="m-0 p-3 sm:p-4 overflow-x-auto text-[12px] sm:text-[13px] leading-relaxed font-mono text-foreground/90 select-text max-w-full">
+      <pre data-allow-copy className="m-0 p-3 sm:p-4 overflow-x-auto overscroll-x-contain whitespace-pre text-[12px] sm:text-[13px] leading-relaxed font-mono text-foreground/90 select-text max-w-full">
         {code}
       </pre>
     </figure>
@@ -1620,7 +1665,7 @@ const LATEX_SYMBOL_NAMES: Record<string, string> = {
 
 /** Título legível p/ sumário: LaTeX vira símbolo, sem delimitadores crus. */
 function headingPlainText(content: string): string {
-  return normalizeHeadingText(content)
+  return cleanLegacyChips(normalizeHeadingText(content))
     .replace(/\\[()\[\]]/g, '')
     .replace(/\\(\w+)/g, (_m, name: string) => LATEX_SYMBOL_NAMES[name] || name)
     .replace(/[{}]/g, '')

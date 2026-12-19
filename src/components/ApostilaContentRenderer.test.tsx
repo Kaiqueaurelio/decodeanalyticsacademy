@@ -625,3 +625,98 @@ describe('sétima rodada — resíduos exatos da tela', () => {
     expect(container.querySelector('h1,h2,h3')).toBeNull();
   });
 });
+
+describe('oitava rodada — polimento final', () => {
+  it('chip letra única/símbolo limpa em texto, strong, code duplicado, título e lista', () => {
+    const content = [
+      '## Transição com \\A\\ e \\T\\',
+      '',
+      'Símbolo lido: \\A\\. Saída \\Y\\, entrada \\X\\, estado \\S\\, branco \\β\\, delta \\Δ\\, gama \\Γ\\.',
+      '',
+      'Forte <strong>\\A\\</strong>, span <span>\\β\\</span>, code <code>\\\\Y\\\\</code> e crase `\\\\X\\\\` fim.',
+      '',
+      '- item com \\S\\ e \\Δ\\',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    expect(container.textContent).toContain('A');
+    expect(container.textContent).toContain('β');
+    expect(container.textContent).toContain('Γ');
+    expect(container.textContent).not.toContain('\\');
+  });
+
+  it('chip em célula de tabela HTML limpa igual à célula markdown', () => {
+    const content = '<table><tbody><tr><td>\\Y = λ(S,X)\\</td><td>\\A/P\\</td><td>\\S0/0\\</td></tr><tr><td>\\A\\</td><td>\\β\\</td><td>ok</td></tr></tbody></table>';
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const cells = [...container.querySelectorAll('td')].map((n) => n.textContent);
+    expect(cells).toContain('Y = λ(S,X)');
+    expect(cells).toContain('A/P');
+    expect(cells).toContain('S0/0');
+    expect(container.textContent).not.toContain('\\');
+  });
+
+  it('Redes: checklist * solto em variantes HTML vira lista sem *', () => {
+    const variants = [
+      '<p>*<br>O que é uma rede de computadores;</p>\n<p>*<br>Camadas do modelo OSI;</p>',
+      '<ul><li>*</li><li>O que é uma rede de computadores;</li><li>*</li><li>Camadas do modelo OSI;</li></ul>',
+      '<p><strong>*</strong></p>\n<p>O que é uma rede de computadores;</p>\n<p><strong>*</strong></p>\n<p>Camadas do modelo OSI;</p>',
+      '*\n\n## O que é uma rede de computadores;\n\n*\n\n## Camadas do modelo OSI;',
+      '<p>*<br>O que é uma rede de computadores;<br>*<br>Camadas do modelo OSI;</p>',
+      '<p><span>*</span> O que é uma rede de computadores;</p>\n<p><span>*</span> Camadas do modelo OSI;</p>',
+    ];
+    for (const content of variants) {
+      const { container } = render(<ApostilaContentRenderer content={content} />);
+      expect(container.textContent).toContain('O que é uma rede de computadores');
+      expect(container.textContent).toContain('Camadas do modelo OSI');
+      expect(container.textContent).not.toContain('*');
+    }
+  });
+
+  it('Redes: metadados com * colado após dois-pontos não vazam', () => {
+    const content = [
+      'Disciplina:* Redes de Computadores',
+      '',
+      'Tema:* Roteamento',
+      '',
+      'Formato:* Markdown',
+      '',
+      'O CSMA é Carrier Sense * Multiple Access * com detecção.',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    expect(container.textContent).toContain('Disciplina: Redes de Computadores');
+    expect(container.textContent).toContain('Tema: Roteamento');
+    expect(container.textContent).toContain('Formato: Markdown');
+    expect(container.textContent).toContain('Carrier Sense Multiple Access');
+    expect(container.textContent).not.toContain('*');
+  });
+
+  it('heading que é frase completa terminada em ponto vira parágrafo', () => {
+    const content = [
+      '## Colisões',
+      '',
+      '## Depois tentam transmitir novamente.',
+      '',
+      '<h2>A comunicação continua normalmente.</h2>',
+      '',
+      '## 1. Introdução.',
+      '',
+      'Texto final.',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const headings = [...container.querySelectorAll('h1,h2,h3,h4')].map((n) => n.textContent);
+    expect(headings.join(' ')).toContain('Colisões');
+    expect(headings.join(' ')).not.toContain('Depois tentam');
+    expect(headings.join(' ')).not.toContain('comunicação continua');
+    expect(container.textContent).toContain('Depois tentam transmitir novamente.');
+    expect(container.textContent).toContain('A comunicação continua normalmente.');
+  });
+
+  it('diagrama ASCII de estados sem caixa vira pre limpo sem cabeçalho de código', () => {
+    const content = '(q0) --a--> (q1) --b--> (q2)\n(q1) --a--> (q1)\n(q2) --b--> (q0)';
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const pre = container.querySelector('pre');
+    expect(pre?.textContent).toContain('q0');
+    expect(pre?.className).toContain('overflow-x-auto');
+    expect(container.textContent).not.toContain('Copiar código');
+    expect(container.textContent).not.toContain('Código ·');
+  });
+});
