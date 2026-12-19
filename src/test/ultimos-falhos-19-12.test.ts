@@ -58,3 +58,19 @@ describe('Ella: timeout no cliente', () => {
     vi.useRealTimers();
   });
 });
+
+describe('retomar com ?lesson= e Ella curta', () => {
+  it('restauração não é pulada por lesson da própria apostila', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync('src/pages/ApostilaReaderPage.tsx', 'utf8');
+    expect(src).not.toContain("!searchParams.get('lesson')");
+    expect(src).toContain("!searchParams.get('section')");
+  });
+  it('ella-chat: pergunta curta sem ferramentas e teto menor', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync('supabase/functions/ella-chat/index.ts', 'utf8');
+    expect(src).toContain('shortNoTools');
+    expect(src).toContain('shortQuestion ? 12_000');
+    expect(src).toContain('shortQuestion ? 2_500');
+  });
+});

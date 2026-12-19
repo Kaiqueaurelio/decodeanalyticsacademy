@@ -200,7 +200,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
         },
       },
       undefined,
-      { firstDeltaMs: 25_000, idleMs: 20_000 },
+      { firstDeltaMs: 18_000, idleMs: 20_000 },
     );
     clearTimeout(slowHint);
 

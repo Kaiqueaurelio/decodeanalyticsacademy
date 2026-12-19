@@ -1213,8 +1213,16 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     // OK primeiro; o perdedor é abortado. Erro imediato também cai para o
     // próximo sem esperar. Teto por tentativa: 20s até os headers (o corpo
     // em streaming não é abortado pelo timer, que limpa nos headers).
-    const MODEL_HEADER_TIMEOUT_MS = 20_000;
-    const MODEL_HEDGE_MS = 4_000;
+    // Pergunta curta: teto real menor. Com hedge de 2,5s e 12s até os
+    // headers, o pior caso (dois modelos mudos) erra em ~12s — antes do
+    // timeout do cliente — em vez de travar esperando. Pergunta curta
+    // sem verbo de ação também não manda o catálogo de ferramentas:
+    // menos tokens de prompt, primeira resposta mais rápida, e nenhum
+    // loop de tool-call numa pergunta simples ("funcionando?").
+    const actionWords = /\b(apag|exclu|cri|edit|alter|public|salv|envi|agend|marc|naveg|abr|busc|pesquis|consult|list|mostr|ger|faz|faç)/i;
+    const shortNoTools = shortQuestion && !actionWords.test(lastUserText);
+    const MODEL_HEADER_TIMEOUT_MS = shortQuestion ? 12_000 : 20_000;
+    const MODEL_HEDGE_MS = shortQuestion ? 2_500 : 4_000;
 
     const callModel = (model: string, stream: boolean, externalCtrl?: AbortController) => {
       const p = providers[pIdx];
@@ -1227,10 +1235,9 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
         body: JSON.stringify({
           model,
           messages,
-          tools: availableTools,
-          tool_choice: "auto",
+          ...(shortNoTools ? {} : { tools: availableTools, tool_choice: "auto" }),
           stream,
-          max_tokens: shortQuestion ? 1024 : 4096,
+          max_tokens: shortQuestion ? 512 : 4096,
           ...(effort ? { reasoning_effort: effort } : {}),
         }),
       }).finally(() => clearTimeout(timer));

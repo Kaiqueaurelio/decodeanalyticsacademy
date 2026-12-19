@@ -568,8 +568,12 @@ export default function ApostilaReaderPage() {
       localStorage.setItem(key, JSON.stringify({
         id, title: apostilaTitle, fraction, at: new Date().toISOString(),
       }));
+      // ?lesson=page:main-... é como o card Continue abre a própria
+      // apostila — não é deep-link para outra parte, então a fração
+      // salva restaura mesmo com lesson. Só ?section= (busca/índice)
+      // tem destino explícito e pula a restauração.
       if (restoredScrollRef.current !== id && fraction > 0.02
-        && !searchParams.get('section') && !searchParams.get('lesson')) {
+        && !searchParams.get('section')) {
         restoredScrollRef.current = id;
         skipTopScrollRef.current = true;
         restoringScrollRef.current = true;
