@@ -2850,6 +2850,53 @@ export type Database = {
           },
         ]
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          code: string
+          created_at: string
+          device_hash: string | null
+          id: string
+          referred_id: string
+          referrer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          device_hash?: string | null
+          id?: string
+          referred_id: string
+          referrer_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          device_hash?: string | null
+          id?: string
+          referred_id?: string
+          referrer_id?: string
+        }
+        Relationships: []
+      }
       respostas_foto: {
         Row: {
           correct: string | null
@@ -3972,6 +4019,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_own_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       delete_user_completely: {
         Args: { _target_user_id: string }
         Returns: undefined
@@ -4016,6 +4067,10 @@ export type Database = {
       get_email_for_ra: { Args: { _ra: string }; Returns: string }
       get_exercise_counts: { Args: Record<PropertyKey, never>; Returns: Json }
       get_exercise_reveal: { Args: { _exercise_id: string }; Returns: Json }
+      get_or_create_my_referral_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_public_jobs: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4136,7 +4191,18 @@ export type Database = {
         Args: { _user_id: string }
         Returns: undefined
       }
+      my_referral_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          total: number
+        }[]
+      }
       record_study_streak: { Args: { _user_id: string }; Returns: Json }
+      register_referral: {
+        Args: { p_code: string; p_device_hash?: string }
+        Returns: boolean
+      }
       run_apostila_chronology_validation: {
         Args: { _apostila_id: string; _trigger_source?: string }
         Returns: Json
