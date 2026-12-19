@@ -54,7 +54,7 @@ export function useContinueWhereLeft(limit = 3) {
     (async () => {
       setLoading(true);
       try {
-        const [lessonProgress, chats, annots, pomos, reads] = await Promise.all([
+        const [lessonProgress, chats, annots, pomos, pageProgress, reads] = await Promise.all([
           supabase
             .from('apostila_lesson_progress')
             .select('lesson_id, status, updated_at, apostila_lessons(title, apostila_chapters(title, apostila_modules(apostila_id, apostilas(title, category))))')
@@ -80,6 +80,11 @@ export function useContinueWhereLeft(limit = 3) {
             .not('apostila_id', 'is', null)
             .order('created_at', { ascending: false })
             .limit(10),
+          (supabase.from('apostila_page_progress' as never) as any)
+            .select('apostila_id, page_key, status, updated_at')
+            .eq('user_id', user.id)
+            .order('updated_at', { ascending: false })
+            .limit(500),
           supabase
             .from('reading_progress')
             .select('book_id, updated_at, current_page, progress_percentage')
@@ -88,7 +93,7 @@ export function useContinueWhereLeft(limit = 3) {
             .limit(10),
         ]);
 
-        const failedRequest = [lessonProgress, chats, annots, pomos, reads].find((response) => response.error);
+        const failedRequest = [lessonProgress, chats, annots, pomos, reads].find((response) => response.error); // page_progress é complementar
         if (failedRequest?.error) throw failedRequest.error;
 
         // Aggregate latest per apostila across all study sources.
@@ -100,6 +105,11 @@ export function useContinueWhereLeft(limit = 3) {
             apostilaMap.set(id, { lastAt: when, reason });
           }
         };
+        const pageLessonByApostila = new Map<string, string>();
+        for (const row of (pageProgress?.data || []) as any[]) {
+          if (!pageLessonByApostila.has(row.apostila_id)) pageLessonByApostila.set(row.apostila_id, `page:${row.page_key}`);
+          push(row.apostila_id, row.updated_at, 'annotation');
+        }
         chats.data?.forEach((r) => push(r.apostila_id, r.created_at, 'chat'));
         annots.data?.forEach((r) => push(r.apostila_id, r.updated_at, 'annotation'));
         pomos.data?.forEach((r) => push(r.apostila_id, r.created_at, 'pomodoro'));
@@ -177,7 +187,7 @@ export function useContinueWhereLeft(limit = 3) {
             category: ap.category,
             lastAt: info.lastAt as string,
             reason: info.reason as 'chat' | 'annotation' | 'pomodoro',
-            href: `/reader/${aid}`,
+            href: pageLessonByApostila.has(aid) ? `/reader/${aid}?lesson=${encodeURIComponent(pageLessonByApostila.get(aid)!)}` : `/reader/${aid}`,
           });
         }
         for (const r of reads.data || []) {

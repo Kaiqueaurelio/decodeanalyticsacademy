@@ -804,4 +804,32 @@ describe('nona rodada — resíduos, acentos, duplicação', () => {
     const headings = [...container.querySelectorAll('h1,h2,h3,h4')].map((n) => n.textContent);
     expect(headings.filter((h) => h?.includes('Roteamento')).length).toBe(1);
   });
+
+  it('documento markdown longo dentro de cerca renderiza, não fica código cru', () => {
+    const prose = Array.from({ length: 30 }, (_, i) => `Parágrafo de estudo número ${i + 1} explicando o autômato finito e suas transições com calma.`).join('\n\n');
+    const content = '```\n### 1. O que é um Autômato Finito?\n\n' + prose + '\n```';
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    expect(container.textContent).toContain('O que é um Autômato Finito?');
+    expect(container.textContent).not.toContain('###');
+    expect(container.querySelector('pre')).toBeNull();
+  });
+
+  it('normalização sistêmica: * cru, shortcode, \\right\\ e $AA$', () => {
+    const content = [
+      '[et_pb_section admin_label="x"]',
+      'Disciplina:* Redes de Computadores *',
+      '',
+      '- Item do glossário *: definição importante *',
+      '- Genótipo $AA$ e intervalo \\left\\[0,1\\right\\] e símbolo \\T\\.',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const text = container.textContent || '';
+    expect(text).not.toContain('et_pb');
+    expect(text).not.toContain('Disciplina:*');
+    expect(text).not.toContain('glossário *:');
+    expect(text).not.toContain('\\right');
+    expect(text).not.toContain('\\T\\');
+    expect(text).not.toContain('$AA$');
+    expect(text).toContain('AA');
+  });
 });

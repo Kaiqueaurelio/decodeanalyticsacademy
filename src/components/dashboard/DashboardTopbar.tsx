@@ -15,6 +15,7 @@ import { useApostilasList } from '@/hooks/queries/useDashboardData';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { SidebarContent } from './StudentSidebar';
 import logoOwl from '@/assets/owl-icon.png';
+import { fixKnownAccents } from '@/lib/content-formatting';
 
 export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMobile?: boolean }) {
   const navigate = useNavigate();
@@ -156,7 +157,7 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
                         onClick={() => openResult(a.id)}
                         className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <span className="min-w-0 flex-1 truncate">{a.title}</span>
+                        <span className="min-w-0 flex-1 truncate">{fixKnownAccents(a.title)}</span>
                         {a.category && <span className="shrink-0 text-[11px] text-muted-foreground">{a.category}</span>}
                       </button>
                     </li>
@@ -168,7 +169,7 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
                         onClick={() => { setSearchOpen(false); setQuery(''); navigate(`/reader/${sec.apostila_id}?lesson=page:${sec.id}`); }}
                         className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <span className="min-w-0 flex-1 truncate">{sec.title}</span>
+                        <span className="min-w-0 flex-1 truncate">{fixKnownAccents(sec.title)}</span>
                         <span className="shrink-0 text-[11px] text-muted-foreground">seção da apostila</span>
                       </button>
                     </li>

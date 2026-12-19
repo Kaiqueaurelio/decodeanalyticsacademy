@@ -18,6 +18,19 @@ export function EllaSidebar() {
   const { user } = useAuth();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState<{ prompt: string; contextHint?: string; key: number } | null>(null);
+
+  // Ella contextual (ex.: trecho selecionado no leitor): qualquer tela pode
+  // disparar window 'ella:open' com { prompt, contextHint }.
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<{ prompt?: string; contextHint?: string }>).detail || {};
+      if (detail.prompt) setPendingPrompt({ prompt: detail.prompt, contextHint: detail.contextHint, key: Date.now() });
+      setOpen(true);
+    };
+    window.addEventListener('ella:open', handler);
+    return () => window.removeEventListener('ella:open', handler);
+  }, []);
   const containerRef = useRef<HTMLDivElement>(null);
   const controls = useAnimationControls();
 
@@ -111,7 +124,13 @@ export function EllaSidebar() {
               </div>
             }
           >
-            <EllaChat contextHint={contextHint} compact onAfterAction={() => { /* could refetch */ }} />
+            <EllaChat
+              key={pendingPrompt?.key || 'ella'}
+              contextHint={pendingPrompt?.contextHint || contextHint}
+              initialPrompt={pendingPrompt?.prompt}
+              compact
+              onAfterAction={() => { /* could refetch */ }}
+            />
           </Suspense>
         </SheetContent>
       </Sheet>

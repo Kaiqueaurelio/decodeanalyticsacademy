@@ -48,6 +48,8 @@ import { extractChronologyDates, getApostilaPageSavedDate, isMissingApostilaPage
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { exportApostilaToPDF } from "@/lib/apostila-pdf";
 import { parseApostilaContent } from "@/lib/apostila-parser";
+import { FlashcardsFromPart, QuickCheck, type QuickExercise } from "@/components/reader/PartExtras";
+import { saveApostilaOffline, loadApostilaOffline } from "@/lib/offline-apostila";
 import "@/styles/reader.css";
 
 
@@ -90,6 +92,13 @@ interface Tree {
 }
 
 type FlatLesson = Lesson & { moduleTitle: string; chapterTitle: string; date?: string | null };
+
+/** Tempo de leitura calculado do conteúdo real (~200 palavras/min). */
+export function estimateReadingMinutes(content: string): number | null {
+  const words = (content || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+  if (words < 40) return null;
+  return Math.max(1, Math.round(words / 200));
+}
 
 type ApostilaPageRow = {
   id: string;
@@ -250,13 +259,18 @@ export function mergePagesIntoTree(tree: Tree, apostilaId: string, pages: Aposti
 function flatten(tree: Tree): FlatLesson[] {
   const out: FlatLesson[] = [];
   const seenContent = new Set<string>();
+  const keptContents: string[] = [];
   for (const m of tree.modules) {
     for (const c of m.chapters) {
       for (const l of c.lessons) {
         if (isTestPageTitle(l.title || '')) continue;
         const contentKey = normalizeContentForComparison(l.content_md || '');
         if (contentKey && seenContent.has(contentKey)) continue;
-        if (contentKey) seenContent.add(contentKey);
+        // Duplicação entre partes (Redes NP1/NP2, Unity, Cartesiano 3x):
+        // parte cujo conteúdo já está integralmente numa parte anterior
+        // não se repete na rolagem — sem apagar dado nenhum.
+        if (contentKey.length >= 200 && keptContents.some((kept) => kept.includes(contentKey))) continue;
+        if (contentKey) { seenContent.add(contentKey); keptContents.push(contentKey); }
         const dateMatch = l.saved_date || extractChronologyDates(l.title)[0] || extractChronologyDates(l.content_md)[0] || null;
         out.push({ ...l, title: fixKnownAccents(l.title), moduleTitle: fixKnownAccents(m.title), chapterTitle: fixKnownAccents(c.title), date: dateMatch });
 
@@ -315,6 +329,7 @@ export default function ApostilaReaderPage() {
   const skipTopScrollRef = useRef(false);
   const scrollSpyRafRef = useRef<number | null>(null);
   const [fetchedContents, setFetchedContents] = useState<Record<string, string>>({});
+  const [quickExercises, setQuickExercises] = useState<QuickExercise[]>([]);
   // Progresso pela rolagem no modo contínuo (parte mais longe já vista).
   const [scrollViewedParts, setScrollViewedParts] = useState(0);
   const [scrollFraction, setScrollFraction] = useState(0);
@@ -421,6 +436,10 @@ export default function ApostilaReaderPage() {
       }
 
       setTree(t);
+      // Snapshot offline (IndexedDB) do que foi carregado de verdade.
+      if (authData?.user?.id) {
+        void saveApostilaOffline(authData.user.id, id, fixKnownAccents((ap?.title as string) || 'Apostila'), JSON.stringify(t));
+      }
       const flat = flatten(t);
       
       // Retomar de onde parou: primeira in_progress ou primeira sem progresso
@@ -451,6 +470,20 @@ export default function ApostilaReaderPage() {
       } catch (error) {
         if (cancelled) return;
         console.error('[ApostilaReader] Falha ao carregar:', error);
+        // Sem conexão: usa o snapshot baixado neste aparelho, se existir.
+        const { data: offlineAuth } = await supabase.auth.getUser().catch(() => ({ data: null } as any));
+        const snapshot = offlineAuth?.user?.id ? await loadApostilaOffline(offlineAuth.user.id, id) : null;
+        if (snapshot && !cancelled) {
+          try {
+            const offlineTree = JSON.parse(snapshot.payload) as Tree;
+            setTree(offlineTree);
+            setApostilaTitle(snapshot.title);
+            const offlineFlat = flatten(offlineTree);
+            if (offlineFlat[0]) setSelectedLessonId(offlineFlat[0].id);
+            toast.info('Você está offline: mostrando a apostila baixada neste aparelho.');
+            return;
+          } catch { /* snapshot inválido: cai no erro normal */ }
+        }
         setTree(null);
         setReaderError('Não foi possível carregar o material agora. Tente novamente ou abra o leitor clássico.');
       } finally {
@@ -462,7 +495,51 @@ export default function ApostilaReaderPage() {
     };
   }, [id, searchParams, reloadAttempt]);
 
+  // Leitura ativa: exercícios reais da apostila (sem gabarito no cliente;
+  // correção só pela RPC check_exercise_answer).
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from("exercises")
+        .select("id, question, options, sort_order, type, question_type")
+        .eq("apostila_id", id)
+        .order("sort_order", { ascending: true })
+        .limit(60);
+      if (cancelled) return;
+      const usable = (data || [])
+        .filter((row: any) => Array.isArray(row.options) && row.options.length >= 2
+          && row.type !== 'essay' && row.question_type !== 'essay')
+        .map((row: any) => ({
+          id: row.id as string,
+          question: String(row.question || ''),
+          options: (row.options as unknown[]).map((o) => String(o)),
+        }))
+        .filter((e) => e.question.trim().length > 0);
+      setQuickExercises(usable);
+    })();
+    return () => { cancelled = true; };
+  }, [id]);
+
   const flat = useMemo(() => (tree ? flatten(tree) : []), [tree]);
+
+  // Deep-link de seção (?section=slug, vindo da busca global): expande as
+  // partes e rola até o título correspondente quando ele renderizar.
+  useEffect(() => {
+    const section = searchParams.get('section');
+    if (!section || flat.length === 0) return;
+    setVisibleParts(flat.length);
+    const timer = setTimeout(() => {
+      const target = document.querySelector(`[id$="-${section}"]`)
+        || [...document.querySelectorAll('h1,h2,h3,h4')].find((h) =>
+          (h.textContent || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-').includes(section));
+      target?.scrollIntoView({ block: 'start' });
+    }, 600);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flat.length]);
   
   const availableDates = useMemo(() => {
     const dates = new Set<string>();
@@ -1270,14 +1347,21 @@ export default function ApostilaReaderPage() {
                         <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 font-semibold uppercase tracking-wider text-primary">
                           Parte {partIdx + 1} de {navigationFlat.length}
                         </span>
-                        <span className="inline-flex items-center gap-1">
-                          <GraduationCap className="h-3.5 w-3.5" />
-                          {lesson.difficulty || "iniciante"}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5" />
-                          {lesson.estimated_minutes || 12} min
-                        </span>
+                        {lesson.difficulty && (
+                          <span className="inline-flex items-center gap-1">
+                            <GraduationCap className="h-3.5 w-3.5" />
+                            {lesson.difficulty}
+                          </span>
+                        )}
+                        {(() => {
+                          const minutes = estimateReadingMinutes(partContent) ?? lesson.estimated_minutes;
+                          return minutes ? (
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="h-3.5 w-3.5" />
+                              {minutes} min de leitura
+                            </span>
+                          ) : null;
+                        })()}
                       </div>
                       <h1 className="break-words font-display text-xl font-semibold leading-snug tracking-tight sm:text-3xl md:text-4xl">
                         {lesson.title}
@@ -1314,6 +1398,12 @@ export default function ApostilaReaderPage() {
                           <p className="py-8 text-center text-sm text-muted-foreground">Carregando esta parte…</p>
                         )}
                       </article>
+                      {partContent && (
+                        <FlashcardsFromPart content={partContent} apostilaId={id || ''} userId={user?.id} />
+                      )}
+                      {quickExercises.length > 0 && (
+                        <QuickCheck exercise={quickExercises[partIdx % quickExercises.length]} />
+                      )}
                     </section>
                   );
                 })}
@@ -1405,6 +1495,29 @@ export default function ApostilaReaderPage() {
         )}
 
     </main>
+
+      {/* Ella contextual: trecho selecionado vira contexto de estudos */}
+      {activeSelection?.text && (
+        <div className="fixed bottom-24 left-1/2 z-[70] flex -translate-x-1/2 gap-2 md:bottom-8">
+          <Button
+            size="sm"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('ella:open', {
+                detail: {
+                  prompt: `Explica este trecho da apostila "${apostilaTitle}" de um jeito simples, com um exemplo: "${activeSelection.text.slice(0, 1200)}"`,
+                  contextHint: `Aluno lendo a apostila ${apostilaTitle}, parte ${currentIndex + 1} de ${totalLessons}. Escopo: estudos.`,
+                },
+              }));
+              setActiveSelection(null);
+            }}
+          >
+            Explicar com a Ella
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setActiveSelection(null)}>
+            Fechar
+          </Button>
+        </div>
+      )}
 
       {/* Notes drawer */}
       {noteOpen && (

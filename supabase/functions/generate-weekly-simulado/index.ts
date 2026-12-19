@@ -135,6 +135,20 @@ serve(async (req) => {
       (pomos ?? []).map((p: any) => p.apostila_id).filter(Boolean)
     );
 
+    // Modo prova das apostilas lidas: progresso real de páginas e lições.
+    const [{ data: pageProg }, { data: lessonProg }] = await Promise.all([
+      admin.from("apostila_page_progress").select("apostila_id").eq("user_id", userId),
+      admin.from("apostila_lesson_progress")
+        .select("apostila_lessons(apostila_chapters(apostila_modules(apostila_id)))")
+        .eq("user_id", userId),
+    ]);
+    const readApostilaIds = new Set<string>();
+    (pageProg ?? []).forEach((r: any) => r.apostila_id && readApostilaIds.add(r.apostila_id));
+    (lessonProg ?? []).forEach((r: any) => {
+      const aid = r.apostila_lessons?.apostila_chapters?.apostila_modules?.apostila_id;
+      if (aid) readApostilaIds.add(aid);
+    });
+
     // 4) Pool de exercícios objetivos publicados (respeitando o content_scope do aluno)
     const { data: scope } = await admin.rpc("get_content_scope", { _user_id: userId });
     const ENEM_CATS = ["ENEM", "Simulados ENEM"];
@@ -177,6 +191,7 @@ serve(async (req) => {
       let score = randomBytes[0] / 0x100000000; // base aleatória pra variar
       if (priorityCats.has(cat.toLowerCase())) score += 5; // matéria de prova próxima
       if (recentApostilaIds.has(ap?.id)) score += 2; // apostila recente
+      if (readApostilaIds.has(ex.apostila_id)) score += 10; // apostila já lida: modo prova
       return { ...ex, _category: cat, _score: score };
     });
 

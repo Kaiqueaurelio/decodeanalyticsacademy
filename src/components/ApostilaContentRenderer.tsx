@@ -191,6 +191,11 @@ function cleanLegacyChips(value: string): string {
       return t;
     })
     .replace(/(?<!\\\()\\([A-Za-z](?:_\{?\w+\}?)?)\\(?!\))/g, '$1')
+    // Comandos LaTeX conhecidos com barra dos dois lados (\right\, \left\,
+    // \cdot\): left/right somem (só dimensionam), os demais viram símbolo.
+    .replace(/\\(left|right|big|Big|bigg|Bigg)\\?/g, '')
+    .replace(/\\(cdot|times|div|pm|mp|leq|geq|neq|approx|infty|to|rightarrow|leftarrow|in|subseteq|subset|alpha|beta|gamma|delta|theta|lambda|mu|pi|sigma|phi|omega|Delta|Sigma|Gamma|Omega)\\/g,
+      (_m, name: string) => ({ cdot:'·',times:'×',div:'÷',pm:'±',mp:'∓',leq:'≤',geq:'≥',neq:'≠',approx:'≈',infty:'∞',to:'→',rightarrow:'→',leftarrow:'←',in:'∈',subseteq:'⊆',subset:'⊂',alpha:'α',beta:'β',gamma:'γ',delta:'δ',theta:'θ',lambda:'λ',mu:'μ',pi:'π',sigma:'σ',phi:'φ',omega:'ω',Delta:'Δ',Sigma:'Σ',Gamma:'Γ',Omega:'Ω' } as Record<string,string>)[name] || name)
     .replace(/(?<!\\\()\\([A-Za-z]\w*)\\(?!\))/g, '$1');
 }
 
@@ -213,7 +218,14 @@ function cleanStrayAsterisks(value: string): string {
     .replace(/:\*(?=[A-Za-zÀ-ÿ])/g, ': ')
     .replace(/(?<=[A-Za-zÀ-ÿ]) \* (?=[A-Za-zÀ-ÿ])/g, ' ')
     .replace(/(?<=[A-Za-zÀ-ÿ]) \*(?=[.,;:!?)\]]|$)/gm, '')
-    .replace(/(^|>\s*)\*(<\/(?:span|strong|em|b|i)>)?\s+(?=[A-ZÀ-Ú])/gm, '$1$2');
+    .replace(/(^|>\s*)\*(<\/(?:span|strong|em|b|i)>)?\s+(?=[A-ZÀ-Ú])/gm, '$1$2')
+    // Sistêmico (varredura 56): '*:' de glossário, '*' no fim de item/frase,
+    // '**' órfão sem par e shortcode de importador [et_pb_section ...].
+    .replace(/\*\s*:/g, ':')
+    .replace(/\s\*+(?=\s*(?:<\/(?:p|li|div|span|strong|em)>|$))/gm, '')
+    .replace(/\*\*(?=[\s.,;:!?)]|$)/gm, '')
+    .replace(/\[\/?et_pb_[^\]]*\]/gi, '')
+    .replace(/\[(?:\/)?(?:vc_|et_)[a-z_]+[^\]]*\]/gi, '');
 }
 
 function renderInline(input: string): { __html: string } {
@@ -289,7 +301,8 @@ function renderInline(input: string): { __html: string } {
       if (!t) return full;
       const looksMath =
         /[\\^_={}]|\\frac|\\sqrt|\\sum|\\int|\\pi|\\alpha|\\beta|\\theta|\\cdot|\\times|\\div|\\le|\\ge|\\ne|\\to|\\infty/.test(t)
-        || /^[a-zA-Z\d]$/.test(t)
+        || /^[a-zA-Z\d]{1,4}$/.test(t)
+        || /^[A-Za-z]{1,3}[0-9]?\s*[=+\-*/<>]\s*\S+$/.test(t)
         || /^[a-zA-Z\d][\^_]/.test(t)
         || /^O\(.+\)$/.test(t)
         || /[><=]=?/.test(t)
@@ -828,8 +841,16 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       }
       // Seção inteira salva dentro de cerca markdown/text: renderiza o
       // markdown interno em vez de mostrar ###, ** e tabelas crus.
-      const looksLikeMarkdownDoc = /^(#{1,6}\s|\|.*\||[-*+]\s|\d+[.)]\s)/m.test(code)
-        && ((code.match(/^#{1,6}\s/gm) || []).length + (code.match(/\*\*[^*]+\*\*/g) || []).length + (code.match(/^\|.*\|$/gm) || []).length) >= 2;
+      const mdSignals = (code.match(/^#{1,6}\s/gm) || []).length
+        + (code.match(/\*\*[^*]+\*\*/g) || []).length
+        + (code.match(/^\|.*\|$/gm) || []).length
+        + (code.match(/^[-*+]\s+\S/gm) || []).length;
+      const codeSignals = (code.match(/\b(function|const|let|var|return|import|class|def|public|private)\b|[{};]\s*$/gm) || []).length;
+      // Bloco longo (ex.: 131 linhas) com título markdown e prosa, sem cara
+      // de código, é documento salvo em cerca — renderiza, não mostra cru.
+      const longProseDoc = code.split('\n').length >= 25
+        && /^#{1,6}\s/m.test(code) && codeSignals <= 2;
+      const looksLikeMarkdownDoc = (/^(#{1,6}\s|\|.*\||[-*+]\s|\d+[.)]\s)/m.test(code) && mdSignals >= 2) || longProseDoc;
       if (['markdown', 'md', 'text', ''].includes(lang) && looksLikeMarkdownDoc && depth < 2) {
         blocks.push(...parseBlocks(code, depth + 1));
       } else {
@@ -1348,7 +1369,7 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
   for (let idx = 0; idx < merged.length; idx++) {
     const b = merged[idx];
     const fp = fingerprint(b);
-    const substantial = fp.length >= 80 && b.type !== 'heading';
+    const substantial = fp.length >= 50 && b.type !== 'heading';
     if (substantial && seen.has(fp)) {
       const prevKept = deduped[deduped.length - 1];
       if (prevKept?.type === 'heading' && seen.has(`h:${fingerprint(prevKept)}`)) deduped.pop();
@@ -1358,7 +1379,7 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
     if (b.type === 'heading' && fp) {
       const next = merged[idx + 1];
       const nextFp = next ? fingerprint(next) : '';
-      if (seen.has(`h:${fp}`) && nextFp.length >= 80 && seen.has(nextFp)) continue;
+      if (seen.has(`h:${fp}`) && nextFp.length >= 50 && seen.has(nextFp)) continue;
       seen.add(`h:${fp}`);
     }
     deduped.push(b);
