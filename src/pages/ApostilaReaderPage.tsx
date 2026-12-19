@@ -42,7 +42,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import logoOwl from "@/assets/owl-icon.png";
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { useAuth } from "@/hooks/useAuth";
-import { getPageDisplayTitle, isPlaceholderPageContent, isSubstantialDuplicateContent, normalizeContentForComparison } from '@/lib/content-formatting';
+import { fixKnownAccents, getPageDisplayTitle, isPlaceholderPageContent, isSubstantialDuplicateContent, isTestPageTitle, normalizeContentForComparison } from '@/lib/content-formatting';
 import { Badge } from "@/components/ui/badge";
 import { extractChronologyDates, getApostilaPageSavedDate, isMissingApostilaPageSavedDateColumn, resolveApostilaDateFilter, sortApostilaPagesChronologically } from "@/lib/apostila-pages";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -182,7 +182,7 @@ export function shouldRestoreRootContent(
 }
 
 export function mergePagesIntoTree(tree: Tree, apostilaId: string, pages: ApostilaPageRow[], pageProgress: ApostilaPageProgress = {}): Tree {
-  const usablePages = pages.filter((page) => !isPlaceholderPageContent(page.content || ''));
+  const usablePages = pages.filter((page) => !isPlaceholderPageContent(page.content || '') && !isTestPageTitle(page.title || ''));
   const prunedTree: Tree = {
     ...tree,
     modules: tree.modules
@@ -253,11 +253,12 @@ function flatten(tree: Tree): FlatLesson[] {
   for (const m of tree.modules) {
     for (const c of m.chapters) {
       for (const l of c.lessons) {
+        if (isTestPageTitle(l.title || '')) continue;
         const contentKey = normalizeContentForComparison(l.content_md || '');
         if (contentKey && seenContent.has(contentKey)) continue;
         if (contentKey) seenContent.add(contentKey);
         const dateMatch = l.saved_date || extractChronologyDates(l.title)[0] || extractChronologyDates(l.content_md)[0] || null;
-        out.push({ ...l, moduleTitle: m.title, chapterTitle: c.title, date: dateMatch });
+        out.push({ ...l, title: fixKnownAccents(l.title), moduleTitle: fixKnownAccents(m.title), chapterTitle: fixKnownAccents(c.title), date: dateMatch });
 
       }
     }
@@ -367,7 +368,7 @@ export default function ApostilaReaderPage() {
       
       console.log(`[ApostilaReader] Apostila info:`, ap);
       
-      setApostilaTitle((ap?.title as string) || "Apostila");
+      setApostilaTitle(fixKnownAccents((ap?.title as string) || "Apostila"));
       setApostilaStatus((ap as any)?.status || (ap?.published ? 'liberada' : 'bloqueada'));
       setHasInconsistency((auditLogs?.length || 0) > 0);
       

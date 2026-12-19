@@ -112,8 +112,40 @@ export function mergeDistinctPages<T extends { content?: string; id: string }>(p
   }, []);
 }
 
+/**
+ * Acentos perdidos na importação, só palavras conhecidas e seguras
+ * (mesma lista da migration de correção): título exibido sai certo
+ * mesmo antes de a migration rodar, sem tocar outras palavras.
+ */
+export function fixKnownAccents(value: string): string {
+  return (value || '')
+    .replace(/\bINTRODUCAO\b/g, 'INTRODUÇÃO')
+    .replace(/\bIntroducao\b/g, 'Introdução')
+    .replace(/\bintroducao\b/g, 'introdução')
+    .replace(/\bREFERENCIAS\b/g, 'REFERÊNCIAS')
+    .replace(/\bReferencias\b/g, 'Referências')
+    .replace(/\breferencias\b/g, 'referências')
+    .replace(/\bCOMUTACAO\b/g, 'COMUTAÇÃO')
+    .replace(/\bComutacao\b/g, 'Comutação')
+    .replace(/\bcomutacao\b/g, 'comutação')
+    .replace(/\bPRECISAO\b/g, 'PRECISÃO')
+    .replace(/\bPrecisao\b/g, 'Precisão')
+    .replace(/\bprecisao\b/g, 'precisão')
+    .replace(/\bAPROXIMACAO\b/g, 'APROXIMAÇÃO')
+    .replace(/\bAproximacao\b/g, 'Aproximação')
+    .replace(/\baproximacao\b/g, 'aproximação');
+}
+
+/** Página/lição claramente de teste não aparece para o aluno (sem apagar). */
+export function isTestPageTitle(value: string): boolean {
+  const normalized = normalizeContentForComparison(value || '');
+  return normalized === 'pagina de teste'
+    || normalized === 'teste'
+    || /^pagina de teste \d+$/.test(normalized);
+}
+
 export function getPageDisplayTitle(value: string, fallback = 'Nova Página'): string {
-  const clean = stripInlineMarkup(value)
+  const clean = fixKnownAccents(stripInlineMarkup(value))
     .replace(/\b([\p{L}\p{N}]+)(?:\s+\1\b)+/giu, '$1')
     .replace(/\b(\d{2}\/\d{2}\/\d{4})(?:\s+\1\b)+/g, '$1')
     .replace(/\s+/g, ' ')

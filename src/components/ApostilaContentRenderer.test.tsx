@@ -720,3 +720,88 @@ describe('oitava rodada — polimento final', () => {
     expect(container.textContent).not.toContain('Código ·');
   });
 });
+
+describe('nona rodada — resíduos, acentos, duplicação', () => {
+  it('chip com caracteres exóticos, zero-width e tags no meio limpa', () => {
+    const content = [
+      'Símbolo lido: ＼A＼. Saída ∖Y∖, entrada \\<span>X</span>\\, branco <span>\\</span>β<span>\\</span>.',
+      '',
+      'Delta \\​Δ\\ e gama ＼Γ＼ fim.',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    expect(container.textContent).toContain('Símbolo lido: A.');
+    expect(container.textContent).toContain('β');
+    expect(container.textContent).not.toContain('\\');
+    expect(container.textContent).not.toContain('＼');
+    expect(container.textContent).not.toContain('∖');
+  });
+
+  it('asterisco exótico, em tag e metadado com rótulo em tag não vazam', () => {
+    const content = [
+      '<p><strong>Disciplina:</strong>* Redes de Computadores</p>',
+      '',
+      '<p>Tema:∗ Roteamento e Formato:＊ Markdown</p>',
+      '',
+      'Vértices <em>*</em>, também chamados de nós. N <span>*</span> representa a ordem.',
+      '',
+      '<p>*</p>',
+      '<p>O que é uma rede de computadores;</p>',
+      '<p>*</p>',
+      '<p>Camadas do modelo OSI;</p>',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    expect(container.textContent).toContain('Disciplina: Redes de Computadores');
+    expect(container.textContent).toContain('Tema: Roteamento');
+    expect(container.textContent).toContain('Vértices, também chamados de nós');
+    expect(container.textContent).toContain('O que é uma rede de computadores');
+    expect(container.textContent).not.toContain('*');
+    expect(container.textContent).not.toContain('∗');
+    expect(container.textContent).not.toContain('＊');
+  });
+
+  it('frase curta terminada em ponto não vira título gigante', () => {
+    const content = '## Redes\n\n## Camada Core.\n\n## A transmissão ocorre.\n\nTexto.';
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const headings = [...container.querySelectorAll('h1,h2,h3,h4')].map((n) => n.textContent);
+    expect(headings.join(' ')).toContain('Redes');
+    expect(headings.join(' ')).not.toContain('Camada Core');
+    expect(headings.join(' ')).not.toContain('transmissão ocorre');
+    expect(container.textContent).toContain('Camada Core.');
+  });
+
+  it('acentos conhecidos corrigem na exibição e placeholder some limpo', () => {
+    const content = [
+      '## INTRODUCAO A ARQUITETURA',
+      '',
+      'Da Comutacao ao Roteamento, com precisao e aproximacao. Ver REFERENCIAS.',
+      '',
+      'O professor [nome a confirmar] apresentou o tema.',
+    ].join('\n');
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    expect(container.textContent).toContain('INTRODUÇÃO');
+    expect(container.textContent).toContain('Comutação');
+    expect(container.textContent).toContain('precisão');
+    expect(container.textContent).toContain('aproximação');
+    expect(container.textContent).toContain('REFERÊNCIAS');
+    expect(container.textContent).toContain('O professor apresentou o tema.');
+    expect(container.textContent).not.toContain('nome a confirmar');
+  });
+
+  it('seção substancial repetida aparece uma vez só na rolagem', () => {
+    const section = [
+      '## Roteamento',
+      '',
+      'O roteamento é o processo de escolher o melhor caminho para os pacotes atravessarem a rede até o destino final, usando tabelas e protocolos de roteamento dinâmico.',
+      '',
+      '## Encerramento',
+      '',
+      'Fim do conteúdo principal desta apostila de redes de computadores.',
+    ].join('\n');
+    const content = `${section}\n\n${section}`;
+    const { container } = render(<ApostilaContentRenderer content={content} />);
+    const occurrences = (container.textContent?.match(/processo de escolher o melhor caminho/g) || []).length;
+    expect(occurrences).toBe(1);
+    const headings = [...container.querySelectorAll('h1,h2,h3,h4')].map((n) => n.textContent);
+    expect(headings.filter((h) => h?.includes('Roteamento')).length).toBe(1);
+  });
+});

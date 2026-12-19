@@ -114,6 +114,56 @@ function sanitizeHtml(html: string): string {
 }
 
 /**
+ * Importadores legados às vezes salvam barra/asterisco em caracteres
+ * exóticos (barra cheia ＼, set-minus ∖, asterisco ∗/＊) ou com
+ * zero-width no meio — a tela mostra \A\ e * crus, mas as regexes
+ * comuns não casam. Normaliza para os caracteres comuns antes de limpar.
+ */
+function normalizeExoticChars(value: string): string {
+  return value
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[＼∖╲⧵ﹳ]/g, '\\')
+    .replace(/[＊∗✱✳]/g, '*');
+}
+
+/**
+ * Acentos perdidos na importação, só palavras conhecidas e seguras
+ * (mesma lista da migration): corrige na exibição sem tocar outras
+ * palavras nem código (renderInline/heading, não bloco de código).
+ */
+const KNOWN_ACCENT_FIXES: Array<[RegExp, string]> = [
+  [/\bINTRODUCAO\b/g, 'INTRODUÇÃO'],
+  [/\bIntroducao\b/g, 'Introdução'],
+  [/\bintroducao\b/g, 'introdução'],
+  [/\bREFERENCIAS\b/g, 'REFERÊNCIAS'],
+  [/\bReferencias\b/g, 'Referências'],
+  [/\breferencias\b/g, 'referências'],
+  [/\bCOMUTACAO\b/g, 'COMUTAÇÃO'],
+  [/\bComutacao\b/g, 'Comutação'],
+  [/\bcomutacao\b/g, 'comutação'],
+  [/\bPRECISAO\b/g, 'PRECISÃO'],
+  [/\bPrecisao\b/g, 'Precisão'],
+  [/\bprecisao\b/g, 'precisão'],
+  [/\bAPROXIMACAO\b/g, 'APROXIMAÇÃO'],
+  [/\bAproximacao\b/g, 'Aproximação'],
+  [/\baproximacao\b/g, 'aproximação'],
+];
+
+function fixKnownAccents(value: string): string {
+  let out = value;
+  for (const [re, replacement] of KNOWN_ACCENT_FIXES) out = out.replace(re, replacement);
+  return out;
+}
+
+/** Placeholder editorial nunca vai para o aluno; frase fica limpa. */
+function removeEditorialPlaceholders(value: string): string {
+  return value
+    .replace(/\[\s*nome a confirmar\s*\]/gi, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ +([.,;:!?])/g, '$1');
+}
+
+/**
  * Chip legado barra+conteúdo curto+barra (\A\, \β\, \Y = λ(S,X)\, \A/P\,
  * \S0/0\, também com barra duplicada ou entidade &#92;): perde as barras.
  * Token curto de 1-3 letras/símbolo/expressão curta limpa; palavra pura
@@ -122,8 +172,12 @@ function sanitizeHtml(html: string): string {
  * caminhos onde o chip vazava na tela.
  */
 function cleanLegacyChips(value: string): string {
-  return value
+  return normalizeExoticChars(value)
     .replace(/&#(?:92|x5c);/gi, '\\')
+    // Chip com tags no meio: \<span>A</span>\, <span>\</span>A<span>\</span>
+    // — perde as barras, mantém o conteúdo.
+    .replace(/(?<!\\\()\\(?:<[^>]+>\s*)*([A-Za-z][A-Za-z0-9]{0,7}|[δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])(?:\s*<[^>]+>)*\\(?![A-Za-z0-9_])/g, '$1')
+    .replace(/(?<!\\\()(?<![A-Za-z0-9_(])(?:<[^>]+>\s*)*\\(?:\s*<[^>]+>)*([A-Za-z][A-Za-z0-9]{0,7}|[δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])(?:<[^>]+>\s*)*\\(?:\s*<[^>]+>)*(?![A-Za-z0-9_])/g, '$1')
     // Símbolo com barra dos dois lados (\β\, \Γ\) perde as duas barras —
     // mas nunca dentro de delimitador math (\(...\) é extraído depois).
     .replace(/(?<!\\\()\\([δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√∅∀∃])\\?(?!\))/g, '$1')
@@ -147,7 +201,14 @@ function cleanLegacyChips(value: string): string {
  * não são tocados.
  */
 function cleanStrayAsterisks(value: string): string {
-  return value
+  return normalizeExoticChars(value)
+    // Metadado com rótulo em tag: <strong>Disciplina:</strong>* Redes
+    .replace(/(<\/(?:strong|b|em|span)>)\*(?=\s)/g, '$1')
+    .replace(/(<\/(?:strong|b|em|span)>)\*(?=[A-Za-zÀ-ÿ])/g, '$1 ')
+    // Asterisco dentro de tag inline: Vértices <em>*</em>, / N <span>*</span> representa
+    .replace(/\s*<(?:em|span|strong|b|i)\b[^>]*>\s*\*\s*<\/(?:em|span|strong|b|i)>(?=[\s.,;:!?)]|$)/gm, '')
+    // Parágrafo que é só o marcador: <p>*</p> antes do item do checklist
+    .replace(/<p\b[^>]*>\s*(?:<[^>]+>\s*)*\*(?:\s*<[^>]+>)*\s*<\/p\s*>/gi, '')
     .replace(/:\*(?=\s)/g, ':')
     .replace(/:\*(?=[A-Za-zÀ-ÿ])/g, ': ')
     .replace(/(?<=[A-Za-zÀ-ÿ]) \* (?=[A-Za-zÀ-ÿ])/g, ' ')
@@ -160,9 +221,9 @@ function renderInline(input: string): { __html: string } {
 
   // Alguns conteúdos antigos foram salvos com tags/entidades literais, por exemplo
   // `&lt;u&gt;Título&lt;/u&gt;`. Decodificamos antes do markdown e sanitizamos no final.
-  input = cleanStrayAsterisks(cleanLegacyChips(normalizePlainMathExpressions(normalizeRichContent(input))
+  input = removeEditorialPlaceholders(fixKnownAccents(cleanStrayAsterisks(cleanLegacyChips(normalizePlainMathExpressions(normalizeRichContent(input))
     // Importadores às vezes duplicam a barra: \\(x\\) deve virar \\(x\\)
-    .replace(/\\\\([()\[\]])/g, '\\$1')))
+    .replace(/\\\\([()\[\]])/g, '\\$1')))))
     // Aspas e cifrões escapados vazando do importador: \"S0\" -> "S0", \$x\$ -> $x$
     .replace(/\\"/g, '"')
     .replace(/\\\$/g, '$')
@@ -717,7 +778,7 @@ function unwrapHtmlBlocks(text: string): string {
 function parseBlocks(rawInput: string, depth = 0): Block[] {
   const blocks: Block[] = [];
   if (!rawInput) return blocks;
-  let pre = normalizeMarkdownEscapes(rawInput);
+  let pre = removeEditorialPlaceholders(normalizeExoticChars(normalizeMarkdownEscapes(rawInput)));
   // Conteúdo salvo com quebras literais (\n) em vez de quebras reais.
   const literalBreaks = (pre.match(/\\n/g) || []).length;
   const realBreaks = (pre.match(/\n/g) || []).length;
@@ -910,7 +971,7 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
             if (!/\.$/.test(plain) || /^\d+(?:\.\d+)*[.)]\s/.test(plain)) return false;
             if (/^(?:resumo|gloss[aá]rio)\b/i.test(plain)) return false;
             const words = plain.replace(/\.$/, '').split(/\s+/);
-            return words.length >= 3 && words.some((w) => /^[a-zà-ÿ]{3,}$/.test(w));
+            return words.length >= 2;
           })()) {
           blocks.push({ type: 'paragraph', content: hMatch[2].trim() });
         } else {
@@ -1261,7 +1322,48 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       merged.push(b);
     }
   }
-  return merged;
+  // Deduplicação na exibição (sem apagar dados): bloco substancial
+  // repetido na mesma apostila (Redes NP2+NP1, Cálculo com partes
+  // repetidas) aparece uma vez só na rolagem. Só blocos longos e
+  // idênticos após normalização; título órfão da cópia também sai.
+  if (depth > 0) return merged;
+  const blockText = (b: Block): string => {
+    switch (b.type) {
+      case 'paragraph': case 'heading': case 'quote': return b.content;
+      case 'list': return b.items.join(' ');
+      case 'table': return [...b.header, ...b.rows.flat()].join(' ');
+      case 'html-table': return b.html;
+      case 'code': case 'diagram': return b.code;
+      case 'callout': return `${b.title} ${b.content}`;
+      default: return '';
+    }
+  };
+  const fingerprint = (b: Block) => blockText(b)
+    .replace(/<[^>]+>/g, ' ')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, ' ')
+    .trim().toLowerCase();
+  const seen = new Set<string>();
+  const deduped: Block[] = [];
+  for (let idx = 0; idx < merged.length; idx++) {
+    const b = merged[idx];
+    const fp = fingerprint(b);
+    const substantial = fp.length >= 80 && b.type !== 'heading';
+    if (substantial && seen.has(fp)) {
+      const prevKept = deduped[deduped.length - 1];
+      if (prevKept?.type === 'heading' && seen.has(`h:${fingerprint(prevKept)}`)) deduped.pop();
+      continue;
+    }
+    if (substantial) seen.add(fp);
+    if (b.type === 'heading' && fp) {
+      const next = merged[idx + 1];
+      const nextFp = next ? fingerprint(next) : '';
+      if (seen.has(`h:${fp}`) && nextFp.length >= 80 && seen.has(nextFp)) continue;
+      seen.add(`h:${fp}`);
+    }
+    deduped.push(b);
+  }
+  return deduped;
 }
 
 /* ============= Sub-componentes ============= */
