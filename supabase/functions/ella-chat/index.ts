@@ -1194,6 +1194,13 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     const providers: Provider[] = [];
     const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");
     if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["z-ai/glm-5.3-flash", "nvidia/nemotron-3.5-lightning-30b-a3b"], effort: false });
+    // Pergunta curta ("funcionando?"): modelo rápido primeiro e teto de
+    // tokens menor — resposta simples não espera o modelo grande.
+    const lastUserText = [...trimmed].reverse().find((m) => m.role === "user")?.content || "";
+    const shortQuestion = lastUserText.trim().length > 0 && lastUserText.trim().length <= 120;
+    if (shortQuestion && providers[0].models.length > 1) {
+      providers[0].models = [...providers[0].models].reverse();
+    }
     let pIdx = 0;
     let currentModel = providers[0].models[0];
     let effort: string | null = providers[0].effort ? "low" : null;
@@ -1201,13 +1208,13 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
 
     // Latência: antes cada modelo tinha 30s até os headers e o fallback só
     // começava depois — GLM lento = 30s + Nemotron = os 35–60s relatados.
-    // Agora: hedge de 7s. Se o modelo principal não respondeu (headers) em
-    // 7s, o segundo modelo NVIDIA parte em paralelo e vence quem responder
+    // Agora: hedge de 4s. Se o modelo principal não respondeu (headers) em
+    // 4s, o segundo modelo NVIDIA parte em paralelo e vence quem responder
     // OK primeiro; o perdedor é abortado. Erro imediato também cai para o
-    // próximo sem esperar. Teto por tentativa: 25s até os headers (o corpo
+    // próximo sem esperar. Teto por tentativa: 20s até os headers (o corpo
     // em streaming não é abortado pelo timer, que limpa nos headers).
-    const MODEL_HEADER_TIMEOUT_MS = 25_000;
-    const MODEL_HEDGE_MS = 7_000;
+    const MODEL_HEADER_TIMEOUT_MS = 20_000;
+    const MODEL_HEDGE_MS = 4_000;
 
     const callModel = (model: string, stream: boolean, externalCtrl?: AbortController) => {
       const p = providers[pIdx];
@@ -1223,7 +1230,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
           tools: availableTools,
           tool_choice: "auto",
           stream,
-          max_tokens: 4096,
+          max_tokens: shortQuestion ? 1024 : 4096,
           ...(effort ? { reasoning_effort: effort } : {}),
         }),
       }).finally(() => clearTimeout(timer));

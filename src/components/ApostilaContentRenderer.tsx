@@ -296,6 +296,50 @@ function cleanStrayAsterisks(value: string): string {
     .replace(/\[(?:\/)?(?:vc_|et_)[a-z_]+[^\]]*\]/gi, '');
 }
 
+
+/**
+ * Limpeza no HTML FINAL renderizado (última barreira): qualquer ** que
+ * tenha escapado das etapas anteriores — HTML salvo numa linha só, par
+ * partido por tags, caminho que não passou pela normalização — sai da
+ * tela. Código (<code>/<pre>) e potência entre números ficam intactos.
+ */
+function cleanFinalHtml(html: string): string {
+  const protectedChunks: string[] = [];
+  const protect = (chunk: string) => `\u0001${protectedChunks.push(chunk) - 1}\u0002`;
+  return html
+    .replace(/<(code|pre)\b[^>]*>[\s\S]*?<\/\1>/gi, protect)
+    .replace(/\d\s*\*\*\s*\d/g, protect)
+    .replace(/\*\*/g, '')
+    .replace(/\u0001(\d+)\u0002/g, (_m, i: string) => protectedChunks[Number(i)] ?? '');
+}
+
+/**
+ * Corte do recomeço NP1/NP2 no texto bruto (antes de parsear blocos):
+ * depois de um "Resumo Final", se a apostila recomeça ("APOSTILA NP1 —
+ * ..."), o trecho repetido sai da exibição. Preserva um eventual
+ * Glossário/Resumo de estudo que venha depois do trecho repetido.
+ * Funciona com HTML numa linha só e com markdown, sem apagar dado.
+ */
+function cutRepeatedNpRestart(raw: string): string {
+  const resumo = raw.search(/resumo\s+final/i);
+  if (resumo < 0) return raw;
+  const tail = raw.slice(resumo);
+  const restart = tail.search(/apostila\s+np[12]\b/i);
+  if (restart < 0) return raw;
+  const cutStart = resumo + restart;
+  // Recua até o início do título/bloco do recomeço (tag ou quebra anterior).
+  const before = raw.slice(0, cutStart);
+  const blockStart = Math.max(before.lastIndexOf('<h'), before.lastIndexOf('\n#'), before.lastIndexOf('<p'));
+  const start = blockStart > resumo ? blockStart : cutStart;
+  const after = raw.slice(cutStart);
+  const keep = after.search(/(gloss[aá]rio|resumo\s+de\s+estudo|refer[êe]ncias)/i);
+  if (keep > 0) {
+    const keepBlock = Math.max(after.lastIndexOf('<h', keep), after.lastIndexOf('\n#', keep), after.lastIndexOf('<p', keep));
+    return raw.slice(0, start) + '\n' + after.slice(keepBlock > 0 ? keepBlock : keep);
+  }
+  return raw.slice(0, start);
+}
+
 function renderInline(input: string): { __html: string } {
   if (!input) return { __html: '' };
 
@@ -421,6 +465,8 @@ function renderInline(input: string): { __html: string } {
           && !/^(width|height)\s*:(?![^;]*em\s*$)/i.test(d));
       return kept.length ? `style="${kept.join('; ')}"` : '';
     });
+
+  safe = cleanFinalHtml(safe);
 
   // 3. Restaura blocos KaTeX (HTML pronto) por último — sem escape/purify (confiável)
   safe = safe.replace(/([A-Za-zÀ-ÿ])__DECODE_MATH_(\d+)__/g, '$1 __DECODE_MATH_$2__')
@@ -859,7 +905,7 @@ function unwrapHtmlBlocks(text: string): string {
 function parseBlocks(rawInput: string, depth = 0): Block[] {
   const blocks: Block[] = [];
   if (!rawInput) return blocks;
-  let pre = removeEditorialPlaceholders(normalizeExoticChars(normalizeMarkdownEscapes(rawInput)));
+  let pre = removeEditorialPlaceholders(normalizeExoticChars(normalizeMarkdownEscapes(depth === 0 ? cutRepeatedNpRestart(rawInput) : rawInput)));
   // Conteúdo salvo com quebras literais (\n) em vez de quebras reais.
   const literalBreaks = (pre.match(/\\n/g) || []).length;
   const realBreaks = (pre.match(/\n/g) || []).length;
@@ -1790,7 +1836,7 @@ function ListBlock({ items, ordered }: { items: string[]; ordered: boolean }) {
 }
 
 function HtmlTableBlock({ html }: { html: string }) {
-  const safeHtml = sanitizeHtml(normalizeHtmlTableMarkup(html));
+  const safeHtml = cleanFinalHtml(sanitizeHtml(normalizeHtmlTableMarkup(html)));
   const hasCells = /<(?:th|td)\b/i.test(safeHtml);
 
   if (!hasCells) {

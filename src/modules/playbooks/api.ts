@@ -16,7 +16,7 @@ export async function fetchBooks(): Promise<PBBook[]> {
     author: b.author,
     cover: b.cover_url,
     format: (b.file_type as PBFormat) || 'pdf',
-    fileUrl: b.file_url,
+    fileUrl: resolveBookFileUrl(b.file_url),
     pageCount: b.total_pages,
     description: b.description,
   }));
@@ -33,10 +33,44 @@ export async function fetchBook(id: string): Promise<PBBook | null> {
     author: data.author,
     cover: data.cover_url,
     format: (data.file_type as PBFormat) || 'pdf',
-    fileUrl: data.file_url,
+    fileUrl: resolveBookFileUrl(data.file_url),
     pageCount: data.total_pages,
     description: data.description,
   };
+}
+
+
+const OLD_SUPABASE_HOST = 'gynguskgysompgcajunc.supabase.co';
+const CURRENT_SUPABASE_HOST = 'wxkkpjpqyrygglbuogsd.supabase.co';
+
+/**
+ * Recuperação de link: arquivo salvo apontando para o projeto Supabase
+ * antigo tenta o mesmo caminho no projeto atual. Sem inventar arquivo:
+ * se não existir lá também, a sondagem marca indisponível.
+ */
+export function resolveBookFileUrl(fileUrl: string | null | undefined): string {
+  const url = (fileUrl || '').trim();
+  if (!url || /^(null|undefined|#)$/i.test(url)) return '';
+  if (url.includes(OLD_SUPABASE_HOST)) return url.replace(OLD_SUPABASE_HOST, CURRENT_SUPABASE_HOST);
+  return url;
+}
+
+/** Sonda leve (HEAD; fallback Range 0-0) — true só se o arquivo responde OK. */
+export async function probeBookFile(fileUrl: string | null | undefined): Promise<boolean> {
+  const url = resolveBookFileUrl(fileUrl);
+  if (!url) return false;
+  if (url.startsWith('/') || url.startsWith('blob:') || url.startsWith('data:')) return true;
+  try {
+    const head = await fetch(url, { method: 'HEAD' });
+    if (head.ok) return true;
+    if (head.status !== 405 && head.status !== 501) return false;
+  } catch { /* tenta Range abaixo */ }
+  try {
+    const ranged = await fetch(url, { headers: { Range: 'bytes=0-0' } });
+    return ranged.ok || ranged.status === 206;
+  } catch {
+    return false;
+  }
 }
 
 // ── Reading progress ────────────────────────────────────────────────────────

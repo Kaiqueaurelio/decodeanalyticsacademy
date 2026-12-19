@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ArrowLeft, Brain, ChevronLeft, ChevronRight, Download, Library, Loader2, Pencil, Plus, Save, Trophy } from 'lucide-react';
+import { ArrowLeft, Brain, ChevronLeft, ChevronRight, Download, Library, Loader2, Pencil, Plus, Save, Trash2, Trophy } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -34,7 +34,7 @@ function formatReviewDate(value: string | null) {
 
 export default function FlashcardsPage() {
   const navigate = useNavigate();
-  const { cards, allCards, loading, rateCard, updateCard, createCard } = useFlashcards();
+  const { cards, allCards, loading, rateCard, updateCard, createCard, deleteCard } = useFlashcards();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [reviewedCount, setReviewedCount] = useState(0);
   const [sessionTotal, setSessionTotal] = useState(0);
@@ -48,6 +48,8 @@ export default function FlashcardsPage() {
   const [newQuestion, setNewQuestion] = useState('');
   const [newAnswer, setNewAnswer] = useState('');
   const [savingNew, setSavingNew] = useState(false);
+  const [deletingCard, setDeletingCard] = useState<FlashcardItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const totalCards = cards.length;
   const currentCard = cards[currentIndex];
@@ -117,6 +119,14 @@ export default function FlashcardsPage() {
       setNewAnswer('');
       setSessionFinished(false);
     }
+  };
+
+  const confirmDeleteCard = async () => {
+    if (!deletingCard) return;
+    setDeleting(true);
+    const deleted = await deleteCard(deletingCard.id);
+    setDeleting(false);
+    if (deleted) setDeletingCard(null);
   };
 
   const handleExportPdf = async () => {
@@ -304,9 +314,14 @@ export default function FlashcardsPage() {
                 >
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Cartão {index + 1}</span>
-                    <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => openEditor(card)}>
-                      <Pencil className="h-3 w-3" /> Editar
-                    </Button>
+                    <span className="flex items-center gap-1">
+                      <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => openEditor(card)}>
+                        <Pencil className="h-3 w-3" /> Editar
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs text-destructive hover:text-destructive" onClick={() => setDeletingCard(card)} aria-label={`Excluir cartão ${index + 1}`}>
+                        <Trash2 className="h-3 w-3" /> Excluir
+                      </Button>
+                    </span>
                   </div>
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Pergunta</p>
                   <p className="mt-1 break-words whitespace-pre-wrap text-sm font-semibold">{card.question}</p>
@@ -346,6 +361,24 @@ export default function FlashcardsPage() {
             <Button onClick={() => void saveNewCard()} disabled={savingNew || !newQuestion.trim() || !newAnswer.trim()} className="gap-1.5">
               {savingNew ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               Criar cartão
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(deletingCard)} onOpenChange={(open) => { if (!open && !deleting) setDeletingCard(null); }}>
+        <DialogContent className="w-[calc(100vw-24px)] max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Excluir este cartão?</DialogTitle>
+            <DialogDescription>
+              “{deletingCard?.question}” será apagado da sua biblioteca. Essa ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setDeletingCard(null)} disabled={deleting}>Cancelar</Button>
+            <Button variant="destructive" onClick={() => void confirmDeleteCard()} disabled={deleting} className="gap-1.5">
+              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              Excluir cartão
             </Button>
           </DialogFooter>
         </DialogContent>

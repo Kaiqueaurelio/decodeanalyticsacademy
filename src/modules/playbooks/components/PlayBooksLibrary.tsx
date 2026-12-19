@@ -2,7 +2,7 @@
 // Mobile-first refactor: tabs scrolláveis, grid 2→6 cols, prateleiras com snap.
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { fetchAllProgress, fetchBooks } from '../api';
+import { fetchAllProgress, fetchBooks, probeBookFile } from '../api';
 import { pbCache } from '../storage';
 import type { PBBook } from '../types';
 import { Loader2, BookOpen, Star, Download, Search as SearchIcon, Upload as UploadIcon, Headphones } from 'lucide-react';
@@ -86,6 +86,17 @@ export function PlayBooksLibrary({ onOpen, onUploadClick }: Props) {
   const [loading, setLoading] = useState(books.length === 0);
   const [tab, setTab] = useState<'home' | 'library' | 'audiobooks'>('home');
   const [search, setSearch] = useState('');
+  // Disponibilidade real do arquivo por livro (sondagem leve): título sem
+  // arquivo legível aparece como indisponível na lista, sem prometer abrir.
+  const [availability, setAvailability] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const entries = await Promise.all(books.map(async (b) => [b.id, await probeBookFile(b.fileUrl)] as const));
+      if (!cancelled) setAvailability(Object.fromEntries(entries));
+    })();
+    return () => { cancelled = true; };
+  }, [books]);
 
   useEffect(() => {
     void (async () => {
@@ -193,20 +204,20 @@ export function PlayBooksLibrary({ onOpen, onUploadClick }: Props) {
               Limpar busca
             </button>
           </div>
-          <BookGrid groups={filteredGroups} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
+          <BookGrid groups={filteredGroups} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} availability={availability} />
         </section>
       ) : tab === 'home' ? (
         <>
           {continueReading.length > 0 && (
-            <Shelf title="Continue lendo" groups={groupOf(continueReading)} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} variant="continue" />
+            <Shelf title="Continue lendo" groups={groupOf(continueReading)} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} availability={availability} variant="continue" />
           )}
           {recently.length > 0 && (
-            <Shelf title="Abertos recentemente" groups={groupOf(recently)} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
+            <Shelf title="Abertos recentemente" groups={groupOf(recently)} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} availability={availability} />
           )}
-          <Shelf title="Seus livros" groups={allGroups.slice(0, 12)} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
+          <Shelf title="Seus livros" groups={allGroups.slice(0, 12)} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} availability={availability} />
         </>
       ) : tab === 'library' ? (
-        <BookGrid groups={filteredGroups} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} />
+        <BookGrid groups={filteredGroups} progress={progress} downloaded={downloaded} favorites={favorites} onOpen={onOpen} availability={availability} />
       ) : tab === 'audiobooks' && (
         <Card className="p-8 sm:p-10 text-center">
           <Headphones className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
@@ -226,13 +237,14 @@ function groupProgress(group: PBBookGroup, progress: ProgressMap): number | unde
   return max > 0 ? max : undefined;
 }
 
-function Shelf({ title, groups, progress, downloaded, favorites, onOpen, variant }: {
+function Shelf({ title, groups, progress, downloaded, favorites, onOpen, availability, variant }: {
   title: string;
   groups: PBBookGroup[];
   progress: ProgressMap;
   downloaded: Set<string>;
   favorites: Set<string>;
   onOpen: (b: PBBook) => void;
+  availability: Record<string, boolean>;
   variant?: 'continue';
 }) {
   if (groups.length === 0) return null;
@@ -250,6 +262,7 @@ function Shelf({ title, groups, progress, downloaded, favorites, onOpen, variant
               isDownloaded={g.variants.some((v) => downloaded.has(v.id))}
               isFavorite={g.variants.some((v) => favorites.has(v.id))}
               onOpen={onOpen}
+              availability={availability}
             />
           </div>
         ))}
@@ -258,12 +271,13 @@ function Shelf({ title, groups, progress, downloaded, favorites, onOpen, variant
   );
 }
 
-function BookGrid({ groups, progress, downloaded, favorites, onOpen }: {
+function BookGrid({ groups, progress, downloaded, favorites, onOpen, availability }: {
   groups: PBBookGroup[];
   progress: ProgressMap;
   downloaded: Set<string>;
   favorites: Set<string>;
   onOpen: (b: PBBook) => void;
+  availability: Record<string, boolean>;
 }) {
   if (groups.length === 0) {
     return (
@@ -283,18 +297,20 @@ function BookGrid({ groups, progress, downloaded, favorites, onOpen }: {
           isDownloaded={g.variants.some((v) => downloaded.has(v.id))}
           isFavorite={g.variants.some((v) => favorites.has(v.id))}
           onOpen={onOpen}
+          availability={availability}
         />
       ))}
     </div>
   );
 }
 
-function BookCard({ group, progress, isDownloaded, isFavorite, onOpen }: {
+function BookCard({ group, progress, isDownloaded, isFavorite, onOpen, availability }: {
   group: PBBookGroup;
   progress?: number;
   isDownloaded: boolean;
   isFavorite: boolean;
   onOpen: (b: PBBook) => void;
+  availability: Record<string, boolean>;
 }) {
   const book = group.primary;
   const pct = progress ? Math.round(progress) : 0;
@@ -303,12 +319,18 @@ function BookCard({ group, progress, isDownloaded, isFavorite, onOpen }: {
   useEffect(() => { setCoverOk(!!group.cover); }, [group.cover]);
   const displayTitle = cleanDisplayTitle(book.title);
   const formats = [...new Map(group.variants.map((v) => [v.format, v])).values()];
+  // Só declara indisponível depois da sondagem responder (undefined = checando).
+  const probed = group.variants.every((v) => v.id in availability);
+  const anyAvailable = group.variants.some((v) => availability[v.id]);
+  const unavailable = probed && !anyAvailable;
+  const openable = group.variants.find((v) => availability[v.id]) || book;
   return (
     <div className="group flex flex-col text-left w-full">
       <button
         type="button"
-        onClick={() => onOpen(book)}
-        aria-label={`Abrir ${displayTitle}`}
+        onClick={() => { if (!unavailable) onOpen(openable); }}
+        disabled={unavailable}
+        aria-label={unavailable ? `${displayTitle} — arquivo indisponível` : `Abrir ${displayTitle}`}
         className="relative aspect-[2/3] w-full rounded-md overflow-hidden bg-muted shadow-[0_4px_12px_-2px_rgba(0,0,0,0.18)] group-hover:shadow-[0_10px_24px_-4px_rgba(0,0,0,0.28)] transition-all duration-300 group-hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97]"
       >
         {group.cover && coverOk ? (
@@ -346,12 +368,14 @@ function BookCard({ group, progress, isDownloaded, isFavorite, onOpen }: {
         <h3 className="font-medium text-[12px] sm:text-[13px] leading-snug line-clamp-2">{displayTitle}</h3>
         {book.author && <p className="text-[10px] sm:text-[11px] text-muted-foreground line-clamp-1">{book.author}</p>}
         {pct > 0 && <p className="text-[10px] text-primary font-medium">{pct}% lido</p>}
+        {unavailable && <p className="text-[10px] font-medium text-muted-foreground">Arquivo indisponível no momento</p>}
         {formats.length > 1 && (
           <div className="mt-1 flex flex-wrap gap-1" aria-label="Formatos disponíveis">
             {formats.map((v) => (
               <button
                 key={v.id}
                 type="button"
+                disabled={v.id in availability && !availability[v.id]}
                 onClick={() => onOpen(v)}
                 className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground hover:border-primary hover:text-primary transition-colors"
               >

@@ -181,5 +181,27 @@ export const useFlashcards = () => {
     }
   };
 
-  return { cards, allCards, loading, rateCard, updateCard, createCard, refresh: fetchCards };
+  const deleteCard = async (cardId: string) => {
+    if (!userId) return false;
+    try {
+      const { data, error } = await supabase
+        .from('flashcards')
+        .delete()
+        .eq('id', cardId)
+        .eq('user_id', userId)
+        .select('id');
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error('Flashcard não encontrado para este usuário.');
+      setCards((previous) => previous.filter((card) => card.id !== cardId));
+      setAllCards((previous) => previous.filter((card) => card.id !== cardId));
+      toast.success('Cartão excluído.');
+      return true;
+    } catch (error) {
+      console.error('Erro ao excluir flashcard:', error);
+      toast.error('Não foi possível excluir o cartão.');
+      return false;
+    }
+  };
+
+  return { cards, allCards, loading, rateCard, updateCard, createCard, deleteCard, refresh: fetchCards };
 };
