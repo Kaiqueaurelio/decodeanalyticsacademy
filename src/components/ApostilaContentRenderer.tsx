@@ -65,7 +65,7 @@ function normalizePlainMathExpressions(value: string): string {
 
 /** Texto de heading exibido ao aluno; remove marcadores inválidos sem tocar no conteúdo salvo. */
 function normalizeHeadingText(value: string): string {
-  return normalizePlainMathExpressions(normalizeSectionTitle(cleanInlineText(value)))
+  return normalizePlainMathExpressions(normalizeSectionTitle(cleanInlineText(normalizeRichContent(value))))
     .replace(/\uFFFD/g, '')
     // Alguns headings legados chegaram como `8Resolução`; separar só o prefixo numérico.
     .replace(/^(\d+)(?=[A-Za-zÀ-ÖØ-öø-ÿ])/u, '$1 ')
@@ -105,7 +105,7 @@ function sanitizeHtml(html: string): string {
     ALLOWED_TAGS: [
       'u', 'mark', 'sub', 'sup', 'span', 'div', 'strong', 'em', 'b', 'i', 's', 'small', 'br', 'a', 'p',
       'table', 'thead', 'tbody', 'tr', 'th', 'td', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'code', 'pre', 'blockquote', 'img', 'hr'
+      'code', 'pre', 'blockquote', 'img', 'hr', 'math', 'mi', 'mo', 'mn', 'msup', 'msub', 'msubsup', 'mfrac', 'msqrt', 'mroot', 'mrow', 'mtext', 'mspace', 'semantics'
     ],
     ALLOWED_ATTR: ['style', 'class', 'href', 'target', 'rel', 'src', 'alt', 'width', 'height', 'align', 'data-float', 'data-mx', 'data-my', 'data-align', 'border', 'cellpadding', 'cellspacing'],
     ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
@@ -118,7 +118,9 @@ function renderInline(input: string): { __html: string } {
 
   // Alguns conteúdos antigos foram salvos com tags/entidades literais, por exemplo
   // `&lt;u&gt;Título&lt;/u&gt;`. Decodificamos antes do markdown e sanitizamos no final.
-  input = normalizePlainMathExpressions(normalizeRichContent(input));
+  input = normalizePlainMathExpressions(normalizeRichContent(input))
+    // Importadores às vezes duplicam a barra: \\(x\\) deve virar \\(x\\)
+    .replace(/\\\\([()\[\]])/g, '\\$1');
 
   // Se o input já parece ser HTML sanitizado (com tags span/div/style injetadas pelo editor)
   // precisamos tomar cuidado para não escapar as tags HTML válidas que o editor usa
@@ -139,7 +141,7 @@ function renderInline(input: string): { __html: string } {
       mathPlaceholders.push(renderMathToHTML(String(tex).trim(), false));
       return `${MATH_TOKEN_PREFIX}${mathPlaceholders.length - 1}__`;
     })
-    .replace(/(^|[^\\$])\$([^\n$]+?)\$(?!\d)/g, (full, pre, tex) => {
+    .replace(/(^|[^\\$])\$([^$]{1,300}?)\$(?!\d)/g, (full, pre, tex) => {
       const t = String(tex).trim();
       if (!t) return full;
       const looksMath =
@@ -149,7 +151,9 @@ function renderInline(input: string): { __html: string } {
         || /^O\(.+\)$/.test(t)
         || /[><=]=?/.test(t)
         || /\d+[a-zA-Z]/.test(t)
-        || /^[a-zA-Z]\(.*\)$/.test(t);
+        || /^[a-zA-Z]\(.*\)$/.test(t)
+        || /[δ∈Σ≈≤≥≠αβγθλμπ∞→←±×÷√]/.test(t)
+        || /^[a-zA-Z]\s*[=+\-*/<>]/.test(t);
       if (!looksMath) return full;
       mathPlaceholders.push(renderMathToHTML(t, false));
       return `${pre}${MATH_TOKEN_PREFIX}${mathPlaceholders.length - 1}__`;
@@ -307,7 +311,7 @@ function guessLang(code: string): string {
 /** Pré-processa o markdown injetando ``` em blocos de código sem cercas. */
 function wrapInferredCodeBlocks(raw: string): string {
   if (!raw) return raw;
-  if (raw.includes('```')) {
+  if (raw.includes('```') || raw.includes('~~~')) {
     // Divide pelos blocos cercados; processa apenas as partes fora das cercas.
     // Dividimos linha-a-linha para tolerar cercas mal formadas (ímpares).
     const linesAll = raw.split('\n');
@@ -322,7 +326,7 @@ function wrapInferredCodeBlocks(raw: string): string {
       buffer = [];
     };
     for (const l of linesAll) {
-      if (/^```/.test(l.trim())) {
+      if (/^(```|~~~)/.test(l.trim())) {
         if (inFence) {
           out.push(l);
           inFence = false;
@@ -480,7 +484,7 @@ function extractHtmlTableFragments(text: string, token: (index: number) => strin
 }
 
 /** Quebra o conteúdo de uma seção em blocos tipados. */
-function parseBlocks(rawInput: string): Block[] {
+function parseBlocks(rawInput: string, depth = 0): Block[] {
   const blocks: Block[] = [];
   if (!rawInput) return blocks;
   const raw = wrapInferredCodeBlocks(normalizeMarkdownEscapes(rawInput));
@@ -489,7 +493,7 @@ function parseBlocks(rawInput: string): Block[] {
   const extractHtmlTables = (text: string) => extractHtmlTableFragments(text, tableToken, htmlTables);
 
   // 1) Extrai blocos de código triplos
-  const codeRe = /```(\w+)?\n?([\s\S]*?)```/g;
+  const codeRe = /(?:```|~~~)([\w+-]*)[^\n]*\n?([\s\S]*?)(?:```|~~~)/g;
   let lastIdx = 0;
   let m: RegExpExecArray | null;
   const segments: { text: string; isCode?: { lang: string; code: string } }[] = [];
@@ -503,7 +507,16 @@ function parseBlocks(rawInput: string): Block[] {
 
   for (const seg of segments) {
     if (seg.isCode) {
-      blocks.push({ type: 'code', lang: seg.isCode.lang, code: seg.isCode.code });
+      const { lang, code } = seg.isCode;
+      // Seção inteira salva dentro de cerca markdown/text: renderiza o
+      // markdown interno em vez de mostrar ###, ** e tabelas crus.
+      const looksLikeMarkdownDoc = /^(#{1,6}\s|\|.*\||[-*+]\s|\d+[.)]\s)/m.test(code)
+        && ((code.match(/^#{1,6}\s/gm) || []).length + (code.match(/\*\*[^*]+\*\*/g) || []).length + (code.match(/^\|.*\|$/gm) || []).length) >= 2;
+      if (['markdown', 'md', 'text', ''].includes(lang) && looksLikeMarkdownDoc && depth < 2) {
+        blocks.push(...parseBlocks(code, depth + 1));
+      } else {
+        blocks.push({ type: 'code', lang, code });
+      }
       continue;
     }
 
@@ -667,7 +680,7 @@ function parseBlocks(rawInput: string): Block[] {
       }
 
       // tabela markdown: detecta cabeçalho + separador
-      const isTableRow = (t: string) => t.includes('|') && t.split('|').filter((c) => c.trim()).length >= 2;
+      const isTableRow = (t: string) => t.includes('|') && t.split('|').length >= 3;
       const isTableSep = (t: string) => /^[|\s:.-]+$/.test(t) && t.includes('-') && t.includes('|');
       const splitRow = (t: string) => t.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
       if (isTableRow(trimmed) && i + 1 < lines.length && isTableSep(lines[i + 1].trim())) {
@@ -675,8 +688,17 @@ function parseBlocks(rawInput: string): Block[] {
         const header = splitRow(trimmed);
         i += 2; // pula header + sep
         const rows: string[][] = [];
-        while (i < lines.length && isTableRow(lines[i].trim()) && !isTableSep(lines[i].trim())) {
-          rows.push(splitRow(lines[i].trim()));
+        while (i < lines.length) {
+          const t = lines[i].trim();
+          if (!t) {
+            // Tabela "solta": linha em branco entre linhas não encerra a tabela
+            let j = i + 1;
+            while (j < lines.length && !lines[j].trim()) j++;
+            if (j < lines.length && isTableRow(lines[j].trim()) && !isTableSep(lines[j].trim())) { i = j; continue; }
+            break;
+          }
+          if (!isTableRow(t) || isTableSep(t)) break;
+          rows.push(splitRow(t));
           i++;
         }
         blocks.push({ type: 'table', header, rows });
@@ -737,7 +759,16 @@ function parseBlocks(rawInput: string): Block[] {
     flushParagraph();
   }
 
-  return blocks;
+  const merged: Block[] = [];
+  for (const b of blocks) {
+    const prev = merged[merged.length - 1];
+    if (b.type === 'list' && prev?.type === 'list' && prev.ordered === b.ordered) {
+      prev.items.push(...b.items);
+    } else {
+      merged.push(b);
+    }
+  }
+  return merged;
 }
 
 /* ============= Sub-componentes ============= */
@@ -1120,21 +1151,44 @@ function slugify(text: string): string {
     .slice(0, 80) || 'secao';
 }
 
-function HeadingBlock({ level, content, id, active }: { level: number; content: string; id?: string; active?: boolean }) {
-  const text = normalizeHeadingText(content);
-  if (!text) return null;
+const LATEX_SYMBOL_NAMES: Record<string, string> = {
+  delta: 'δ', Delta: 'Δ', alpha: 'α', beta: 'β', gamma: 'γ', theta: 'θ',
+  lambda: 'λ', mu: 'μ', pi: 'π', sigma: 'σ', Sigma: 'Σ', in: '∈',
+  approx: '≈', leq: '≤', geq: '≥', neq: '≠', infty: '∞', to: '→',
+  times: '×', cdot: '·', div: '÷', pm: '±', sqrt: '√',
+};
+
+/** Título legível p/ sumário: LaTeX vira símbolo, sem delimitadores crus. */
+function headingPlainText(content: string): string {
+  return normalizeHeadingText(content)
+    .replace(/\\[()\[\]]/g, '')
+    .replace(/\\(\w+)/g, (_m, name: string) => LATEX_SYMBOL_NAMES[name] || name)
+    .replace(/[{}]/g, '')
+    .replace(/\$(.+?)\$/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function HeadingBlock({ level, content, id, active, number }: { level: number; content: string; id?: string; active?: boolean; number?: string }) {
+  const rawText = normalizeHeadingText(content);
+  if (!rawText) return null;
+  // Numeração do dado pode vir toda "1." — troca pela sequência real do sumário.
+  const hadOwnNumber = /^\d+(?:\.\d+)*[.)]?\s+/.test(rawText);
+  const text = hadOwnNumber && number
+    ? `${number}. ${rawText.replace(/^\d+(?:\.\d+)*[.)]?\s+/, '')}`
+    : rawText;
   const activeCls = active ? 'apostila-heading-active' : '';
   if (level === 1) {
     return (
       <h1 id={id} data-active={active || undefined} className={cn('font-display text-xl sm:text-3xl lg:text-4xl font-bold mt-7 sm:mt-12 mb-3 sm:mb-6 text-foreground tracking-tight leading-tight scroll-mt-24 break-words [overflow-wrap:anywhere]', activeCls)}>
-        {text}
+        <span dangerouslySetInnerHTML={renderInline(text)} />
       </h1>
     );
   }
   if (level === 2) {
     return (
       <h2 id={id} data-active={active || undefined} className={cn('font-display text-lg sm:text-2xl font-bold mt-8 sm:mt-10 mb-3 sm:mb-4 text-foreground tracking-tight leading-snug scroll-mt-24 border-b border-primary/20 pb-2.5', activeCls)}>
-        {text}
+        <span dangerouslySetInnerHTML={renderInline(text)} />
       </h2>
 
     );
@@ -1142,7 +1196,7 @@ function HeadingBlock({ level, content, id, active }: { level: number; content: 
   if (level === 3) {
     return (
       <h3 id={id} data-active={active || undefined} className={cn('font-display text-base sm:text-xl font-bold mt-6 sm:mt-7 mb-2 sm:mb-2.5 text-foreground tracking-tight leading-snug scroll-mt-24', activeCls)}>
-        {text}
+        <span dangerouslySetInnerHTML={renderInline(text)} />
       </h3>
     );
   }
@@ -1217,7 +1271,7 @@ function ApostilaTOC({ items, activeId }: { items: Array<{ id: string; level: nu
                     isActive && it.level >= 4 && 'pl-[calc(2rem-1px)]',
                   )}
                 >
-                  {hasOwnNumbering(it.text) ? null : (
+                  {(
                     <span className={cn('font-mono text-[10px] shrink-0 tabular-nums', isActive ? 'text-primary' : 'text-primary')} aria-hidden>
                       {it.number}{' '}
                     </span>
@@ -1326,15 +1380,16 @@ export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle,
    * (slug + sufixo numérico em caso de colisão) e numeração hierárquica
    * estilo 1 / 1.1 / 1.1.1 — alinhada ao padrão usado no TOC do leitor.
    */
-  const { tocItems, headingIds } = useMemo(() => {
+  const { tocItems, headingIds, headingNumbers } = useMemo(() => {
     const used = new Map<string, number>();
     const counters = [0, 0, 0, 0, 0, 0];
     const items: Array<{ id: string; level: number; text: string; number: string }> = [];
     const ids: Record<number, string> = {};
+    const numbers: Record<number, string> = {};
 
     blocks.forEach((b, idx) => {
       if (b.type !== 'heading') return;
-      const text = normalizeHeadingText(b.content);
+      const text = headingPlainText(b.content).replace(/^\d+(?:\.\d+)*[.)]?\s+/, '');
       if (!shouldIncludeInToc(text)) return;
       // Normaliza nível para profundidade do TOC: H1/H2 → 1, H3 → 2, H4+ → 3
       const depth = b.level <= 2 ? 1 : b.level === 3 ? 2 : 3;
@@ -1348,9 +1403,10 @@ export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle,
       const id = n === 1 ? base : `${base}-${n}`;
 
       ids[idx] = id;
+      numbers[idx] = number;
       items.push({ id, level: b.level, text, number });
     });
-    return { tocItems: items, headingIds: ids };
+    return { tocItems: items, headingIds: ids, headingNumbers: numbers };
   }, [blocks]);
 
   return (
@@ -1378,7 +1434,7 @@ export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle,
           case 'list': return <ListBlock key={i} items={b.items} ordered={b.ordered} />;
           case 'table': return <TableBlock key={i} header={b.header} rows={b.rows} />;
           case 'html-table': return <HtmlTableBlock key={i} html={b.html} />;
-          case 'heading': return <HeadingBlock key={i} level={b.level} content={b.content} id={headingIds[i]} active={!!activeHeadingId && headingIds[i] === activeHeadingId} />;
+          case 'heading': return <HeadingBlock key={i} level={b.level} content={b.content} id={headingIds[i]} number={headingNumbers[i]} active={!!activeHeadingId && headingIds[i] === activeHeadingId} />;
           case 'embed':
             return (
               <div key={i} className="my-5 aspect-video w-full overflow-hidden rounded-xl border border-border/40 bg-black">
