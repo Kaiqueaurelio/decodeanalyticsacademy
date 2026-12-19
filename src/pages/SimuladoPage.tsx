@@ -10,7 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, ArrowRight, Target, Trophy, Wand2, RefreshCw, Loader2, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { getSubjectColor } from '@/lib/subject-colors';
-import { ensureFreshAccessToken } from '@/lib/auth-session';
+import { pickSimuladoQuestions } from '@/lib/simulado-local';
+import { fixKnownAccents } from '@/lib/content-formatting';
 
 type Question = {
   id: string;
@@ -45,6 +46,7 @@ export default function SimuladoPage() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [localMode, setLocalMode] = useState(false);
 
   const loadLatest = async () => {
     if (!user) return;
@@ -98,40 +100,39 @@ export default function SimuladoPage() {
     if (!user) return;
     setGenerating(true);
     try {
-      // Token fresco antes de invocar: access_token vencido = 401 no gateway
-      // (verify_jwt=true) e o simulado "não montava" com usuário logado.
-      await ensureFreshAccessToken();
-      let { error } = await supabase.functions.invoke('generate-weekly-simulado', {
-        body: { restart: true },
+      // Monta no cliente a partir da listagem existente (sem gabarito):
+      // não depende de Edge Function nem de RPC nova deployada. A
+      // correção de cada resposta é a RPC check_exercise_answer.
+      const [{ data: exerciseRows, error: exError }, { data: apostilaRows }, { data: progressRows }] = await Promise.all([
+        supabase.from('exercises')
+          .select('id, question, options, apostila_id, type, question_type')
+          .limit(1000),
+        supabase.from('apostilas').select('id, category, published').eq('published', true).limit(500),
+        (supabase.from('apostila_page_progress' as never) as any)
+          .select('apostila_id').eq('user_id', user.id).limit(500),
+      ]);
+      if (exError) throw exError;
+      const categoryByApostila = new Map((apostilaRows ?? []).map((a: any) => [a.id, a.category as string | null]));
+      const publishedIds = new Set((apostilaRows ?? []).map((a: any) => a.id));
+      const readIds = new Set<string>((progressRows ?? []).map((r: any) => r.apostila_id));
+      const pool = (exerciseRows ?? []).filter((r: any) => !r.apostila_id || publishedIds.has(r.apostila_id));
+      const picked = pickSimuladoQuestions(pool as any, readIds, 20);
+      if (picked.length === 0) {
+        throw new Error('Ainda não há exercícios disponíveis para montar um simulado.');
+      }
+      setLocalMode(true);
+      setSimulado({
+        id: 'local', status: 'in_progress', total_questions: picked.length,
+        correct_count: 0, score: 0, diagnosis: {}, finished_at: null,
       });
-      const status = (error as { context?: { status?: number } } | null)?.context?.status;
-      if (error && status === 401) {
-        await ensureFreshAccessToken(true);
-        ({ error } = await supabase.functions.invoke('generate-weekly-simulado', {
-          body: { restart: true },
-        }));
-      }
-      if (error) {
-        // Fallback: monta pela RPC SECURITY DEFINER (gabarito nunca vem ao
-        // cliente) se a Edge Function falhar/não estiver deployada.
-        const { error: rpcError } = await supabase.rpc('create_weekly_simulado' as never, {
-          _restart: true,
-        } as never);
-        if (!rpcError) {
-          toast.success('Simulado pronto! Boa sorte.');
-          await loadLatest();
-          return;
-        }
-        // FunctionsHttpError esconde o corpo: mostra a mensagem do servidor.
-        let serverMessage = '';
-        try {
-          const body = await (error as { context?: Response }).context?.clone().json();
-          serverMessage = body?.error || '';
-        } catch { /* corpo não-JSON */ }
-        throw new Error(serverMessage || 'Falha ao gerar simulado. Tente novamente.');
-      }
+      setQuestions(picked.map((q, i) => ({
+        id: q.exerciseId, question_index: i, question: q.question, options: q.options,
+        correct_answer: null, explanation: null, selected_answer: null, is_correct: null,
+        subject: q.apostilaId ? fixKnownAccents(categoryByApostila.get(q.apostilaId) || 'Geral') : 'Geral',
+      })));
+      setCurrentIdx(0);
+      setShowFeedback(false);
       toast.success('Simulado pronto! Boa sorte.');
-      await loadLatest();
     } catch (e: any) {
       console.error(e);
       toast.error(e?.message || 'Falha ao gerar simulado');
@@ -146,10 +147,15 @@ export default function SimuladoPage() {
     if (!current || current.selected_answer || !simulado) return;
 
     // Correção feita no servidor: o gabarito só volta depois da resposta.
-    const { data, error } = await supabase.rpc('answer_simulado_question' as never, {
-      _answer_id: current.id,
-      _selected_answer: letter,
-    } as never);
+    // Modo local usa a RPC já existente check_exercise_answer.
+    const { data, error } = localMode
+      ? await supabase.rpc('check_exercise_answer', {
+          _exercise_id: current.id, _selected_answer: letter,
+        })
+      : await supabase.rpc('answer_simulado_question' as never, {
+          _answer_id: current.id,
+          _selected_answer: letter,
+        } as never);
 
     if (error) { toast.error('Não foi possível registrar sua resposta'); return; }
 
@@ -171,8 +177,29 @@ export default function SimuladoPage() {
       setShowFeedback(false);
       return;
     }
-    // Finaliza no servidor: o gabarito e o diagnóstico nunca são confiados ao cliente.
     if (!simulado) return;
+    if (localMode) {
+      // Diagnóstico só com o que o servidor já revelou após cada resposta.
+      const diagnosis: Simulado['diagnosis'] = {};
+      let correct = 0;
+      for (const q of questions) {
+        const subject = q.subject || 'Geral';
+        diagnosis[subject] = diagnosis[subject] || { total: 0, correct: 0, accuracy: 0 };
+        diagnosis[subject].total += 1;
+        if (q.is_correct) { diagnosis[subject].correct += 1; correct += 1; }
+      }
+      for (const stats of Object.values(diagnosis)) {
+        stats.accuracy = stats.total ? (stats.correct / stats.total) * 100 : 0;
+      }
+      setSimulado({
+        ...simulado, status: 'finished', correct_count: correct,
+        score: questions.length ? (correct / questions.length) * 100 : 0,
+        diagnosis, finished_at: new Date().toISOString(),
+      });
+      toast.success('Simulado concluído!');
+      return;
+    }
+    // Finaliza no servidor: o gabarito e o diagnóstico nunca são confiados ao cliente.
     const { error } = await supabase.rpc('finish_weekly_simulado' as never, {
       _simulado_id: simulado.id,
     } as never);

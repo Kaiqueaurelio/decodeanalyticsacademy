@@ -544,6 +544,38 @@ export default function ApostilaReaderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flat.length]);
   
+  // Retomar leitura: grava última leitura (card Continue ordena por ela)
+  // e restaura a rolagem na fração salva ao reabrir, sem deep-link.
+  const restoredScrollRef = useRef(false);
+  useEffect(() => {
+    if (!id || !user?.id || !apostilaTitle || flat.length === 0) return;
+    try {
+      const key = `apostila_last_read_${user.id}`;
+      const prev = JSON.parse(localStorage.getItem(key) || 'null');
+      const fraction = prev?.id === id ? Number(prev.fraction || 0) : 0;
+      localStorage.setItem(key, JSON.stringify({
+        id, title: apostilaTitle, fraction, at: new Date().toISOString(),
+      }));
+      if (!restoredScrollRef.current && fraction > 0.02
+        && !searchParams.get('section') && !searchParams.get('lesson')) {
+        restoredScrollRef.current = true;
+        skipTopScrollRef.current = true;
+        setVisibleParts(flat.length);
+        let tries = 0;
+        const timer = setInterval(() => {
+          const c = contentRef.current;
+          tries += 1;
+          if (c && c.scrollHeight > c.clientHeight) {
+            c.scrollTop = fraction * (c.scrollHeight - c.clientHeight);
+          }
+          if (tries >= 8) clearInterval(timer);
+        }, 400);
+        return () => clearInterval(timer);
+      }
+    } catch { /* sem storage */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, user?.id, apostilaTitle, flat.length]);
+
   const availableDates = useMemo(() => {
     const dates = new Set<string>();
     flat.forEach(l => {
@@ -702,6 +734,9 @@ export default function ApostilaReaderPage() {
             }
             try {
               localStorage.setItem(`apostila_scroll_fraction_${uid}_${id}`, String(fraction));
+              localStorage.setItem(`apostila_last_read_${uid}`, JSON.stringify({
+                id, title: apostilaTitle, fraction, at: new Date().toISOString(),
+              }));
             } catch { /* sem storage */ }
           }
           queryClient.invalidateQueries();

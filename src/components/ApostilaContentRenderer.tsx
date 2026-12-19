@@ -253,14 +253,21 @@ function normalizeSplitBold(value: string): string {
 
 function cleanStrayAsterisks(value: string): string {
   value = normalizeSplitBold(value);
-  // ** sem par na mesma linha é órfão; **texto** válido fica para o markdown.
-  let inFence = false;
-  value = value.split('\n').map((line) => {
-    if (/^\s*(```|~~~)/.test(line)) { inFence = !inFence; return line; }
-    if (inFence) return line;
-    const count = (line.match(/\*\*/g) || []).length;
-    return count % 2 === 1 ? line.replace(/\*\*/g, '') : line;
-  }).join('\n');
+  // ** órfão em qualquer posição ('e **endereços MAC.', 'significa
+  // **Application-Specific Integrated Circuit.'): protege pares válidos
+  // **texto** (curtos, sem fechar frase) e código/potência, remove o resto.
+  // Contar por linha falhava: HTML salvo numa linha só fazia o órfão
+  // casar par com o negrito seguinte e sobrar ** cru na tela.
+  const protectedChunks: string[] = [];
+  const protect = (chunk: string) => `\u0001${protectedChunks.push(chunk) - 1}\u0002`;
+  value = value
+    .replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, protect)
+    .replace(/`[^`\n]+`/g, protect)
+    .replace(/\d\s*\*\*\s*\d/g, protect)
+    .replace(/\*\*([^\n*]{1,90}?)\*\*/g, (full, inner: string) =>
+      (/[.!?]$/.test(inner.trim()) || /[.!?]\s/.test(inner)) ? full : protect(full))
+    .replace(/\*\*/g, '')
+    .replace(/\u0001(\d+)\u0002/g, (_m, i: string) => protectedChunks[Number(i)] ?? '');
   return normalizeExoticChars(value)
     // ** partido por tags: *<span>*</span>, <span>*</span><span>*</span>
     .replace(/\*(?:\s*<\/?(?:span|strong|em|b|i)\b[^>]*>\s*)+\*/g, '**')
@@ -1409,6 +1416,24 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
   // repetidas) aparece uma vez só na rolagem. Só blocos longos e
   // idênticos após normalização; título órfão da cópia também sai.
   if (depth > 0) return merged;
+  // Recomeço NP1/NP2 após o Resumo Final com seções já vistas (Redes:
+  // '📘 APOSTILA NP1 — REDES DE COMPUTADORES' repetindo tudo): corta a
+  // exibição no recomeço, sem apagar dado nenhum.
+  {
+    const plain = (b: Block) => (b.type === 'heading' ? b.content : '')
+      .replace(/<[^>]+>/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    const resumoIdx = merged.findIndex((b) => b.type === 'heading' && /^resumo( final)?$/.test(plain(b)));
+    if (resumoIdx >= 0) {
+      const seenHeadings = new Set(merged.slice(0, resumoIdx).filter((b) => b.type === 'heading').map(plain).filter(Boolean));
+      for (let i = resumoIdx + 1; i < merged.length; i++) {
+        if (merged[i].type !== 'heading') continue;
+        if (!/apostila np[12]\b/.test(plain(merged[i]))) continue;
+        const repeats = merged.slice(i + 1).some((b) => b.type === 'heading' && seenHeadings.has(plain(b)));
+        if (repeats) { merged.length = i; break; }
+      }
+    }
+  }
   const blockText = (b: Block): string => {
     switch (b.type) {
       case 'paragraph': case 'heading': case 'quote': return b.content;

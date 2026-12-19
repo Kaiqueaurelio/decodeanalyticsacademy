@@ -82,11 +82,22 @@ export function useContinueWhereLeft(limit = 3) {
             .not('apostila_id', 'is', null)
             .order('created_at', { ascending: false })
             .limit(10),
-          (supabase.from('apostila_page_progress' as never) as any)
-            .select('apostila_id, page_key, status, updated_at, scroll_fraction')
-            .eq('user_id', user.id)
-            .order('updated_at', { ascending: false })
-            .limit(500),
+          (async () => {
+            const withFraction = await (supabase.from('apostila_page_progress' as never) as any)
+              .select('apostila_id, page_key, status, updated_at, scroll_fraction')
+              .eq('user_id', user.id)
+              .order('updated_at', { ascending: false })
+              .limit(500);
+            if (!withFraction.error) return withFraction;
+            // Coluna scroll_fraction pode não existir ainda (migration
+            // pendente): sem o fallback a consulta inteira falhava e o
+            // card nunca trocava para a última apostila lida.
+            return (supabase.from('apostila_page_progress' as never) as any)
+              .select('apostila_id, page_key, status, updated_at')
+              .eq('user_id', user.id)
+              .order('updated_at', { ascending: false })
+              .limit(500);
+          })(),
           supabase
             .from('apostila_lessons')
             .select('id, apostila_chapters(apostila_modules(apostila_id))')
@@ -267,6 +278,26 @@ export function useContinueWhereLeft(limit = 3) {
             href: `/livros?open=${r.book_id}`,
           });
         }
+
+        // Última leitura gravada pelo leitor neste aparelho: entra na
+        // ordenação por recência mesmo se o progresso no banco atrasar.
+        try {
+          const lastRead = JSON.parse(localStorage.getItem(`apostila_last_read_${user.id}`) || 'null');
+          if (lastRead?.id && lastRead?.at) {
+            const existing = merged.find((item) => item.kind === 'apostila' && item.id === lastRead.id);
+            const fractionPct = Math.max(0, Math.min(100, Math.round(Number(lastRead.fraction || 0) * 100)));
+            if (existing && existing.kind === 'apostila') {
+              if (new Date(lastRead.at) > new Date(existing.lastAt)) existing.lastAt = lastRead.at;
+              existing.progress = Math.max(existing.progress || 0, fractionPct);
+            } else if (lastRead.title) {
+              merged.push({
+                kind: 'apostila', id: lastRead.id, title: fixKnownAccents(lastRead.title),
+                category: null, lastAt: lastRead.at, reason: 'annotation',
+                progress: fractionPct, href: `/reader/${lastRead.id}`,
+              });
+            }
+          }
+        } catch { /* sem storage */ }
 
         merged.sort((a, b) => new Date(b.lastAt).getTime() - new Date(a.lastAt).getTime());
 
