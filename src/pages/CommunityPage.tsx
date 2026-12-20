@@ -358,9 +358,9 @@ export default function CommunityPage() {
               <Card className="p-8 text-center">
                 <MessageCircle className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
                 <p className="text-sm font-medium">
-                  {activeChannel.name === 'Dúvidas'
+                  {activeChannel.name.includes('Dúvidas')
                     ? 'Travou em algum conteúdo? Conta onde parou.'
-                    : activeChannel.name === 'Programação'
+                    : activeChannel.name.includes('Programação')
                       ? 'O que você aprendeu estudando hoje?'
                       : 'Conta pra turma: o que você estuda e o que mais te trava hoje?'}
                 </p>
