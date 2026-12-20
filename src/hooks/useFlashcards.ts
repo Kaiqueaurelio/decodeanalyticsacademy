@@ -3,12 +3,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
 import { isTestFlashcard } from '@/lib/student-stats';
+import { srsNextIntervalDays } from '@/lib/study-increments';
 
 export type Flashcard = {
   id: string;
   question: string;
   answer: string;
   next_review: string | null;
+  interval_days?: number | null;
   apostila_id: string | null;
   created_at: string;
 };
@@ -18,6 +20,7 @@ type FlashcardRow = {
   front: string;
   back: string;
   next_review: string | null;
+  interval_days?: number | null;
   apostila_id: string | null;
   created_at: string;
 };
@@ -27,6 +30,7 @@ const mapRow = (row: FlashcardRow): Flashcard => ({
   question: row.front,
   answer: row.back,
   next_review: row.next_review,
+  interval_days: row.interval_days ?? null,
   apostila_id: row.apostila_id,
   created_at: row.created_at,
 });
@@ -56,7 +60,7 @@ export const useFlashcards = () => {
     try {
       const { data, error } = await supabase
         .from('flashcards')
-        .select('id, front, back, next_review, apostila_id, created_at')
+        .select('id, front, back, next_review, interval_days, apostila_id, created_at')
         .eq('user_id', userId)
         .order('created_at', { ascending: true })
         .abortSignal(requestController.signal);
@@ -83,7 +87,8 @@ export const useFlashcards = () => {
   const rateCard = async (cardId: string, difficulty: 'easy' | 'medium' | 'hard') => {
     if (!userId) return false;
 
-    const daysToAdd = difficulty === 'easy' ? 7 : difficulty === 'medium' ? 3 : 1;
+    const current = allCards.find((c) => c.id === cardId)?.interval_days;
+    const daysToAdd = srsNextIntervalDays(current, difficulty);
     const difficultyValue = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 1 : 0;
     const nextReview = new Date();
     nextReview.setDate(nextReview.getDate() + daysToAdd);
@@ -104,9 +109,9 @@ export const useFlashcards = () => {
       if (error) throw error;
       setCards((previous) => previous.filter((card) => card.id !== cardId));
       setAllCards((previous) => previous.map((card) => (
-        card.id === cardId ? { ...card, next_review: nextReviewIso } : card
+        card.id === cardId ? { ...card, next_review: nextReviewIso, interval_days: daysToAdd } : card
       )));
-      toast.success('Card revisado!');
+      toast.success(daysToAdd === 1 ? 'Card revisado! Volta amanhã.' : `Card revisado! Volta em ${daysToAdd} dias.`);
       return true;
     } catch (error) {
       console.error('Erro ao atualizar card:', error);
@@ -166,7 +171,7 @@ export const useFlashcards = () => {
       const { data, error } = await supabase
         .from('flashcards')
         .insert({ user_id: userId, front, back, next_review: new Date().toISOString() })
-        .select('id, front, back, next_review, apostila_id, created_at')
+        .select('id, front, back, next_review, interval_days, apostila_id, created_at')
         .single();
       if (error) throw error;
       const created = mapRow(data as FlashcardRow);

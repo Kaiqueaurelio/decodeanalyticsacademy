@@ -314,6 +314,12 @@ export default function ApostilaReaderPage() {
   const [notes, setNotes] = useState<any[]>([]);
   const [marksOpen, setMarksOpen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
+  const [focusSeconds, setFocusSeconds] = useState(0);
+  useEffect(() => {
+    if (!focusMode) return;
+    const t = window.setInterval(() => setFocusSeconds((v) => v + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [focusMode]);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const { playSound } = useSoundEffects();
 
@@ -1526,7 +1532,8 @@ export default function ApostilaReaderPage() {
           {/* Flutuante só dentro do Modo Foco (a barra some nesse modo):
               sair do foco e som, sempre visíveis. Entrar é pela barra acima. */}
           {focusMode && (
-          <div className="fixed bottom-6 left-6 z-50 flex gap-2">
+          <div className="fixed bottom-6 left-6 z-50 flex items-center gap-2">
+            <span className="rounded-full border border-border bg-card px-3 py-2 text-sm font-semibold tabular-nums" aria-label="Tempo no modo foco">{String(Math.floor(focusSeconds / 60)).padStart(2, '0')}:{String(focusSeconds % 60).padStart(2, '0')}</span>
             <button
               type="button"
               onClick={() => {
@@ -1751,6 +1758,21 @@ export default function ApostilaReaderPage() {
             }}
           >
             Explicar com a Ella
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('ella:open', {
+                detail: {
+                  prompt: `Cria um exercício de fixação sobre este trecho da apostila "${apostilaTitle}", com 4 alternativas e só revela o gabarito depois que eu responder: "${activeSelection.text.slice(0, 1200)}"`,
+                  contextHint: `Aluno lendo a apostila ${apostilaTitle}. Escopo: estudos. Exercício do trecho lido.`,
+                },
+              }));
+              setActiveSelection(null);
+            }}
+          >
+            Exercício deste trecho
           </Button>
           <Button size="sm" variant="outline" onClick={() => setActiveSelection(null)}>
             Fechar
