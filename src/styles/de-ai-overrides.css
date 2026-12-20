@@ -59,3 +59,58 @@ nav [class*="bg-clip-text"] {
   text-shadow: none !important;
   background-image: none !important;
 }
+
+/* ── Rodada 20/12: tirar cara de vibe code ──────────────────────────────
+   Hierarquia de verdade, superfície sólida, identidade Decode/Ella. */
+
+/* Botão/gradiente decorativo vira cor sólida da marca */
+.gradient-primary,
+main button[class*="bg-gradient"],
+aside button[class*="bg-gradient"] {
+  background-image: none !important;
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+}
+/* Card com gradiente vira superfície sólida (progresso e vídeo intactos) */
+main [class*="bg-gradient-to-"]:not([role="progressbar"]):not(video):not([class*="from-black"]),
+aside [class*="bg-gradient-to-"]:not([role="progressbar"]) {
+  background-image: none !important;
+  background-color: hsl(var(--card)) !important;
+}
+/* Gradiente inline neon (landing/social/splash) vira fundo sólido */
+[style*="0,240,255"], [style*="0, 240, 255"], [style*="168,85,247"], [style*="168, 85, 247"] {
+  background-image: none !important;
+}
+/* Verde neon da navegação móvel dessatura */
+[class*="c9ff2d"] {
+  background-color: #7fae4c !important;
+  border-color: #7fae4c !important;
+  box-shadow: none !important;
+}
+/* Sparkles/varinha decorativos somem; ícone funcional fica */
+svg.lucide-sparkles, svg.lucide-wand-2, svg.lucide-wand-sparkles, svg.lucide-sparkle {
+  display: none !important;
+}
+/* Raio exagerado de template normaliza */
+main [class*="rounded-[2rem]"], main [class*="rounded-3xl"],
+aside [class*="rounded-[2rem]"], aside [class*="rounded-3xl"] {
+  border-radius: 1rem !important;
+}
+/* Rótulo em caixa alta espaçada (pill de template) vira texto normal */
+main [class*="uppercase"][class*="tracking-"],
+aside [class*="uppercase"][class*="tracking-"] {
+  text-transform: none !important;
+  letter-spacing: 0.01em !important;
+}
+/* Hierarquia: título manda, número é herói, texto respira */
+main h1 { font-size: clamp(1.5rem, 4vw, 2rem) !important; line-height: 1.15 !important; font-weight: 700 !important; }
+main h2 { font-size: clamp(1.125rem, 2.5vw, 1.375rem) !important; line-height: 1.25 !important; font-weight: 650 !important; }
+main [class*="text-4xl"], main [class*="text-5xl"], main [class*="text-3xl"] {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+main p, aside p { line-height: 1.6; }
+/* Sombra colorida/grande fora; borda fina separa */
+main [class*="shadow-2xl"], main [class*="shadow-xl"], aside [class*="shadow-2xl"] {
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.06) !important;
+}
