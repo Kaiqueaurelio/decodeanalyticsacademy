@@ -321,13 +321,13 @@ export function AnnouncementsAdmin() {
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => togglePublished(a)}>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" title={a.published ? 'Ocultar dos alunos' : 'Mostrar aos alunos'} aria-label={a.published ? 'Ocultar dos alunos' : 'Mostrar aos alunos'} onClick={() => togglePublished(a)}>
                         {a.published ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(a)}>
-                        <Edit className="h-3.5 w-3.5" />
+                      <Button size="sm" variant="outline" className="h-8 px-2.5 text-xs" onClick={() => openEdit(a)}>
+                        <Edit className="h-3.5 w-3.5 mr-1" /> Editar
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => handleDelete(a.id)}>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" title="Excluir aviso" aria-label="Excluir aviso" onClick={() => handleDelete(a.id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>

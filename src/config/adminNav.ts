@@ -60,7 +60,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     id: 'overview',
     label: 'Visão geral',
     items: [
-      { id: 'overview', label: 'Central de Comando', icon: LayoutDashboard, desc: 'Resumo e o que precisa de atenção' },
+      { id: 'overview', label: 'Início', icon: LayoutDashboard, desc: 'O que precisa de atenção hoje' },
     ]
   },
   {

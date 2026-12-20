@@ -810,13 +810,13 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300 pb-20">
-      {/* Cabeçalho da Central Operacional - Design Refinado e Hierárquico */}
+      {/* Cabeçalho */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 px-2">
         <div>
           <div className="flex items-center gap-2 mb-2">
             <div className="h-8 w-1 bg-primary rounded-full" />
             <h1 className="text-3xl font-black tracking-tighter uppercase">
-              Central de Comando
+              Administração
             </h1>
           </div>
           <p className="text-muted-foreground max-w-2xl leading-relaxed">
@@ -832,7 +832,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
             onClick={load}
           >
             <RefreshCw className={cn("h-4 w-4 mr-2", loading && "animate-spin")} />
-            Sincronizar Dados
+            Atualizar
           </Button>
           <Button 
             variant="ghost" 
@@ -1528,7 +1528,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       <Dialog open={showWidgetConfig} onOpenChange={setShowWidgetConfig}>
         <DialogContent className="bg-popover/90 backdrop-blur-2xl border-white/10 rounded-3xl">
           <DialogHeader>
-            <DialogTitle>Personalizar Central Operacional</DialogTitle>
+            <DialogTitle>Personalizar esta tela</DialogTitle>
             <DialogDescription>Escolha quais painéis e métricas deseja manter visíveis.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">

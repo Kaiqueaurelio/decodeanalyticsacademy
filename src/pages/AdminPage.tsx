@@ -2111,7 +2111,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                 <Input
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Buscar..."
+                  placeholder="Buscar nesta seção"
                   aria-label="Buscar nesta seção"
                   className="pl-9 pr-9 h-9 text-sm bg-muted/50 border-border/50"
                 />
@@ -2174,7 +2174,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
             {tab !== 'overview' && !TABS_WITH_OWN_SEARCH_AND_REFRESH.has(tab) && (
               <div className="relative mb-4 sm:hidden">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Buscar..." aria-label="Buscar nesta seção" className="pl-9 pr-9 h-10 bg-muted/50" />
+                <Input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Buscar nesta seção" aria-label="Buscar nesta seção" className="pl-9 pr-9 h-10 bg-muted/50" />
                 {searchQuery && (
                   <Button
                     type="button"
@@ -2227,7 +2227,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                   <ApostilaVersionHistory 
                     apostilaId={historyApostilaId} 
                     onRestore={({ title, content }) => {
-                      toast.success('Versão carregada. Redirecionando para o Workbench...');
+                      toast.success('Versão carregada. Abrindo o editor...');
                       navigate(`/admin/apostilas/${historyApostilaId}`);
                     }} 
                   />
@@ -2814,7 +2814,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                                 <Button
                                     size="sm"
                                     variant="default"
-                                    className="hidden lg:inline-flex h-8 px-2.5 text-xs gap-1.5 gradient-primary text-primary-foreground"
+                                    className="inline-flex h-9 px-3 text-xs gap-1.5"
                                     onClick={async () => {
                                       if ((a as any).isPlaceholder || a.id.startsWith('placeholder')) {
                                         try {
@@ -2828,24 +2828,9 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                                         navigate(`/admin/apostilas/${a.id}`);
                                       }
                                     }}
-                                    title={(a as any).isPlaceholder ? 'Começar esta matéria' : 'Abrir no Workbench (editor completo)'}
+                                    title={(a as any).isPlaceholder ? 'Começar esta matéria' : 'Editar esta apostila'}
                                   >
-                                    {(a as any).isPlaceholder ? <><Plus className="h-3.5 w-3.5" /> Começar</> : <><PenTool className="h-3.5 w-3.5" /> Workbench</>}
-                                  </Button>
-                                  <Button size="icon" variant="ghost" className="hidden lg:inline-flex h-8 w-8" onClick={async () => { 
-                                    if ((a as any).isPlaceholder || a.id.startsWith('placeholder')) {
-                                      try {
-                                        const realId = await ensureApostilaExists(a as any);
-                                        toast.success(`Apostila "${a.title.replace(/^\[GRADE\]\s*/i, '')}" iniciada!`);
-                                        navigate(`/admin/apostilas/${realId}`);
-                                      } catch (err: any) {
-                                        toast.error('Erro ao iniciar apostila: ' + (err?.message || 'Tente novamente.'));
-                                      }
-                                    } else {
-                                      navigate(`/admin/apostilas/${a.id}`);
-                                    }
-                                  }} title="Editar">
-                                    <Edit className="h-3.5 w-3.5" />
+                                    {(a as any).isPlaceholder ? <><Plus className="h-3.5 w-3.5" /> Começar</> : <><PenTool className="h-3.5 w-3.5" /> Editar</>}
                                   </Button>
                                   {!(a as any).isPlaceholder && (
                                     <Button size="icon" variant="ghost" className="hidden lg:inline-flex h-8 w-8" onClick={() => {
@@ -2885,36 +2870,6 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                                           <DropdownMenuSeparator />
                                         </>
                                       )}
-                                      <DropdownMenuItem onClick={async () => {
-                                        if ((a as any).isPlaceholder || a.id.startsWith('placeholder')) {
-                                          try {
-                                            const realId = await ensureApostilaExists(a as any);
-                                            toast.success(`Apostila "${a.title.replace(/^\[GRADE\]\s*/i, '')}" iniciada!`);
-                                            navigate(`/admin/apostilas/${realId}`);
-                                          } catch (err: any) {
-                                            toast.error('Erro ao iniciar apostila: ' + (err?.message || 'Tente novamente.'));
-                                          }
-                                        } else {
-                                          navigate(`/admin/apostilas/${a.id}`);
-                                        }
-                                      }}>
-                                        <PenTool className="h-3.5 w-3.5 mr-2 text-primary" /> {(a as any).isPlaceholder ? 'Começar Matéria' : 'Abrir no Workbench'}
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem onClick={async () => { 
-                                        if ((a as any).isPlaceholder || a.id.startsWith('placeholder')) {
-                                          try {
-                                            const realId = await ensureApostilaExists(a as any);
-                                            toast.success(`Apostila "${a.title.replace(/^\[GRADE\]\s*/i, '')}" iniciada!`);
-                                            navigate(`/admin/apostilas/${realId}`);
-                                          } catch (err: any) {
-                                            toast.error('Erro ao iniciar apostila: ' + (err?.message || 'Tente novamente.'));
-                                          }
-                                        } else {
-                                          navigate(`/admin/apostilas/${a.id}`);
-                                        }
-                                      }}>
-                                        <Edit className="h-3.5 w-3.5 mr-2" /> Editar
-                                      </DropdownMenuItem>
                                       {!(a as any).isPlaceholder && (
                                         <DropdownMenuItem onClick={() => {
                                           setHistoryApostilaId(a.id);
