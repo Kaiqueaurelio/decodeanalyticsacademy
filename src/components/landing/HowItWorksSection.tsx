@@ -128,7 +128,7 @@ export function HowItWorksSection() {
                 </div>
                 <span
                   className="font-display text-3xl leading-none"
-                  style={{ color: '#00f0ff' }}
+                  style={{ color: '#5fb3a1' }}
                 >
                   {n}
                 </span>
@@ -152,7 +152,7 @@ export function HowItWorksSection() {
             <div key={s.label} className="text-center">
               <p
                 className="font-display text-3xl sm:text-4xl md:text-5xl leading-none mb-1.5"
-                style={{ color: '#00f0ff' }}
+                style={{ color: '#5fb3a1' }}
               >
                 <Counter to={s.value} suffix={s.suffix} />
               </p>

@@ -23,7 +23,7 @@ const SOCIALS = [
     label: 'Decode Analytics',
     icon: Instagram,
     url: 'https://instagram.com/decode.analytics',
-    bg: 'linear-gradient(135deg, #00f0ff, #a855f7)',
+    bg: 'linear-gradient(135deg, #5fb3a1, #a855f7)',
   },
   {
     name: '+55 11 93922-2885',
@@ -191,7 +191,7 @@ export function SocialAndProjectsSection() {
             <button
               onClick={handleNativeShare}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-transform hover:scale-[1.03] active:scale-95 shrink-0"
-              style={{ background: '#00f0ff', color: '#050508' }}
+              style={{ background: '#5fb3a1', color: '#050508' }}
             >
               <Share2 className="h-3.5 w-3.5" /> Compartilhar
             </button>
@@ -254,7 +254,7 @@ export function SocialAndProjectsSection() {
               <div
                 className="h-16 w-16 rounded-2xl flex items-center justify-center shrink-0 mx-auto md:mx-0"
                 style={{
-                  background: 'linear-gradient(135deg, #a855f7, #00f0ff)',
+                  background: 'linear-gradient(135deg, #a855f7, #5fb3a1)',
                   boxShadow: '0 10px 30px rgba(168,85,247,0.4)',
                 }}
               >

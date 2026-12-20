@@ -139,8 +139,8 @@ export function ProgressCharts() {
               <Radar
                 name="Atividades"
                 dataKey="A"
-                stroke="#00f0ff"
-                fill="#00f0ff"
+                stroke="#5fb3a1"
+                fill="#5fb3a1"
                 fillOpacity={0.3}
               />
               <Tooltip 

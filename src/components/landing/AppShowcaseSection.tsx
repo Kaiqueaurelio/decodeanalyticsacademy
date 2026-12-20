@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { Reveal } from '@/components/Reveal';
 
 const chips = [
-  { label: 'Dashboard', color: '#00f0ff' },
+  { label: 'Dashboard', color: '#5fb3a1' },
   { label: 'Apostilas', color: '#a855f7' },
   { label: 'Exercícios', color: '#22c55e' },
   { label: 'Gamificação', color: '#f59e0b' },

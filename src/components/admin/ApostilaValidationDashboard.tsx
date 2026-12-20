@@ -265,7 +265,7 @@ export function ApostilaValidationDashboard({ externalQuery = '' }: { externalQu
                 Diagnóstico de Apostilas
               </CardTitle>
               <CardDescription>
-                Validação cronológica por data, evidências de correção, alertas preventivos e operações do Workbench.
+                Validação cronológica por data, evidências de correção, alertas preventivos e operações do editor.
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -359,7 +359,7 @@ export function ApostilaValidationDashboard({ externalQuery = '' }: { externalQu
                       )}
                       {alert.page_id && (
                         <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => { window.location.href = `/admin/apostilas/${alert.apostila_id}?page=${alert.page_id}`; }}>
-                          Corrigir no Workbench
+                          Corrigir no editor
                         </Button>
                       )}
                       <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => void acknowledgeAlert(alert)}>
@@ -413,7 +413,7 @@ export function ApostilaValidationDashboard({ externalQuery = '' }: { externalQu
 
       <Card className="border-border/60">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><TerminalSquare className="h-4 w-4" /> Logs detalhados do Workbench</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base"><TerminalSquare className="h-4 w-4" /> Detalhes técnicos</CardTitle>
           <CardDescription>Cada tentativa informa a fase, resultado, IDs afetados e motivo técnico de falha ou bloqueio.</CardDescription>
         </CardHeader>
         <CardContent>

@@ -8,7 +8,7 @@ export const CyberBackground: React.FC = () => {
       <div 
         className="absolute inset-0 opacity-[0.03]" 
         style={{ 
-          backgroundImage: `linear-gradient(to right, #00f0ff 1px, transparent 1px), linear-gradient(to bottom, #00f0ff 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(to right, #5fb3a1 1px, transparent 1px), linear-gradient(to bottom, #5fb3a1 1px, transparent 1px)`,
           backgroundSize: '40px 40px'
         }} 
       />

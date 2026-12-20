@@ -196,7 +196,7 @@ export function ApostilaHealthDashboard() {
             Apostilas sem conteúdo ({emptyApostilas.length})
           </CardTitle>
           <CardDescription>
-            Matérias criadas no banco mas sem texto salvo — abra no Workbench para preencher.
+            Matérias criadas no banco mas sem texto salvo — abra em Editar para preencher.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -21,7 +21,7 @@ export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ children }) 
         >
           <div className="w-20 h-20 border border-cyan-500/30 rounded-full flex items-center justify-center bg-cyan-500/5 relative overflow-hidden group">
              <div className="absolute inset-0 bg-cyan-500/10 group-hover:bg-cyan-500/20 transition-colors" />
-             <div className="w-12 h-12 bg-cyan-500 rounded-full shadow-[0_0_20px_#00f0ff] relative z-10" />
+             <div className="w-12 h-12 bg-cyan-500 rounded-full relative z-10" />
              <div className="absolute inset-0 border border-cyan-500/50 rounded-full animate-ping opacity-20" />
           </div>
           <h2 className="text-5xl font-bold text-white tracking-tighter leading-tight uppercase font-mono">

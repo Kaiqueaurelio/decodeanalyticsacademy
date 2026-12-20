@@ -15,8 +15,8 @@ function ensureInit() {
     themeVariables: {
       primaryColor: '#a855f7',
       primaryTextColor: '#fafafa',
-      primaryBorderColor: '#00f0ff',
-      lineColor: '#00f0ff',
+      primaryBorderColor: '#5fb3a1',
+      lineColor: '#5fb3a1',
       mainBkg: '#0f0f17',
       secondaryColor: '#1a1a24',
     },
