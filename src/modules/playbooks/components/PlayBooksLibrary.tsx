@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { fetchAllProgress, fetchBooks, probeBookFile } from '../api';
 import { pbCache } from '../storage';
 import type { PBBook } from '../types';
+import { validatedBookFor } from '@/lib/free-books-validated';
 import { Loader2, BookOpen, Star, Download, Search as SearchIcon, Upload as UploadIcon, Headphones } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -130,7 +131,7 @@ export function PlayBooksLibrary({ onOpen, onUploadClick }: Props) {
   // aviso para a administração reenviar — nada é inventado nem escondido.
   const unavailableTitles = useMemo(
     () => groupBooks(books)
-      .filter((g) => g.variants.every((v) => availability[v.id] === false))
+      .filter((g) => g.variants.every((v) => availability[v.id] === false) && !validatedBookFor(normalizeBookText(g.primary.title)))
       .map((g) => g.primary.title),
     [books, availability],
   );
@@ -344,13 +345,15 @@ function BookCard({ group, progress, isDownloaded, isFavorite, onOpen, availabil
   // Só declara indisponível depois da sondagem responder (undefined = checando).
   const probed = group.variants.every((v) => v.id in availability);
   const anyAvailable = group.variants.some((v) => availability[v.id]);
-  const unavailable = probed && !anyAvailable;
-  const openable = group.variants.find((v) => availability[v.id]) || book;
+  const validated = validatedBookFor(normalizeBookText(book.title));
+  const unavailable = probed && !anyAvailable && !validated;
+  const openable = group.variants.find((v) => availability[v.id])
+    || (validated ? { ...book, fileUrl: validated.url, format: 'pdf' } : book);
   return (
     <div className="group flex flex-col text-left w-full">
       <button
         type="button"
-        onClick={() => { if (!unavailable) onOpen(openable); }}
+        onClick={() => { if (unavailable) return; if (!anyAvailable && validated) { window.open(validated.url, '_blank', 'noopener'); return; } onOpen(openable); }}
         disabled={unavailable}
         aria-label={unavailable ? `${displayTitle} — arquivo indisponível` : `Abrir ${displayTitle}`}
         className="relative aspect-[2/3] w-full rounded-md overflow-hidden bg-muted shadow-[0_4px_12px_-2px_rgba(0,0,0,0.18)] group-hover:shadow-[0_10px_24px_-4px_rgba(0,0,0,0.28)] transition-all duration-300 group-hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97]"
@@ -391,6 +394,7 @@ function BookCard({ group, progress, isDownloaded, isFavorite, onOpen, availabil
         {book.author && <p className="text-[10px] sm:text-[11px] text-muted-foreground line-clamp-1">{book.author}</p>}
         {pct > 0 && <p className="text-[10px] text-primary font-medium">{pct}% lido</p>}
         {unavailable && <p className="text-[10px] font-medium text-muted-foreground">Arquivo indisponível no momento</p>}
+        {!anyAvailable && validated && <p className="text-[10px] text-muted-foreground">Edição gratuita: {validated.realTitle} · {validated.source}</p>}
         {formats.length > 1 && (
           <div className="mt-1 flex flex-wrap gap-1" aria-label="Formatos disponíveis">
             {formats.map((v) => (
