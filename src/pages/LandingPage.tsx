@@ -15,9 +15,6 @@ import heroPoster from '@/assets/hero-bg-poster.jpg.asset.json';
 import heroPosterWebp from '@/assets/hero-bg-poster.webp.asset.json';
 import heroPosterAvif from '@/assets/hero-bg-poster.avif.asset.json';
 import { Reveal } from '@/components/Reveal';
-import { useAuth } from '@/hooks/useAuth';
-import { useDisciplineCount } from '@/hooks/useDisciplineCount';
-import { formatCount } from '@/lib/platform-counts';
 
 /* ─── SEÇÕES ABAIXO DA DOBRA: carregadas sob demanda (menor bundle inicial / LCP) ─── */
 const TestimonialsSection = lazy(() => import('@/components/TestimonialsSection').then(m => ({ default: m.TestimonialsSection })));
@@ -104,9 +101,9 @@ function TypewriterWords() {
   }, [displayText, isDeleting, index]);
 
   return (
-    <span className="mt-2 block min-h-[1.2em] text-[#00f0ff]">
+    <span className="mt-2 block min-h-[1.2em] text-[#7fb3b0]">
       {displayText}
-      <span className="ml-1 border-r-4 border-[#00f0ff]" />
+      <span className="ml-1 border-r-4 border-[#7fb3b0]" />
     </span>
   );
 }
@@ -114,10 +111,10 @@ function TypewriterWords() {
 
 /* ─── DATA ─── */
 const features = [
-  { icon: BookOpen, name: 'Apostilas Interativas', desc: 'Conteúdo estruturado por disciplina com anotações', color: '#00f0ff' },
-  { icon: PenLine, name: 'Exercícios de Fixação', desc: 'Questões com gabarito e explicação detalhada', color: '#a855f7' },
-  { icon: Brain, name: 'Flashcards Inteligentes', desc: 'Revisão espaçada para memorização eficiente', color: '#22c55e' },
-  { icon: Flame, name: 'Gamificação & XP', desc: 'Pontos, badges, streaks e ranking entre alunos', color: '#f59e0b' },
+  { icon: BookOpen, name: 'Apostilas Interativas', desc: 'Conteúdo estruturado por disciplina com anotações', color: '#7fb3b0' },
+  { icon: PenLine, name: 'Exercícios de Fixação', desc: 'Questões com gabarito e explicação detalhada', color: '#8b7bb8' },
+  { icon: Brain, name: 'Flashcards Inteligentes', desc: 'Revisão espaçada para memorização eficiente', color: '#5f9e73' },
+  { icon: Flame, name: 'Gamificação & XP', desc: 'Pontos, badges, streaks e ranking entre alunos', color: '#c08a3e' },
 ];
 
 const words = ['Ciência da Computação.', 'Sistemas de Informação.', 'Engenharia da Computação.', 'inteligência.', 'eficiência.', 'tecnologia.', 'Modo ENEM 2026.', 'foco total.'];
@@ -134,9 +131,6 @@ const roadmap = [
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
-  const disciplineCount = useDisciplineCount();
-  const ctaTarget = user ? '/dashboard' : '/login';
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [appOrigin, setAppOrigin] = useState<string>('https://decodeanalyticsacademy.com.br');
   const heroVideoRef = useRef<HTMLVideoElement>(null);
@@ -291,7 +285,7 @@ export default function LandingPage() {
     const body = document.body;
     const prevHtmlBg = html.style.background;
     const prevBodyBg = body.style.background;
-    html.style.background = '#050508';
+    html.style.background = '#14181d';
     body.style.background = 'transparent';
     return () => {
       html.style.background = prevHtmlBg;
@@ -322,7 +316,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="landing-shell dark min-h-dvh font-cyber overflow-x-hidden selection:bg-primary/30 relative" style={{ color: '#e2e8f0' }}>
+    <div className="landing-shell dark min-h-dvh overflow-x-hidden selection:bg-primary/30 relative" style={{ color: '#e2e8f0' }}>
 
       {/* ═══ VIDEO DE FUNDO GLOBAL (portal em document.body para escapar de transforms de ancestrais) ═══ */}
       {typeof document !== 'undefined' && createPortal(
@@ -389,7 +383,7 @@ export default function LandingPage() {
         <CyberGrid />
         <div className="hero-video-vignette pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
         <div
-          className="pointer-events-none absolute left-1/2 top-1/2 -z-10 hidden h-[527px] w-[min(984px,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#050508]/90 blur-[82px] sm:block"
+          className="pointer-events-none absolute left-1/2 top-1/2 -z-10 hidden h-[527px] w-[min(984px,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#14181d]/90 blur-[82px] sm:block"
           aria-hidden="true"
         />
 
@@ -406,7 +400,7 @@ export default function LandingPage() {
                   {...{ fetchpriority: 'high' } as any}
                   className="h-9 w-9 object-contain"
                 />
-                <span className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-[#00f0ff] xs:block sm:text-sm">Decode Analytics Academy</span>
+                <span className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7fb3b0] xs:block sm:text-sm">Decode Analytics Academy</span>
               </a>
               <nav aria-label="Navegação principal" className="hidden items-center gap-7 md:flex">
                 <a href="#recursos" className="text-sm text-white/80 transition-colors hover:text-white">Recursos</a>
@@ -415,10 +409,10 @@ export default function LandingPage() {
               </nav>
               <Button
                 size="sm"
-                onClick={() => navigate(ctaTarget)}
+                onClick={() => navigate('/login')}
                 className="rounded-full border border-white/15 bg-white/10 px-5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-white/20"
               >
-                {authLoading ? '…' : user ? 'Ir para o dashboard' : 'Entrar'} <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                Entrar <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
               </Button>
             </div>
             <div className="mx-auto mt-4 h-px max-w-7xl bg-gradient-to-r from-transparent via-white/20 to-transparent" />
@@ -435,7 +429,7 @@ export default function LandingPage() {
                   Preparação para o ENEM 2026
                 </div>
                 <div className="inline-flex items-center gap-2 rounded-full border border-purple-400/20 bg-purple-500/5 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-200">
-                  <Brain className="h-3.5 w-3.5 text-[#a855f7]" />
+                  <Brain className="h-3.5 w-3.5 text-[#8b7bb8]" />
                   Assistente Ella Ribeiro
                 </div>
               </div>
@@ -448,8 +442,8 @@ export default function LandingPage() {
               </p>
               <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
                 <Button
-                  onClick={() => navigate(ctaTarget)}
-                  className="group relative h-12 overflow-hidden rounded-full bg-[#00f0ff] px-8 text-sm font-bold text-[#050508] transition-all hover:bg-[#75f6ff] "
+                  onClick={() => navigate('/login')}
+                  className="group relative h-12 overflow-hidden rounded-full bg-[#7fb3b0] px-8 text-sm font-bold text-[#14181d] transition-all hover:bg-[#93c4c0] "
                 >
                   <span className="flex items-center gap-2">
                     Começar a estudar 
@@ -465,26 +459,26 @@ export default function LandingPage() {
                 </Button>
               </div>
               <div className="mx-auto mt-12 grid max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
-                <div className="hero-stat-card rounded-2xl border border-white/10 bg-[#0a0a14] p-4">
-                  <p className="text-2xl font-bold text-[#00f0ff]">{formatCount(disciplineCount)}</p>
+                <div className="hero-stat-card rounded-2xl border border-white/10 bg-[#1a1f26] p-4">
+                  <p className="text-2xl font-bold text-[#7fb3b0]">48</p>
                   <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">Disciplinas</p>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-[#0a0a14] p-4">
+                <div className="rounded-2xl border border-white/10 bg-[#1a1f26] p-4">
                   <p className="text-sm font-bold text-white">Exercícios</p>
                   <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">Práticos e comentados</p>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-[#0a0a14] p-4">
+                <div className="rounded-2xl border border-white/10 bg-[#1a1f26] p-4">
                   <p className="text-sm font-bold text-white">Acesse onde estiver</p>
                   <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">Computador e celular</p>
                 </div>
               </div>
               <div className="hero-signal mx-auto mt-7 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs text-white/70">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#00f0ff]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7fb3b0]" />
                 Conteúdo organizado por semestre e disciplina
               </div>
               <a href="#recursos" className="hero-scroll-cue mx-auto mt-7 flex w-fit flex-col items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/55 transition-colors hover:text-white">
                 Explore os recursos
-                <span className="h-7 w-px bg-gradient-to-b from-[#00f0ff] to-transparent" aria-hidden="true" />
+                <span className="h-7 w-px bg-gradient-to-b from-[#7fb3b0] to-transparent" aria-hidden="true" />
               </a>
             </div>
 
@@ -492,8 +486,8 @@ export default function LandingPage() {
 
           <div className="hero-marquee-shell overflow-hidden border-t border-white/10 py-5" aria-label="Recursos da plataforma">
             <div className="hero-marquee flex w-max items-center gap-10 whitespace-nowrap text-sm font-semibold text-white/75 motion-reduce:animate-none">
-              <span>Apostilas</span><span className="text-[#00f0ff]">✦</span><span>Exercícios</span><span className="text-[#00f0ff]">✦</span><span>Flashcards</span><span className="text-[#00f0ff]">✦</span><span>Simulados</span><span className="text-[#00f0ff]">✦</span><span>Progresso</span><span className="text-[#00f0ff]">✦</span><span>Calendário</span><span className="text-[#00f0ff]">✦</span>
-              <span>Apostilas</span><span className="text-[#00f0ff]">✦</span><span>Exercícios</span><span className="text-[#00f0ff]">✦</span><span>Flashcards</span><span className="text-[#00f0ff]">✦</span><span>Simulados</span><span className="text-[#00f0ff]">✦</span><span>Progresso</span><span className="text-[#00f0ff]">✦</span><span>Calendário</span><span className="text-[#00f0ff]">✦</span>
+              <span>Apostilas</span><span className="text-[#7fb3b0]">✦</span><span>Exercícios</span><span className="text-[#7fb3b0]">✦</span><span>Flashcards</span><span className="text-[#7fb3b0]">✦</span><span>Simulados</span><span className="text-[#7fb3b0]">✦</span><span>Progresso</span><span className="text-[#7fb3b0]">✦</span><span>Calendário</span><span className="text-[#7fb3b0]">✦</span>
+              <span>Apostilas</span><span className="text-[#7fb3b0]">✦</span><span>Exercícios</span><span className="text-[#7fb3b0]">✦</span><span>Flashcards</span><span className="text-[#7fb3b0]">✦</span><span>Simulados</span><span className="text-[#7fb3b0]">✦</span><span>Progresso</span><span className="text-[#7fb3b0]">✦</span><span>Calendário</span><span className="text-[#7fb3b0]">✦</span>
             </div>
           </div>
         </div>
@@ -520,7 +514,7 @@ export default function LandingPage() {
 
         <div className="max-w-7xl mx-auto px-5 relative">
           <ScrollReveal>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: '#00f0ff' }}>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: '#7fb3b0' }}>
               <Rocket className="h-3 w-3 inline mr-2" />Recursos da Plataforma
             </span>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mt-3 leading-tight">
@@ -536,15 +530,15 @@ export default function LandingPage() {
             <ScrollReveal className="lg:col-span-2 lg:row-span-2" delay={0.1}>
               <div
                 className="h-full rounded-xl p-8 md:p-10 relative overflow-hidden group transition-all duration-500"
-                style={{ background: '#0a0a14', border: '1px solid rgba(0,240,255,0.1)' }}
+                style={{ background: '#1a1f26', border: '1px solid rgba(0,240,255,0.1)' }}
               >
-                <div className="absolute top-0 right-0 w-60 h-60 rounded-full blur-[100px] opacity-20" style={{ background: '#00f0ff' }} />
+                <div className="absolute top-0 right-0 w-60 h-60 rounded-full blur-[100px] opacity-20" style={{ background: '#7fb3b0' }} />
                 <div className="relative">
                   <div className="flex items-center gap-3 mb-6">
                     <div className="p-3 rounded-lg" style={{ background: 'rgba(0,240,255,0.1)', border: '1px solid rgba(0,240,255,0.15)' }}>
-                      <BookOpen className="h-6 w-6" style={{ color: '#00f0ff' }} />
+                      <BookOpen className="h-6 w-6" style={{ color: '#7fb3b0' }} />
                     </div>
-                    <span className="text-[10px] uppercase tracking-[0.15em] px-2.5 py-1 rounded-full font-semibold" style={{ background: 'rgba(0,240,255,0.1)', color: '#00f0ff' }}>
+                    <span className="text-[10px] uppercase tracking-[0.15em] px-2.5 py-1 rounded-full font-semibold" style={{ background: 'rgba(0,240,255,0.1)', color: '#7fb3b0' }}>
                       Em Destaque
                     </span>
                   </div>
@@ -554,14 +548,14 @@ export default function LandingPage() {
                     Disciplinas do 1º ao 8º semestre — com exercícios, resumos e material de apoio.
                   </p>
                   <div className="flex flex-wrap gap-2 mt-6">
-                    {['CC', 'SI', 'EC', '1º-8º Sem.', `${formatCount(disciplineCount)} Disciplinas`].map(tag => (
-                      <span key={tag} className="px-2.5 py-1 rounded text-[10px] font-semibold uppercase tracking-wider" style={{ background: 'rgba(0,240,255,0.06)', color: '#00f0ff', border: '1px solid rgba(0,240,255,0.12)' }}>
+                    {['CC', 'SI', 'EC', '1º-8º Sem.', '48 Disciplinas'].map(tag => (
+                      <span key={tag} className="px-2.5 py-1 rounded text-[10px] font-semibold uppercase tracking-wider" style={{ background: 'rgba(0,240,255,0.06)', color: '#7fb3b0', border: '1px solid rgba(0,240,255,0.12)' }}>
                         {tag}
                       </span>
                     ))}
                   </div>
                   <div className="mt-8">
-                    <button onClick={() => navigate(ctaTarget)} className="inline-flex items-center gap-2 text-sm font-semibold group-hover:gap-3 transition-all" style={{ color: '#00f0ff' }}>
+                    <button onClick={() => navigate('/login')} className="inline-flex items-center gap-2 text-sm font-semibold group-hover:gap-3 transition-all" style={{ color: '#7fb3b0' }}>
                       Acessar apostilas <ArrowRight className="h-4 w-4" />
                     </button>
                   </div>
@@ -591,28 +585,28 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ ROADMAP / TRILHA ACADÊMICA ═══ */}
-      <section id="roadmap" className="relative py-28 md:py-36" style={{ background: '#0a0a14' }}>
+      <section id="roadmap" className="relative py-28 md:py-36" style={{ background: '#1a1f26' }}>
         <div className="max-w-7xl mx-auto px-5">
           <div className="grid lg:grid-cols-2 gap-16 items-start">
             {/* Left — sticky text */}
             <ScrollReveal>
               <div className="lg:sticky lg:top-28">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: '#a855f7' }}>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: '#8b7bb8' }}>
                   <Layers className="h-3 w-3 inline mr-2" />Trilha Acadêmica
                 </span>
                 <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mt-3 mb-5 leading-tight">
                   Do básico ao
                   <br />
-                  <span style={{ color: '#a855f7' }}>avançado.</span>
+                  <span style={{ color: '#8b7bb8' }}>avançado.</span>
                 </h2>
                 <p className="text-sm leading-relaxed max-w-md" style={{ color: '#94a3b8' }}>
-                  Um roadmap estruturado que acompanha sua jornada acadêmica.
+                  Um plano de estudos organizado por semestre, no seu ritmo.
                   Cada fase constrói sobre a anterior com apostilas e exercícios práticos.
                 </p>
                 <button
-                  onClick={() => navigate(ctaTarget)}
+                  onClick={() => navigate('/login')}
                   className="mt-8 inline-flex items-center gap-3 px-6 py-3 rounded-lg text-sm font-bold uppercase tracking-wider transition-all duration-300"
-                  style={{ background: '#a855f7', color: '#fff' }}
+                  style={{ background: '#8b7bb8', color: '#fff' }}
                 >
                   Iniciar trilha <ArrowRight className="h-4 w-4" />
                 </button>
@@ -629,16 +623,16 @@ export default function LandingPage() {
                   >
                     <div className="flex items-start gap-5">
                       <div className="shrink-0 w-12 h-12 rounded-lg flex items-center justify-center" style={{ background: 'rgba(168,85,247,0.1)', border: '1px solid rgba(168,85,247,0.15)' }}>
-                        <step.icon className="h-5 w-5" style={{ color: '#a855f7' }} />
+                        <step.icon className="h-5 w-5" style={{ color: '#8b7bb8' }} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-3 mb-1">
-                          <span className="text-[10px] font-bold tracking-[0.15em]" style={{ color: '#a855f7' }}>{step.phase}</span>
+                          <span className="text-[10px] font-bold tracking-[0.15em]" style={{ color: '#8b7bb8' }}>{step.phase}</span>
                           <h4 className="text-sm font-bold">{step.title}</h4>
                         </div>
                         <p className="text-xs leading-relaxed" style={{ color: '#64748b' }}>{step.desc}</p>
                       </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: '#a855f7' }} />
+                      <ChevronRight className="h-4 w-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: '#8b7bb8' }} />
                     </div>
                   </div>
                 </ScrollReveal>
@@ -654,13 +648,13 @@ export default function LandingPage() {
 
         <div className="max-w-7xl mx-auto px-5">
           <ScrollReveal className="text-center mb-16">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: '#00f0ff' }}>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: '#7fb3b0' }}>
               <BarChart3 className="h-3 w-3 inline mr-2" />Dashboard
             </span>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mt-3">
               Acompanhe sua
               <br />
-              <span style={{ color: '#00f0ff' }}>evolução.</span>
+              <span style={{ color: '#7fb3b0' }}>evolução.</span>
             </h2>
           </ScrollReveal>
 
@@ -689,7 +683,7 @@ export default function LandingPage() {
                     ].map((m) => (
                       <div key={m.label} className="rounded-lg p-4" style={{ background: 'rgba(0,240,255,0.03)', border: '1px solid rgba(0,240,255,0.06)' }}>
                         <p className="text-[10px] uppercase tracking-wider mb-1" style={{ color: '#64748b' }}>{m.label}</p>
-                        <p className="text-xl font-bold" style={{ color: '#00f0ff' }}>{m.value}</p>
+                        <p className="text-xl font-bold" style={{ color: '#7fb3b0' }}>{m.value}</p>
                         <p className="text-[10px] mt-1" style={{ color: '#475569' }}>{m.change}</p>
                       </div>
                     ))}
@@ -732,19 +726,19 @@ export default function LandingPage() {
                 className="rounded-xl p-8 relative overflow-hidden group transition-all duration-500"
                 style={{ background: '#0a0a12', border: '1px solid rgba(0,240,255,0.1)' }}
               >
-                <div className="absolute top-0 right-0 w-40 h-40 rounded-full blur-[80px] opacity-10" style={{ background: '#00f0ff' }} />
+                <div className="absolute top-0 right-0 w-40 h-40 rounded-full blur-[80px] opacity-10" style={{ background: '#7fb3b0' }} />
                 <div className="relative">
                   <div className="p-3 rounded-lg inline-flex mb-5" style={{ background: 'rgba(0,240,255,0.1)', border: '1px solid rgba(0,240,255,0.15)' }}>
-                    <TrendingUp className="h-5 w-5" style={{ color: '#00f0ff' }} />
+                    <TrendingUp className="h-5 w-5" style={{ color: '#7fb3b0' }} />
                   </div>
-                  <h3 className="text-xl font-bold mb-2" style={{ color: '#00f0ff' }}>Progresso Visível</h3>
+                  <h3 className="text-xl font-bold mb-2" style={{ color: '#7fb3b0' }}>Progresso Visível</h3>
                   <p className="text-sm leading-relaxed" style={{ color: '#94a3b8' }}>
                     Dashboard completo com gráficos de evolução, heatmap de estudos, ranking e acompanhamento por disciplina.
                   </p>
                   <ul className="mt-4 space-y-2">
                     {['Gráficos de Evolução', 'Heatmap de Estudos', 'XP & Níveis', 'Ranking entre Alunos'].map(item => (
                       <li key={item} className="flex items-center gap-2 text-xs" style={{ color: '#64748b' }}>
-                        <div className="w-1 h-1 rounded-full" style={{ background: '#00f0ff' }} />
+                        <div className="w-1 h-1 rounded-full" style={{ background: '#7fb3b0' }} />
                         {item}
                       </li>
                     ))}
@@ -758,19 +752,19 @@ export default function LandingPage() {
                 className="rounded-xl p-8 relative overflow-hidden group transition-all duration-500"
                 style={{ background: '#0a0a12', border: '1px solid rgba(168,85,247,0.1)' }}
               >
-                <div className="absolute top-0 right-0 w-40 h-40 rounded-full blur-[80px] opacity-10" style={{ background: '#a855f7' }} />
+                <div className="absolute top-0 right-0 w-40 h-40 rounded-full blur-[80px] opacity-10" style={{ background: '#8b7bb8' }} />
                 <div className="relative">
                   <div className="p-3 rounded-lg inline-flex mb-5" style={{ background: 'rgba(168,85,247,0.1)', border: '1px solid rgba(168,85,247,0.15)' }}>
-                    <CheckCircle className="h-5 w-5" style={{ color: '#a855f7' }} />
+                    <CheckCircle className="h-5 w-5" style={{ color: '#8b7bb8' }} />
                   </div>
-                  <h3 className="text-xl font-bold mb-2" style={{ color: '#a855f7' }}>Exercícios Práticos</h3>
+                  <h3 className="text-xl font-bold mb-2" style={{ color: '#8b7bb8' }}>Exercícios Práticos</h3>
                   <p className="text-sm leading-relaxed" style={{ color: '#94a3b8' }}>
                     Exercícios de fixação com gabarito comentado e explicações detalhadas para cada alternativa.
                   </p>
                   <ul className="mt-4 space-y-2">
                     {['Múltipla Escolha', 'Gabarito Comentado', 'Modo Simulado', 'Cronômetro Integrado'].map(item => (
                       <li key={item} className="flex items-center gap-2 text-xs" style={{ color: '#64748b' }}>
-                        <div className="w-1 h-1 rounded-full" style={{ background: '#a855f7' }} />
+                        <div className="w-1 h-1 rounded-full" style={{ background: '#8b7bb8' }} />
                         {item}
                       </li>
                     ))}
@@ -793,16 +787,16 @@ export default function LandingPage() {
             <br />
             Comece a
             <br />
-            <span style={{ color: '#00f0ff' }}>estudar de verdade.</span>
+            <span style={{ color: '#7fb3b0' }}>estudar de verdade.</span>
           </h2>
           <p className="text-sm mt-6 max-w-md mx-auto" style={{ color: '#94a3b8' }}>
             Apostilas, exercícios e flashcards organizados por disciplina e semestre.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10">
             <button
-              onClick={() => navigate(ctaTarget)}
+              onClick={() => navigate('/login')}
               className="inline-flex items-center gap-3 px-8 py-4 rounded-lg text-sm font-bold uppercase tracking-wider transition-all duration-300"
-              style={{ background: '#00f0ff', color: '#050508' }}
+              style={{ background: '#7fb3b0', color: '#14181d' }}
             >
               <GraduationCap className="h-4 w-4" /> Acessar plataforma
             </button>
@@ -836,13 +830,13 @@ export default function LandingPage() {
       {/* ═══ CTA FIXO (mobile) — em portal para escapar de transforms de ancestrais ═══ */}
       {typeof document !== 'undefined' && createPortal(
         <div
-          className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#050508]/92 px-4 py-3 transition-transform duration-300 md:hidden ${showStickyCta ? 'translate-y-0' : 'translate-y-full'}`}
+          className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#14181d]/92 px-4 py-3 transition-transform duration-300 md:hidden ${showStickyCta ? 'translate-y-0' : 'translate-y-full'}`}
           style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
         >
           <div className="flex items-center gap-3">
             <Button
-              onClick={() => navigate(ctaTarget)}
-              className="h-11 flex-1 rounded-full bg-[#00f0ff] text-sm font-bold text-[#050508] hover:bg-[#75f6ff]"
+              onClick={() => navigate('/login')}
+              className="h-11 flex-1 rounded-full bg-[#7fb3b0] text-sm font-bold text-[#14181d] hover:bg-[#93c4c0]"
             >
               Começar a estudar <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
@@ -873,7 +867,7 @@ export default function LandingPage() {
               decoding="async"
               className="h-8 w-8 object-contain"
             />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: '#00f0ff' }}>Decode Analytics</span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: '#7fb3b0' }}>Decode Analytics</span>
           </div>
 
           {/* Selo "feito por aluno" */}
@@ -882,7 +876,7 @@ export default function LandingPage() {
             style={{
               background: 'rgba(0,240,255,0.06)',
               border: '1px solid rgba(0,240,255,0.2)',
-              color: '#00f0ff',
+              color: '#7fb3b0',
             }}
           >
             
@@ -906,7 +900,7 @@ export default function LandingPage() {
         <DialogContent className="max-w-sm" style={{ background: '#0a0a12', border: '1px solid rgba(0,240,255,0.1)', color: '#e2e8f0' }}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
-              <Smartphone className="w-5 h-5" style={{ color: '#00f0ff' }} />
+              <Smartphone className="w-5 h-5" style={{ color: '#7fb3b0' }} />
               Instalar o App
             </DialogTitle>
           </DialogHeader>
@@ -915,13 +909,13 @@ export default function LandingPage() {
               Para instalar, abra o site publicado no navegador do seu celular:
             </p>
             <div className="p-3 rounded-lg" style={{ background: 'rgba(0,240,255,0.06)', border: '1px solid rgba(0,240,255,0.12)' }}>
-              <p className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: '#00f0ff' }}>Link:</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: '#7fb3b0' }}>Link:</p>
               <a
                 href={appOrigin}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm font-semibold underline break-all"
-                style={{ color: '#00f0ff' }}
+                style={{ color: '#7fb3b0' }}
               >
                 {appOrigin.replace(/^https?:\/\//, '')}
               </a>
@@ -940,7 +934,7 @@ export default function LandingPage() {
             <button
               onClick={() => setShowInstallGuide(false)}
               className="w-full py-2.5 rounded-lg text-sm font-semibold"
-              style={{ background: '#00f0ff', color: '#050508' }}
+              style={{ background: '#7fb3b0', color: '#14181d' }}
             >
               Entendi
             </button>

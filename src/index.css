@@ -116,19 +116,19 @@ html[data-admin-mode="true"] ::-moz-selection {
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 192 100% 23%;
+    --primary: 192 52% 27%;
     --primary-foreground: 0 0% 100%;
     --secondary: 220 22% 91%;
     --secondary-foreground: 222 47% 14%;
     --muted: 210 20% 92%;
     --muted-foreground: 222 18% 28%;
-    --accent: 271 72% 42%;
+    --accent: 262 30% 47%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 75% 42%;
     --destructive-foreground: 0 0% 100%;
     --border: 220 16% 80%;
     --input: 220 16% 80%;
-    --ring: 192 100% 28%;
+    --ring: 192 45% 32%;
     --radius: 0.625rem;
     --success: 160 75% 27%;
     --success-foreground: 0 0% 100%;
@@ -142,28 +142,28 @@ html[data-admin-mode="true"] ::-moz-selection {
   }
 
   .dark {
-    --background: 240 6% 5%;
+    --background: 222 13% 8%;
     --foreground: 210 20% 95%;
-    --card: 240 5% 9%;
+    --card: 222 11% 11%;
     --card-foreground: 210 20% 95%;
-    --popover: 240 5% 9%;
+    --popover: 222 11% 11%;
     --popover-foreground: 210 20% 95%;
-    --primary: 68 100% 64%;
+    --primary: 84 30% 56%;
     --primary-foreground: 240 6% 4%;
     --secondary: 240 4% 16%;
     --secondary-foreground: 210 20% 88%;
     --muted: 240 4% 15%;
     --muted-foreground: 215 12% 72%;
-    --accent: 160 60% 72%;
+    --accent: 158 26% 60%;
     --accent-foreground: 240 6% 4%;
     --destructive: 0 70% 40%;
     --destructive-foreground: 0 0% 100%;
     --border: 0 0% 100% / 0.14;
     --input: 0 0% 100% / 0.16;
-    --ring: 68 100% 64%;
-    --success: 160 60% 48%;
+    --ring: 84 30% 56%;
+    --success: 158 32% 46%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 54%;
+    --warning: 38 62% 52%;
     --warning-foreground: 240 6% 4%;
   }
 }
@@ -175,18 +175,6 @@ html[data-admin-mode="true"] ::-moz-selection {
   body {
     @apply bg-background text-foreground font-sans antialiased;
     position: relative;
-  }
-  /* Grain texture overlay — dark mode only */
-  .dark body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 9999;
-    opacity: 0.03;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-    background-repeat: repeat;
-    background-size: 256px 256px;
   }
 
   /* ─── Typography Hierarchy ─── */

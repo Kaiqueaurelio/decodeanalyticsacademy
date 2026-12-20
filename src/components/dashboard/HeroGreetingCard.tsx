@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
-import { Sparkles, Trophy, Target, Zap, PenLine, ArrowRight, MessageCircle } from 'lucide-react';
+import { Trophy, Target, Zap, PenLine, ArrowRight, MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 interface HeroGreetingCardProps {
@@ -24,10 +24,10 @@ export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalA
   }, [hour]);
 
   const motivation = useMemo(() => {
-    if (overallProgress > 80) return "Fase final. Mantenha a consistência operacional.";
-    if (overallProgress > 50) return "Ritmo estável. Execute o próximo bloco de estudos.";
-    if (totalAnswered > 0) return "Dados processados. Continue a progressão.";
-    return "Inicie a primeira carga de estudos do dia.";
+    if (overallProgress > 80) return "Você já passou da maior parte. Falta pouco pra fechar.";
+    if (overallProgress > 50) return "Você está num ritmo bom. Bora pro próximo assunto?";
+    if (totalAnswered > 0) return "Bom te ver de volta. Continua de onde parou.";
+    return "Que tal começar com uma apostila ou um exercício rápido?";
   }, [overallProgress, totalAnswered]);
 
   const dailyFocus = overallProgress === 0
@@ -42,21 +42,16 @@ export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalA
       : 'Revisar seus erros';
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-border bg-card text-card-foreground p-6 sm:p-8 cyber-grid">
+    <div className="relative overflow-hidden rounded-xl border border-border bg-card text-card-foreground p-6 sm:p-8">
       {/* Background patterns and glows */}
-      <div className="absolute inset-0 dark:bg-[#0A0A0F] pointer-events-none opacity-50" />
-      <div className="absolute top-0 left-0 w-full h-px bg-primary/20" />
       
       <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-8">
         <div className="space-y-4 max-w-xl">
-          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 border border-primary/20">
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Seu centro de estudos</span>
-          </div>
+          <p className="text-xs font-medium text-muted-foreground">Seus estudos</p>
           
           <div className="space-y-1">
-            <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-foreground">
-              {greeting}, <span className="text-primary tracking-tight">{firstName}!</span>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+              {greeting}, {firstName}!
             </h1>
             <p className="text-muted-foreground text-sm sm:text-base max-w-md leading-relaxed">
               {motivation}
@@ -84,7 +79,7 @@ export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalA
             <button
               type="button"
               onClick={() => document.getElementById('minhas-disciplinas')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2.5 text-xs font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <PenLine className="h-3.5 w-3.5" />
               Abrir trilha de estudo
@@ -104,12 +99,12 @@ export function HeroGreetingCard({ name, overallProgress, totalApostilas, totalA
         <div className="flex flex-row md:flex-col gap-4">
           <Card className="flex flex-col items-center justify-center p-4 bg-muted/20 border-primary/20 min-w-[120px] rounded-lg shadow-none">
             <Trophy className="h-6 w-6 text-primary mb-2" />
-            <span className="text-2xl font-black text-foreground">{loading ? '…' : `${overallProgress}%`}</span>
+            <span className="text-2xl font-bold text-foreground">{loading ? '…' : `${overallProgress}%`}</span>
             <span className="text-[10px] font-bold text-muted-foreground uppercase">Concluído</span>
           </Card>
           <Card className="flex flex-col items-center justify-center p-4 bg-muted/20 border-accent/20 min-w-[120px] rounded-lg shadow-none">
             <PenLine className="h-6 w-6 text-accent mb-2" />
-            <span className="text-2xl font-black text-foreground">{loading ? '…' : totalAnswered}</span>
+            <span className="text-2xl font-bold text-foreground">{loading ? '…' : totalAnswered}</span>
             <span className="text-[10px] font-bold text-muted-foreground uppercase">Exercícios</span>
           </Card>
         </div>

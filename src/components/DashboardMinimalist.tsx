@@ -90,7 +90,7 @@ export function DashboardMinimalist({
       {/* Header com Saudação */}
       <div className="space-y-2">
         <h1 className="text-4xl font-light tracking-tight">Olá, {userName}.</h1>
-        <p className="text-muted-foreground text-lg">Vamos continuar sua jornada de aprendizado</p>
+        <p className="text-muted-foreground text-lg">Continue de onde você parou</p>
       </div>
 
       {/* Grid Principal - 3 Colunas */}
