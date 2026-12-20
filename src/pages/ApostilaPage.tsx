@@ -17,6 +17,7 @@ import { EllaChat } from '@/components/ella/EllaChat';
 import { ApostilaContentBoundary } from '@/components/ApostilaContentBoundary';
 import { AskHelpFab } from '@/components/AskHelpFab';
 import { SpeakButton } from '@/components/SpeakButton';
+import { ApostilaFreeActions } from '@/components/ApostilaFreeActions';
 import { ApostilaSummaryDialog } from '@/components/ApostilaSummaryDialog';
 import { ApostilaSocialSection } from '@/components/ApostilaSocialSection';
 import { ApostilaPreview } from '@/components/ApostilaPreview';
@@ -851,6 +852,7 @@ export default function ApostilaPage({ tab, setTab }: Props) {
                     label="Ouvir apostila"
                     getText={() => `${apostila.title}. ${combinedContent}`}
                   />
+                  <ApostilaFreeActions title={apostila.title} getText={() => combinedContent} />
                   <ApostilaSummaryDialog apostilaId={id!} apostilaTitle={apostila.title} />
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-1.5">
