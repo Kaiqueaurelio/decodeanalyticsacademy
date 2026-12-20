@@ -29,6 +29,7 @@ import { StudyGoalsConfig } from '@/components/gamification/StudyGoalsConfig';
 import { ExamCalendarWidget } from '@/components/ExamCalendarWidget';
 import { StartHereCard } from '@/components/dashboard/StartHereCard';
 import { WeeklyChallengeCard } from '@/components/dashboard/WeeklyChallengeCard';
+import { RitmoEstudoCard } from '@/components/dashboard/RitmoEstudoCard';
 import { CertificatesCard } from '@/components/dashboard/CertificatesCard';
 import { TermsFooterLink } from '@/components/TermsFooterLink';
 import { ContinueWhereLeftCard } from '@/components/ContinueWhereLeftCard';
@@ -357,6 +358,7 @@ export default function DashboardPage() {
 
           <StartHereCard apostilasIniciadas={apostilasIniciadas} answeredExercises={answeredExercises} />
           <WeeklyChallengeCard />
+          <RitmoEstudoCard apostilas={apostilas} readingProgress={readingProgress} />
           <CertificatesCard studentName={profile?.full_name} apostilas={apostilas} readingProgress={readingProgress} />
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
