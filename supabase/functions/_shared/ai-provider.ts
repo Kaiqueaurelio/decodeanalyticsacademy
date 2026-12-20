@@ -50,7 +50,7 @@ export interface AiToolResult {
 }
 
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
-const NVIDIA_MODELS = ["z-ai/glm-5.3-flash", "nvidia/nemotron-3.5-lightning-30b-a3b"];
+const NVIDIA_MODELS = ["nvidia/nemotron-3.5-lightning-30b-a3b", "z-ai/glm-5.3-flash"];
 
 function nvidiaKey(): string | undefined {
   return Deno.env.get("NVIDIA_API_KEY") || undefined;
@@ -87,7 +87,7 @@ async function fetchWithTimeout(
  * primeiro (o perdedor é abortado). Antes era serial com timeout de
  * 30–60s por modelo — um modelo lento custava 35–60s+ antes do fallback.
  */
-const HEDGE_MS = 7_000;
+const HEDGE_MS = 2_500;
 
 async function hedgedModels<T>(
   attempt: (model: string, ctrl: AbortController) => Promise<T | null>,

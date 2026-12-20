@@ -1193,14 +1193,12 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     type Provider = { name: string; url: string; key: string; models: string[]; effort: boolean };
     const providers: Provider[] = [];
     const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");
-    if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["z-ai/glm-5.3-flash", "nvidia/nemotron-3.5-lightning-30b-a3b"], effort: false });
+    if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["nvidia/nemotron-3.5-lightning-30b-a3b", "z-ai/glm-5.3-flash"], effort: false });
     // Pergunta curta ("funcionando?"): modelo rápido primeiro e teto de
     // tokens menor — resposta simples não espera o modelo grande.
     const lastUserText = [...trimmed].reverse().find((m) => m.role === "user")?.content || "";
     const shortQuestion = lastUserText.trim().length > 0 && lastUserText.trim().length <= 120;
-    if (shortQuestion && providers[0].models.length > 1) {
-      providers[0].models = [...providers[0].models].reverse();
-    }
+    // Nemotron Lightning primeiro sempre: GLM abortava ~30s em produção.
     let pIdx = 0;
     let currentModel = providers[0].models[0];
     let effort: string | null = providers[0].effort ? "low" : null;
@@ -1222,12 +1220,12 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     const actionWords = /\b(apag|exclu|cri|edit|alter|public|salv|envi|agend|marc|naveg|abr|busc|pesquis|consult|list|mostr|ger|faz|faç)/i;
     const shortNoTools = shortQuestion && !actionWords.test(lastUserText);
     const MODEL_HEADER_TIMEOUT_MS = shortQuestion ? 12_000 : 20_000;
-    const MODEL_HEDGE_MS = shortQuestion ? 2_500 : 4_000;
+    const MODEL_HEDGE_MS = 2_500;
 
     const callModel = (model: string, stream: boolean, externalCtrl?: AbortController) => {
       const p = providers[pIdx];
       const ctrl = externalCtrl ?? new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), MODEL_HEADER_TIMEOUT_MS);
+      const timer = setTimeout(() => ctrl.abort(), model.includes("glm") ? 8_000 : MODEL_HEADER_TIMEOUT_MS);
       return fetch(p.url, {
         method: "POST",
         signal: ctrl.signal,
