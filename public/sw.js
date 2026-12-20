@@ -1,33 +1,58 @@
 /**
- * Decode Analytics Academy — worker de desativação (kill switch).
- *
- * Este arquivo substitui o service worker antigo no MESMO caminho (/sw.js).
- * Ele apaga apenas os caches do próprio app, recarrega as abas abertas e
- * remove o registro, garantindo que ninguém continue vendo uma versão antiga.
- * Workers de mensagens (push) usam outro arquivo e não são afetados.
+ * Decode Analytics Academy — offline seguro.
+ * Navegação: rede primeiro (nunca versão velha com internet),
+ * cache só como reserva sem internet. Assets com hash: cache.
+ * Nunca cacheia Supabase/API/autenticação.
  */
+const VERSION = 'decode-offline-v1';
+const SHELL = `${VERSION}-shell`;
+const ASSETS = `${VERSION}-assets`;
 
-function isAppCacheForThisRegistration(name) {
-  const isWorkboxBucket = /(^|-)precache-v\d+-|(^|-)runtime-|(^|-)googleAnalytics-/.test(name);
-  const isDecodeBucket = /^decode-(html|scripts|css|images)-v\d+$/.test(name);
-  return isDecodeBucket || (isWorkboxBucket && name.endsWith(self.registration.scope));
-}
-
-self.addEventListener('install', () => self.skipWaiting());
-
-self.addEventListener('activate', (event) =>
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    (async () => {
-      try {
-        const cacheNames = await caches.keys();
-        const appCacheNames = cacheNames.filter(isAppCacheForThisRegistration);
-        await Promise.allSettled(appCacheNames.map((name) => caches.delete(name)));
-        await self.clients.claim();
-        const windowClients = await self.clients.matchAll({ type: 'window' });
-        await Promise.allSettled(windowClients.map((client) => client.navigate(client.url)));
-      } finally {
-        await self.registration.unregister();
-      }
-    })(),
-  ),
-);
+    caches.open(SHELL).then((c) => c.addAll(['/'])).then(() => self.skipWaiting()).catch(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return; // Supabase, fontes externas: rede direta
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(SHELL).then((c) => c.put('/', copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match('/', { ignoreSearch: true })),
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith('/assets/') || /\.(?:js|css|woff2?|png|jpe?g|svg|webp|ico)$/.test(url.pathname)) {
+    event.respondWith(
+      caches.match(request).then((hit) => {
+        const network = fetch(request).then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(ASSETS).then((c) => c.put(request, copy)).catch(() => {});
+          }
+          return res;
+        }).catch(() => hit);
+        return hit || network;
+      }),
+    );
+  }
+});

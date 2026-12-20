@@ -302,6 +302,7 @@ export default function ApostilaReaderPage() {
   const [lessonContent, setLessonContent] = useState<string>("");
   const [lessonLoading, setLessonLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [offlineReady, setOfflineReady] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -444,7 +445,7 @@ export default function ApostilaReaderPage() {
       setTree(t);
       // Snapshot offline (IndexedDB) do que foi carregado de verdade.
       if (authData?.user?.id) {
-        void saveApostilaOffline(authData.user.id, id, fixKnownAccents((ap?.title as string) || 'Apostila'), JSON.stringify(t));
+        void saveApostilaOffline(authData.user.id, id, fixKnownAccents((ap?.title as string) || 'Apostila'), JSON.stringify(t)).then((ok) => { if (ok) setOfflineReady(true); });
       }
       const flat = flatten(t);
       
@@ -1434,6 +1435,11 @@ export default function ApostilaReaderPage() {
           >
             <BookmarkCheck className="h-4.5 w-4.5" strokeWidth={1.75} />
           </button>
+          {offlineReady && (
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-[11px] text-muted-foreground" title="Esta apostila fica salva neste aparelho e abre sem internet">
+              Disponível offline
+            </span>
+          )}
           <button
             className={cn(
               "inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent",

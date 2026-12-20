@@ -53,7 +53,7 @@ import { useActiveHeading } from '@/components/editor/useActiveHeading';
 import { useSyncedScroll } from '@/components/editor/useSyncedScroll';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Eye, Pencil, ListTree, Wand2, Columns2, Video, ImageIcon, Bold, Heading2, List, Redo2, Save, Undo2 } from 'lucide-react';
+import { Eye, Pencil, ListTree, Wand2, Columns2, Video, ImageIcon, Bold, Italic, Underline as UnderlineIcon, Heading1, Heading2, Heading3, List, ListOrdered, AlignLeft, AlignCenter, AlignJustify, Link2, Table as TableIcon, Redo2, Save, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Props {
@@ -530,6 +530,23 @@ export function MarkdownEditor({
             title="Lista"
             aria-label="Lista"
           ><List /></button>
+          {([
+            ['Itálico', Italic, () => editor.chain().focus().toggleItalic().run(), editor.isActive('italic')],
+            ['Sublinhado', UnderlineIcon, () => editor.chain().focus().toggleUnderline().run(), editor.isActive('underline')],
+            ['Título grande', Heading1, () => editor.chain().focus().toggleHeading({ level: 1 }).run(), editor.isActive('heading', { level: 1 })],
+            ['Subtítulo', Heading3, () => editor.chain().focus().toggleHeading({ level: 3 }).run(), editor.isActive('heading', { level: 3 })],
+            ['Lista numerada', ListOrdered, () => editor.chain().focus().toggleOrderedList().run(), editor.isActive('orderedList')],
+            ['Alinhar à esquerda', AlignLeft, () => editor.chain().focus().setTextAlign('left').run(), editor.isActive({ textAlign: 'left' })],
+            ['Centralizar', AlignCenter, () => editor.chain().focus().setTextAlign('center').run(), editor.isActive({ textAlign: 'center' })],
+            ['Justificar', AlignJustify, () => editor.chain().focus().setTextAlign('justify').run(), editor.isActive({ textAlign: 'justify' })],
+            ['Inserir link', Link2, () => { const url = window.prompt('Endereço do link (https://…)'); if (url) editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run(); }, editor.isActive('link')],
+            ['Inserir imagem', ImageIcon, () => { const url = window.prompt('Endereço da imagem (https://…)'); if (url) insertImage(`![imagem](${url})`); }, false],
+            ['Inserir tabela', TableIcon, () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), false],
+          ] as const).map(([label, Icon, action, active]) => (
+            <button key={label} type="button" onClick={action}
+              className={cn('mobile-editor-action shrink-0', active && 'is-active')}
+              title={label} aria-label={label}><Icon /></button>
+          ))}
           <button
             type="button"
             onClick={() => { void handleManualSave(); }}

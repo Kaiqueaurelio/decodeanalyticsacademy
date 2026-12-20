@@ -52,26 +52,25 @@ async function unregisterAppServiceWorkers(): Promise<boolean> {
 }
 
 export async function registerServiceWorker() {
-  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
-
-  const removedOldWorker = await unregisterAppServiceWorkers();
-  if (!removedOldWorker) {
-    try {
-      sessionStorage.removeItem(SERVICE_WORKER_RESET_KEY);
-    } catch {
-      // sessionStorage pode estar indisponível em modos privados.
-    }
-    return;
-  }
-
-  // O documento atual ainda pode estar sob controle do worker removido.
-  // Recarregar uma única vez garante que o HTML/JS venha diretamente da rede.
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   try {
-    if (sessionStorage.getItem(SERVICE_WORKER_RESET_KEY) !== '1') {
-      sessionStorage.setItem(SERVICE_WORKER_RESET_KEY, '1');
-      window.location.reload();
-    }
+    await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   } catch {
-    // Se a recarga controlada não puder ser agendada, o app continua utilizável.
+    /* Sem service worker o app continua normal, só sem offline. */
   }
+  // Indicador offline/online simples e honesto.
+  const show = (offline: boolean) => {
+    let el = document.getElementById("decode-offline-banner");
+    if (!offline) { el?.remove(); return; }
+    if (el) return;
+    el = document.createElement("div");
+    el.id = "decode-offline-banner";
+    el.textContent = "Você está offline. Apostilas já abertas neste aparelho continuam disponíveis.";
+    el.setAttribute("role", "status");
+    el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;background:#1f2937;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:92vw;text-align:center";
+    document.body.appendChild(el);
+  };
+  window.addEventListener("offline", () => show(true));
+  window.addEventListener("online", () => show(false));
+  if (!navigator.onLine) show(true);
 }
