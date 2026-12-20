@@ -1,6 +1,8 @@
 import { Award, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { certificateEligible } from '@/lib/study-increments';
+import { certificateShareText } from '@/lib/gamificacao';
+import { ShareAchievementButton } from './ShareAchievementButton';
 
 type Props = {
   studentName?: string | null;
@@ -44,11 +46,17 @@ export function CertificatesCard({ studentName, apostilas, readingProgress }: Pr
       </h2>
       <div className="mt-3 space-y-2">
         {earned.map(({ category, total }) => (
-          <div key={category} className="flex items-center justify-between gap-3">
+          <div key={category} className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm">{category} <span className="text-muted-foreground">· {total} apostilas concluídas</span></p>
-            <Button size="sm" variant="outline" onClick={() => download(category, total)}>
-              <Download className="mr-1 h-3.5 w-3.5" /> Baixar
-            </Button>
+            <div className="flex gap-2">
+              <ShareAchievementButton
+                initialText={certificateShareText(category, total)}
+                label={`Compartilhar certificado de ${category}`}
+              />
+              <Button size="sm" variant="outline" onClick={() => download(category, total)}>
+                <Download className="mr-1 h-3.5 w-3.5" /> Baixar
+              </Button>
+            </div>
           </div>
         ))}
       </div>

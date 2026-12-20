@@ -30,6 +30,9 @@ import { ExamCalendarWidget } from '@/components/ExamCalendarWidget';
 import { StartHereCard } from '@/components/dashboard/StartHereCard';
 import { WeeklyChallengeCard } from '@/components/dashboard/WeeklyChallengeCard';
 import { RitmoEstudoCard } from '@/components/dashboard/RitmoEstudoCard';
+import { LigaSemanaCard } from '@/components/dashboard/LigaSemanaCard';
+import { MapaJornadaCard } from '@/components/dashboard/MapaJornadaCard';
+import { certificateEligible } from '@/lib/study-increments';
 import { ExamPlanCard, MilestonesCard } from '@/components/dashboard/FreeFeaturesCards';
 import { Leaderboard } from '@/components/Leaderboard';
 import { CertificatesCard } from '@/components/dashboard/CertificatesCard';
@@ -298,6 +301,19 @@ export default function DashboardPage() {
   const disciplinesTotal = new Set(apostilas.map((a) => a.category || 'Geral')).size;
   const apostilasIniciadas = Object.values(readingProgress).filter((item) => item.status !== 'nao-iniciada').length;
   const apostilasConcluidas = Object.values(readingProgress).filter((item) => item.status === 'concluida').length;
+  // Disciplinas fechadas de verdade (todas as apostilas concluídas),
+  // para a comemoração de marco da Ella companheira.
+  const completedDisciplines = useMemo(() => {
+    const byCategory = new Map<string, string[]>();
+    for (const apostila of apostilas) {
+      if (apostila.id.startsWith('placeholder-')) continue;
+      const category = apostila.category?.trim() || 'Geral';
+      byCategory.set(category, [...(byCategory.get(category) || []), apostila.id]);
+    }
+    return [...byCategory.entries()]
+      .filter(([, ids]) => certificateEligible(ids.map((id) => readingProgress[id]?.status)))
+      .map(([category]) => category);
+  }, [apostilas, readingProgress]);
   const overallAccuracy = accuracyPercent(stats.hits, answeredExercises);
 
   const groupedApostilas = useMemo(() => groupByCanonical(apostilas), [apostilas]);
@@ -361,6 +377,8 @@ export default function DashboardPage() {
           <StartHereCard apostilasIniciadas={apostilasIniciadas} answeredExercises={answeredExercises} />
           <WeeklyChallengeCard />
           <RitmoEstudoCard apostilas={apostilas} readingProgress={readingProgress} />
+          <MapaJornadaCard apostilas={apostilas} readingProgress={readingProgress} />
+          <LigaSemanaCard />
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <ExamPlanCard total={apostilas.length} completed={apostilasConcluidas} />
             <Leaderboard />
@@ -435,6 +453,8 @@ export default function DashboardPage() {
               totalApostilas={Array.isArray(apostilas) ? apostilas.length : 0}
               totalAnswered={answeredExercises}
               loading={loading || loadingProfile}
+              level={gamification.xp.level}
+              completedDisciplines={completedDisciplines}
             />
           </Reveal>
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Award, CalendarDays, Lock } from 'lucide-react';
 import { examPlan, milestones } from '@/lib/free-features';
+import { milestoneShareText } from '@/lib/gamificacao';
+import { ShareAchievementButton } from './ShareAchievementButton';
 import { Input } from '@/components/ui/input';
 
 const KEY = 'decode_exam_date';
@@ -40,6 +42,12 @@ export function MilestonesCard({ answered, completed, started }: { answered: num
             {item.unlocked ? <Award className="h-4 w-4 shrink-0 text-primary" /> : <Lock className="h-4 w-4 shrink-0" />}
             <span className="flex-1">{item.label}</span>
             <span className="text-xs">{Math.min(item.value, item.goal)}/{item.goal}</span>
+            {item.unlocked && (
+              <ShareAchievementButton
+                initialText={milestoneShareText(item.label)}
+                label={`Compartilhar conquista ${item.label}`}
+              />
+            )}
           </li>
         ))}
       </ul>
