@@ -27,7 +27,7 @@ import { StudyGoalsConfig } from '@/components/gamification/StudyGoalsConfig';
 
 
 import { ExamCalendarWidget } from '@/components/ExamCalendarWidget';
-import { OnboardingTour } from '@/components/OnboardingTour';
+import { StartHereCard } from '@/components/dashboard/StartHereCard';
 import { TermsFooterLink } from '@/components/TermsFooterLink';
 import { ContinueWhereLeftCard } from '@/components/ContinueWhereLeftCard';
 import { StudyHeatmap } from '@/components/gamification/StudyHeatmap';
@@ -128,7 +128,6 @@ export default function DashboardPage() {
   const { data: statsData, isLoading: loadingStats } = useDashboardStats(user?.id);
   const stats = statsData || { total: 0, hits: 0, errors: 0, byApostila: {} };
   const loading = loadingApostilas || loadingStats || loadingFixedApostilas || loadingExerciseCounts;
-  const [showOnboarding, setShowOnboarding] = useState(false);
   const [query, setQuery] = useState(dashboardSearch);
 
   useEffect(() => {
@@ -269,17 +268,10 @@ export default function DashboardPage() {
     // Não marque semestres automaticamente: isso distorce os indicadores de estudo.
 
 
-    const seen = localStorage.getItem('decode_onboarding_done');
-    if (!seen) setShowOnboarding(true);
     gamification.updateStreak();
     gamification.checkAndAwardBadge('first_login');
 
   }, [user, profile?.full_name]);
-
-  const handleOnboardingComplete = () => {
-    localStorage.setItem('decode_onboarding_done', 'true');
-    setShowOnboarding(false);
-  };
 
   const handlePomodoroComplete = async () => {
     if (!user) return;
@@ -332,7 +324,6 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-background relative selection:bg-primary/20 overflow-x-hidden">
       <Watermark />
       <NewUpdatePopup />
-      {showOnboarding && <OnboardingTour onComplete={handleOnboardingComplete} />}
 
       <StudentSidebar
         collapsed={sidebarCollapsed}
@@ -361,6 +352,8 @@ export default function DashboardPage() {
               </Button>
             </div>
           )}
+
+          <StartHereCard apostilasIniciadas={apostilasIniciadas} answeredExercises={answeredExercises} />
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
             <ContinueWhereLeftCard />

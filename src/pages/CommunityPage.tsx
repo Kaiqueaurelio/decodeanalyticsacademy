@@ -355,22 +355,40 @@ export default function CommunityPage() {
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
             ) : posts.length === 0 && activeChannel ? (
-              <Card className="p-10 text-center">
+              <Card className="p-8 text-center">
                 <MessageCircle className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
-                <p className="text-sm text-muted-foreground">
-                  Nenhuma publicação ainda neste canal.
+                <p className="text-sm font-medium">
+                  {activeChannel.name === 'Dúvidas'
+                    ? 'Travou em algum conteúdo? Conta onde parou.'
+                    : activeChannel.name === 'Programação'
+                      ? 'O que você aprendeu estudando hoje?'
+                      : 'Conta pra turma: o que você estuda e o que mais te trava hoje?'}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Nenhuma publicação ainda neste canal. A primeira pode ser a sua.
                 </p>
                 {user && activeChannel && (
-                  <Button
-                    size="sm"
-                    className="mt-4 gap-1.5"
-                    onClick={() => {
-                      document.getElementById('community-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                      document.querySelector<HTMLTextAreaElement>('#community-composer textarea')?.focus();
-                    }}
-                  >
-                    <PenLine className="h-3.5 w-3.5" /> Novo post
-                  </Button>
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    {[
+                      'Me apresento: estudo ',
+                      'Minha dúvida é ',
+                      'Hoje aprendi que ',
+                    ].map((starter) => (
+                      <Button
+                        key={starter}
+                        size="sm"
+                        variant="outline"
+                        className="gap-1.5"
+                        onClick={() => {
+                          setNewPost(starter);
+                          document.getElementById('community-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          document.querySelector<HTMLTextAreaElement>('#community-composer textarea')?.focus();
+                        }}
+                      >
+                        <PenLine className="h-3.5 w-3.5" /> {starter.trim()}…
+                      </Button>
+                    ))}
+                  </div>
                 )}
               </Card>
             ) : (
