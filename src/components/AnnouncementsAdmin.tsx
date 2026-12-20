@@ -25,6 +25,7 @@ interface Announcement {
   image_url: string | null;
   link_url: string | null;
   published: boolean;
+  publish_at?: string | null;
   created_by: string;
   created_at: string;
 }
@@ -60,6 +61,7 @@ export function AnnouncementsAdmin() {
   const [imageUrl, setImageUrl] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
   const [published, setPublished] = useState(true);
+  const [publishAt, setPublishAt] = useState('');
   const [uploading, setUploading] = useState(false);
   const [autoFillUrl, setAutoFillUrl] = useState('');
   const [autoFilling, setAutoFilling] = useState(false);
@@ -208,7 +210,7 @@ export function AnnouncementsAdmin() {
 
   const resetForm = () => {
     setTitle(''); setContent(''); setCategory('geral');
-    setImageUrl(''); setLinkUrl(''); setPublished(true);
+    setImageUrl(''); setLinkUrl(''); setPublished(true); setPublishAt('');
     setAutoFillUrl(''); setRawText(''); setEditing(null); setShowForm(false);
   };
 
@@ -220,6 +222,7 @@ export function AnnouncementsAdmin() {
     setImageUrl(a.image_url || '');
     setLinkUrl(a.link_url || '');
     setPublished(a.published);
+    setPublishAt(a.publish_at ? new Date(a.publish_at).toISOString().slice(0, 16) : '');
     setShowForm(true);
   };
 
@@ -235,15 +238,23 @@ export function AnnouncementsAdmin() {
       created_by: user.id,
     };
 
-    if (editing) {
-      const { error } = await supabase.from('announcements').update(payload).eq('id', editing.id);
-      if (error) { toast.error('Erro ao atualizar'); return; }
-      toast.success('Aviso atualizado!');
-    } else {
-      const { error } = await supabase.from('announcements').insert(payload);
-      if (error) { toast.error('Erro ao criar'); return; }
-      toast.success('Aviso criado!');
+    // Agendamento: publish_at futuro = aviso só aparece aos alunos a partir
+    // dessa data/hora (o mural filtra). Se a coluna ainda não existir no
+    // banco, salva sem agendar e avisa — nunca finge que agendou.
+    const scheduled = publishAt ? new Date(publishAt).toISOString() : null;
+    const withSchedule = { ...payload, publish_at: scheduled } as typeof payload & { publish_at: string | null };
+    const save = (body: typeof payload) => editing
+      ? supabase.from('announcements').update(body).eq('id', editing.id)
+      : supabase.from('announcements').insert(body);
+    let { error } = await save(withSchedule as typeof payload);
+    if (error && /publish_at/.test(error.message || '')) {
+      ({ error } = await save(payload));
+      if (!error && scheduled) toast.warning('Aviso salvo, mas o agendamento ainda não está ativo no banco — ele aparece já. Aplique a migration de avisos programados.');
     }
+    if (error) { toast.error(editing ? 'Erro ao atualizar' : 'Erro ao criar'); return; }
+    toast.success(scheduled && new Date(scheduled) > new Date()
+      ? `Aviso programado para ${new Date(scheduled).toLocaleString('pt-BR')}`
+      : editing ? 'Aviso atualizado!' : 'Aviso criado!');
     resetForm();
     loadAnnouncements();
   };
@@ -314,7 +325,10 @@ export function AnnouncementsAdmin() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <h4 className="font-medium text-sm truncate">{a.title}</h4>
-                        {!a.published && <Badge variant="secondary" className="text-[9px]">Rascunho</Badge>}
+{!a.published && <Badge variant="secondary" className="text-[9px]">Rascunho</Badge>}
+                        {a.published && a.publish_at && new Date(a.publish_at) > new Date() && (
+                          <Badge variant="outline" className="text-[9px]">Programado · {new Date(a.publish_at).toLocaleString('pt-BR')}</Badge>
+                        )}
                       </div>
                       <p className="text-[11px] text-muted-foreground truncate">
                         {catCfg.label} · {new Date(a.created_at).toLocaleDateString('pt-BR')}
@@ -476,7 +490,12 @@ export function AnnouncementsAdmin() {
             </div>
             <div className="flex items-center gap-2">
               <Switch checked={published} onCheckedChange={setPublished} />
-              <Label className="text-xs">Publicar imediatamente</Label>
+              <Label className="text-xs">Publicado</Label>
+            </div>
+            <div>
+              <Label className="text-xs">Programar para (opcional)</Label>
+              <Input type="datetime-local" value={publishAt} onChange={e => setPublishAt(e.target.value)} className="mt-1" aria-label="Data e hora para o aviso aparecer aos alunos" />
+              <p className="mt-1 text-[10px] text-muted-foreground">Vazio = aparece já. Com data futura, os alunos só veem o aviso a partir dela.</p>
             </div>
             <Button className="w-full gradient-primary text-primary-foreground" onClick={handleSave} disabled={!title.trim() || !content.trim()}>
               {editing ? 'Salvar Alterações' : 'Criar Aviso'}

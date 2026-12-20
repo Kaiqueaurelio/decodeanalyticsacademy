@@ -1219,7 +1219,7 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
         <div className="flex items-center gap-1 px-3 pt-3">
           <TabsList className="w-full grid grid-cols-4 h-8 bg-muted/50 p-1">
             <TabsTrigger value="materials" className="text-[10px] font-bold">Arquivos</TabsTrigger>
-            <TabsTrigger value="preview" className="text-[10px] font-bold">Preview</TabsTrigger>
+            <TabsTrigger value="preview" className="text-[10px] font-bold">Como aluno</TabsTrigger>
             <TabsTrigger value="history" className="text-[10px] font-bold">Histórico</TabsTrigger>
             <TabsTrigger value="exercises" className="text-[10px] font-bold">Questões</TabsTrigger>
           </TabsList>
@@ -1256,11 +1256,13 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
               </div>
             </ScrollArea>
           </TabsContent>
-          <TabsContent value="preview" className="absolute inset-0 m-0 bg-background/50 overflow-auto">
-            <div className="p-6 bg-white dark:bg-[#1a1c1e] min-h-full shadow-inner">
-              <div className="max-w-[800px] mx-auto bg-card shadow-2xl p-12 min-h-[1056px] border border-border/40">
-                <ApostilaContentRenderer content={content} />
-              </div>
+          <TabsContent value="preview" className="absolute inset-0 m-0 overflow-auto">
+            {/* Prévia como o aluno vê no leitor, incluindo alterações ainda não salvas */}
+            <div className="mx-auto max-w-[760px] px-4 py-6 sm:px-6">
+              <p className="mb-3 text-[11px] text-muted-foreground">É assim que o aluno vê esta apostila no leitor{hasPendingChanges ? ' — incluindo o que você ainda não salvou' : ''}.</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{category}</p>
+              <h1 className="mb-4 mt-1 text-2xl font-bold leading-tight">{title || 'Sem título'}</h1>
+              <ApostilaContentRenderer content={content} />
             </div>
           </TabsContent>
           <TabsContent value="history" className="absolute inset-0 m-0 p-0 overflow-hidden flex flex-col">

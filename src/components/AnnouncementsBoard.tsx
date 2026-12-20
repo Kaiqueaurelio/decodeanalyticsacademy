@@ -15,6 +15,7 @@ interface Announcement {
   image_url: string | null;
   link_url: string | null;
   published: boolean;
+  publish_at?: string | null;
   created_at: string;
 }
 
@@ -33,12 +34,24 @@ export function AnnouncementsBoard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Avisos programados só aparecem a partir de publish_at. Se a coluna
+    // ainda não existir no banco, busca sem o filtro (comportamento atual).
+    const nowIso = new Date().toISOString();
     supabase.from('announcements').select('*')
       .eq('published', true)
+      .or(`publish_at.is.null,publish_at.lte.${nowIso}`)
       .order('created_at', { ascending: false })
       .limit(50)
-      .then(({ data }) => {
-        setAnnouncements((data as Announcement[]) || []);
+      .then(async ({ data, error }) => {
+        if (error) {
+          const fallback = await supabase.from('announcements').select('*')
+            .eq('published', true)
+            .order('created_at', { ascending: false })
+            .limit(50);
+          setAnnouncements((fallback.data as Announcement[]) || []);
+        } else {
+          setAnnouncements((data as Announcement[]) || []);
+        }
         setLoading(false);
       });
   }, []);

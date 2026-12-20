@@ -17,6 +17,8 @@ import { AdminCreateUserDialog } from '@/components/admin/AdminCreateUserDialog'
 import { ADMIN_NAV_BY_ID } from '@/config/adminNav';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ApostilaVersionHistory } from '@/components/admin/ApostilaVersionHistory';
+import { AdminGlobalSearch } from '@/components/admin/AdminGlobalSearch';
+import { AdminAnalyticsTab } from '@/components/admin/AdminAnalyticsTab';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -281,7 +283,7 @@ function PhotoroomStudio() {
   );
 }
 
-type Tab = 'overview' | 'apostilas' | 'exercises' | 'materials' | 'users' | 'announcements' | 'calendar' | 'testimonials' | 'ai' | 'ella-settings' | 'performance' | 'smoke' | 'diagnostics' | 'ads' | 'ads-chat' | 'social' | 'rss' | 'courses' | 'changelog' | 'leads' | 'ella-audit' | 'security-alerts' | 'sponsors' | 'tasks' | 'photoroom' | 'edit' | 'review' | 'enem-apostilas' | 'cc-apostilas' | 'health-dashboard' | 'cloning-dashboard' | 'mcp-settings' | 'jobs' | 'academic-audit' | 'apostila-validation' | 'apostila-history';
+type Tab = 'overview' | 'apostilas' | 'exercises' | 'materials' | 'users' | 'announcements' | 'calendar' | 'testimonials' | 'ai' | 'ella-settings' | 'performance' | 'smoke' | 'diagnostics' | 'ads' | 'ads-chat' | 'social' | 'rss' | 'courses' | 'changelog' | 'leads' | 'ella-audit' | 'security-alerts' | 'sponsors' | 'tasks' | 'photoroom' | 'edit' | 'review' | 'enem-apostilas' | 'cc-apostilas' | 'health-dashboard' | 'cloning-dashboard' | 'mcp-settings' | 'jobs' | 'academic-audit' | 'apostila-validation' | 'apostila-history' | 'relatorio';
 
 const ADMIN_TAB_IDS = new Set<Tab>([
   'overview', 'apostilas', 'exercises', 'materials', 'users', 'announcements', 'calendar',
@@ -289,7 +291,7 @@ const ADMIN_TAB_IDS = new Set<Tab>([
   'ads-chat', 'social', 'rss', 'courses', 'changelog', 'leads', 'ella-audit',
   'security-alerts', 'sponsors', 'tasks', 'photoroom', 'edit', 'review', 'enem-apostilas',
   'cc-apostilas', 'health-dashboard', 'cloning-dashboard', 'mcp-settings', 'jobs', 'academic-audit', 'apostila-validation', 'apostila-history'
-]);
+, 'relatorio']);
 
 function isAdminTab(value: string | null | undefined): value is Tab {
   return !!value && ADMIN_TAB_IDS.has(value as Tab);
@@ -886,6 +888,10 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
   // Os grupos começam abertos para que todas as apostilas estejam visíveis
   // assim que o administrador entrar. Cada disciplina ainda pode ser recolhida.
   const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set());
+  // Edição em lote: apostilas selecionadas para publicar/ocultar de uma vez.
+  const [selectedApostilas, setSelectedApostilas] = useState<Set<string>>(new Set());
+  const [bulkConfirm, setBulkConfirm] = useState<boolean | null>(null);
+  const [bulkRunning, setBulkRunning] = useState(false);
 
   useEffect(() => {
     localStorage.setItem('adminSelectedSemester', filterSemester);
@@ -1690,6 +1696,32 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
     loadAll();
   };
 
+  const toggleSelectedApostila = (id: string) => {
+    setSelectedApostilas(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const bulkSetPublished = async (published: boolean) => {
+    const ids = [...selectedApostilas];
+    if (ids.length === 0 || bulkRunning) return;
+    setBulkRunning(true);
+    const { error } = await supabase.from('apostilas').update({ published }).in('id', ids);
+    setBulkRunning(false);
+    setBulkConfirm(null);
+    if (error) {
+      toast.error('Falha na ação em lote: ' + error.message);
+      return;
+    }
+    toast.success(published
+      ? `${ids.length} apostila(s) publicada(s).`
+      : `${ids.length} apostila(s) ocultada(s) dos alunos.`);
+    setSelectedApostilas(new Set());
+    loadAll();
+  };
+
   const downloadApostilaPdf = async (a: AdminApostila) => {
     const t = toast.loading(`Gerando PDF de "${a.title}"…`);
     try {
@@ -2058,6 +2090,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
     'academic-audit': { title: 'Auditoria Acadêmica', desc: SECURITY_COPY.academicAuditDescription },
     'apostila-validation': { title: 'Diagnóstico Acadêmico', desc: 'Validação de integridade cronológica de apostilas' },
     'apostila-history': { title: 'Histórico de Versões', desc: 'Gerenciamento de snapshots e restauração acadêmica' },
+    relatorio: { title: 'Relatório', desc: 'Alunos ativos, apostilas mais abertas e onde param' },
   };
 
 
@@ -2169,6 +2202,11 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
 
           {/* Content */}
           <main className="flex-1 p-4 pb-8 sm:p-6 lg:p-8 overflow-auto min-w-0 bg-muted/30">
+
+            {/* Busca global: apostila, aluno, aviso ou material num campo só */}
+            <div className="mb-4 max-w-xl">
+              <AdminGlobalSearch onOpenTab={(newTab, query) => { setTab(newTab as Tab); setSearchQuery(query); }} />
+            </div>
 
             {/* Mobile search */}
             {tab !== 'overview' && !TABS_WITH_OWN_SEARCH_AND_REFRESH.has(tab) && (
@@ -2637,6 +2675,41 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                     </div>
                   </div>
 
+                  {/* Edição em lote */}
+                  <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 p-2">
+                    <span className="px-1 text-xs text-muted-foreground">
+                      {selectedApostilas.size === 0 ? 'Marque apostilas para publicar ou ocultar de uma vez.' : `${selectedApostilas.size} selecionada(s)`}
+                    </span>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setSelectedApostilas(new Set(filteredApostilas.filter(a => !(a as any).isPlaceholder && !a.id.startsWith('placeholder')).map(a => a.id)))}>
+                      Selecionar visíveis ({filteredApostilas.length})
+                    </Button>
+                    {selectedApostilas.size > 0 && (
+                      <>
+                        <Button size="sm" className="h-7 text-xs" onClick={() => setBulkConfirm(true)}>Publicar selecionadas</Button>
+                        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setBulkConfirm(false)}>Ocultar selecionadas</Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setSelectedApostilas(new Set())}>Limpar seleção</Button>
+                      </>
+                    )}
+                  </div>
+                  <AlertDialog open={bulkConfirm !== null} onOpenChange={(open) => !open && setBulkConfirm(null)}>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>{bulkConfirm ? 'Publicar' : 'Ocultar'} {selectedApostilas.size} apostila(s)?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          {bulkConfirm
+                            ? 'Elas ficam visíveis para os alunos imediatamente.'
+                            : 'Elas somem da área do aluno, mas nada é apagado — dá para publicar de novo quando quiser.'}
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel disabled={bulkRunning}>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction disabled={bulkRunning} onClick={(e) => { e.preventDefault(); if (bulkConfirm !== null) void bulkSetPublished(bulkConfirm); }}>
+                          {bulkRunning ? 'Aplicando…' : bulkConfirm ? 'Publicar todas' : 'Ocultar todas'}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+
                   {/* Barra de filtros — semestre, curso, status */}
                   <div className="flex items-center gap-2 mb-4 flex-wrap p-2 rounded-lg bg-muted/30 border border-border">
                     <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground px-1">Filtros:</span>
@@ -2742,6 +2815,15 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                           <CardContent className="p-3 sm:p-5">
                             <div className="flex flex-col lg:flex-row lg:items-center gap-3 min-w-0">
                               <div className="flex items-start lg:items-center gap-3 min-w-0 flex-1">
+                                {!isGradePlaceholder && (
+                                  <input
+                                    type="checkbox"
+                                    className="mt-1 h-4 w-4 shrink-0 accent-primary lg:mt-0"
+                                    checked={selectedApostilas.has(a.id)}
+                                    onChange={() => toggleSelectedApostila(a.id)}
+                                    aria-label={`Selecionar ${displayTitle} para ação em lote`}
+                                  />
+                                )}
                                 <span className={`h-3 w-3 rounded-full shrink-0 mt-1.5 lg:mt-0 ${isGradePlaceholder ? 'bg-primary/40' : a.published ? 'bg-[hsl(var(--success))]' : 'bg-muted-foreground'}`} />
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-start gap-2 flex-wrap">
@@ -4057,6 +4139,11 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
             {/* ELLA SETTINGS */}
             {tab === 'ella-settings' && (
               <EllaSettings />
+            )}
+
+            {/* RELATÓRIO */}
+            {tab === 'relatorio' && (
+              <AdminAnalyticsTab />
             )}
 
             {/* PERFORMANCE */}

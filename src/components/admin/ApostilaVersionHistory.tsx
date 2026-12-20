@@ -38,6 +38,7 @@ export function ApostilaVersionHistory({ apostilaId, onRestore }: ApostilaVersio
   const [loading, setLoading] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [previewVersion, setPreviewVersion] = useState<Version | null>(null);
+  const [confirmVersion, setConfirmVersion] = useState<Version | null>(null);
 
   const fetchVersions = async () => {
     if (!apostilaId) return;
@@ -194,7 +195,7 @@ export function ApostilaVersionHistory({ apostilaId, onRestore }: ApostilaVersio
                           size="sm"
                           variant="outline"
                           className="h-7 text-[10px] gap-1.5 border-primary/20 text-primary hover:bg-primary hover:text-white"
-                          onClick={() => void restoreVersion(version)}
+                          onClick={() => setConfirmVersion(version)}
                           disabled={Boolean(restoringId)}
                         >
                           {isRestoring ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
@@ -237,12 +238,34 @@ export function ApostilaVersionHistory({ apostilaId, onRestore }: ApostilaVersio
           </ScrollArea>
           {previewVersion && (
             <div className="flex justify-end">
-              <Button className="gap-2" onClick={() => void restoreVersion(previewVersion)} disabled={Boolean(restoringId)}>
+              <Button className="gap-2" onClick={() => setConfirmVersion(previewVersion)} disabled={Boolean(restoringId)}>
                 {restoringId === previewVersion.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
                 Restaurar e salvar esta versão
               </Button>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(confirmVersion)} onOpenChange={(open) => !open && setConfirmVersion(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Desfazer para esta versão?</DialogTitle>
+            <DialogDescription>
+              O conteúdo atual é guardado no histórico antes, então dá para voltar atrás depois.
+              {confirmVersion ? ` Versão de ${format(new Date(confirmVersion.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}.` : ''}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setConfirmVersion(null)}>Cancelar</Button>
+            <Button
+              className="gap-2"
+              disabled={Boolean(restoringId)}
+              onClick={() => { if (confirmVersion) { void restoreVersion(confirmVersion); setConfirmVersion(null); } }}
+            >
+              {restoringId ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+              Restaurar esta versão
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

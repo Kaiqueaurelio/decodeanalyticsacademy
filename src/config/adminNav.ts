@@ -14,6 +14,7 @@ import {
   Megaphone,
   CalendarDays,
   Cpu,
+  BarChart3,
 } from 'lucide-react';
 
 export type AdminTabId = 
@@ -52,7 +53,8 @@ export type AdminTabId =
   | 'jobs'
   | 'academic-audit'
   | 'apostila-validation'
-  | 'apostila-history';
+  | 'apostila-history'
+  | 'relatorio';
 
 
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
@@ -61,6 +63,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: 'Visão geral',
     items: [
       { id: 'overview', label: 'Início', icon: LayoutDashboard, desc: 'O que precisa de atenção hoje' },
+      { id: 'relatorio', label: 'Relatório', icon: BarChart3, desc: 'Alunos ativos e onde param' },
     ]
   },
   {
