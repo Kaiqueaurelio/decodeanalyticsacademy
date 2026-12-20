@@ -1,7 +1,6 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "react-router-dom";
 import { Wand2 } from "lucide-react";
-import { motion, useAnimationControls } from "framer-motion";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -31,8 +30,6 @@ export function EllaSidebar() {
     window.addEventListener('ella:open', handler);
     return () => window.removeEventListener('ella:open', handler);
   }, []);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const controls = useAnimationControls();
 
   const [avatarUrl, setAvatarUrl] = useState(() => getEllaAvatarUrl());
 
@@ -47,19 +44,41 @@ export function EllaSidebar() {
     };
   }, []);
 
-  useEffect(() => {
-    const handleResize = () => {
-      // Forçar re-alinhamento ao viewport em caso de redimensionamento ou rotação
-      controls.start({ x: 0, y: 0, transition: { type: "spring", stiffness: 300, damping: 30 } });
-    };
 
-    window.addEventListener("resize", handleResize);
-    window.addEventListener("orientationchange", handleResize);
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      window.removeEventListener("orientationchange", handleResize);
-    };
-  }, [controls]);
+
+  // Botão arrastável estável: posição salva, sem animação ligada a scroll/resize.
+  // O piscar vinha do listener de resize (barra do Safari) + spring do framer-motion.
+  const btnRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{x:number;y:number}|null>(() => {
+    try { const v = localStorage.getItem('ella-btn-pos'); return v ? JSON.parse(v) : null; } catch { return null; }
+  });
+  const dragRef = useRef<{sx:number;sy:number;ox:number;oy:number;moved:boolean}|null>(null);
+  const clamp = useCallback((x:number,y:number) => {
+    const el = btnRef.current; const w = el?.offsetWidth ?? 56, h = el?.offsetHeight ?? 56;
+    return { x: Math.min(Math.max(8,x), window.innerWidth - w - 8), y: Math.min(Math.max(8,y), window.innerHeight - h - 8) };
+  }, []);
+  useEffect(() => { // só recoloca dentro da tela se ficar fora (rotação), sem animação
+    const onR = () => setPos(prev => prev ? clamp(prev.x, prev.y) : prev);
+    window.addEventListener('resize', onR); return () => window.removeEventListener('resize', onR);
+  }, [clamp]);
+  const onPointerDown = (e: React.PointerEvent) => {
+    const el = btnRef.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    dragRef.current = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false };
+    el.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = dragRef.current; if (!d) return;
+    const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+    if (!d.moved && Math.hypot(dx,dy) < 8) return;
+    d.moved = true;
+    setPos(clamp(d.ox + dx, d.oy + dy));
+  };
+  const onPointerUp = () => {
+    const d = dragRef.current; dragRef.current = null;
+    if (d?.moved) setPos(prev => { if (prev) try { localStorage.setItem('ella-btn-pos', JSON.stringify(prev)); } catch {} return prev; });
+  };
+  const onClickCapture = (e: React.MouseEvent) => { if (dragRef.current?.moved) { e.preventDefault(); e.stopPropagation(); } };
 
   if (!user) return null;
   if (HIDDEN_ROUTES.includes(location.pathname)) return null;
@@ -68,31 +87,24 @@ export function EllaSidebar() {
   const contextHint = `Usuário está em ${location.pathname}${location.search}`;
 
   return (
-    <div ref={containerRef} className="fixed inset-0 pointer-events-none z-[100]">
+    <div className="pointer-events-none fixed inset-0 z-[100]">
       <Sheet open={open} onOpenChange={setOpen}>
-        <motion.div
-          drag
-          animate={controls}
-          dragConstraints={containerRef}
-          dragElastic={0.1}
-          dragMomentum={false}
-          className={`fixed pointer-events-auto right-4 bottom-20 sm:bottom-28 md:bottom-6 touch-none ${open ? 'hidden' : ''}`}
-          whileDrag={{ scale: 1.1 }}
-          tabIndex={0}
-          role="button"
-          aria-label="Ella AI Assistant"
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              setOpen(true);
-            }
-          }}
+        <div
+          ref={btnRef}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onClickCapture={onClickCapture}
+          className={`pointer-events-auto fixed touch-none select-none ${pos ? '' : 'right-4 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))]'} ${open ? 'hidden' : ''}`}
+          style={pos ? { left: pos.x, top: pos.y } : undefined}
         >
           <SheetTrigger asChild>
           <Button
             aria-label="Abrir Ella"
             className={cn(
-              "h-11 w-11 sm:h-14 sm:w-14 rounded-full shadow-[0_8px_30px_rgba(168,85,247,0.3)] p-0 overflow-hidden bg-background cursor-grab active:cursor-grabbing",
-              "ring-2 ring-primary/60 hover:scale-110 transition-all duration-300 active:scale-95",
+              "h-11 w-11 sm:h-14 sm:w-14 rounded-full shadow-[0_8px_30px_rgba(168,85,247,0.3)] p-0 overflow-hidden bg-background ",
+              "ring-2 ring-primary/60",
               "border-2 border-background"
             )}
             size="icon"
@@ -115,7 +127,7 @@ export function EllaSidebar() {
             </Avatar>
           </Button>
         </SheetTrigger>
-        </motion.div>
+        </div>
         <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col pointer-events-auto">
           <Suspense
             fallback={

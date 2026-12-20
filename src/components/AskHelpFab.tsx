@@ -51,7 +51,7 @@ export function AskHelpFab({ onOpenChat }: Props) {
         />
       )}
 
-      <div className="fixed bottom-6 left-6 z-40 flex flex-col items-start gap-2">
+      <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] left-4 z-40 md:bottom-6 md:left-6 flex flex-col items-start gap-2">
         {/* Sub-itens */}
         <div className="flex flex-col items-start gap-2 mb-1">
           <Item
