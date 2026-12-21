@@ -17,7 +17,7 @@ import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motio
 import { motionTokens, type AsyncStatus } from '@/lib/motion';
 import { SECURITY_COPY } from '@/lib/security-copy';
 import { GlitchText } from '@/components/login/GlitchText';
-import { LoginSuccessAnimation } from '@/components/login/LoginSuccessAnimation';
+import { LoginSlingshot } from '@/components/login/LoginSlingshot';
 import { LoginErrorDominoes } from '@/components/login/LoginErrorDominoes';
 import { AuthRequestTimeout, fetchAuthResponse } from '@/lib/auth-request';
 import { normalizePostLoginDestination } from '@/lib/auth-navigation';
@@ -131,7 +131,8 @@ export default function LoginPage() {
 
   const showTransientSuccess = () => {
     setSubmitStatus('success');
-    scheduleSubmitStatusReset();
+    // Estilingue do sucesso dura ~0,7s; resetar antes cortava o lançamento.
+    scheduleSubmitStatusReset(900);
   };
 
   useEffect(() => {
@@ -184,7 +185,7 @@ export default function LoginPage() {
       return;
     }
 
-    const timeout = window.setTimeout(completeNavigation, 1500);
+    const timeout = window.setTimeout(completeNavigation, 850);
     return () => window.clearTimeout(timeout);
   }, [authSettling, status, user, roleChecked, navigate, submitStatus]);
 
@@ -587,8 +588,10 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[#0b0f0d] text-[#effff2] selection:bg-[#d7ff4f]/30">
-      {submitStatus === 'success' && <LoginSuccessAnimation />}
       {submitStatus === 'error' && <LoginErrorDominoes />}
+      <div role="status" aria-live="polite" className="sr-only">
+        {submitStatus === 'success' ? 'Login realizado.' : submitStatus === 'error' ? 'Não foi possível entrar. Verifique os dados e tente novamente.' : ''}
+      </div>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(215,255,79,0.12),transparent_30%),radial-gradient(circle_at_85%_80%,rgba(79,255,177,0.09),transparent_28%)]" />
       <div className="pointer-events-none absolute inset-0 opacity-[0.055] [background-image:linear-gradient(rgba(255,255,255,0.22)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.22)_1px,transparent_1px)] [background-size:36px_36px]" />
 
@@ -692,6 +695,8 @@ export default function LoginPage() {
                       <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-3"><Checkbox id="terms" aria-label="Aceitar os Termos de Uso e a Política de Privacidade" checked={agreedToTerms} onCheckedChange={(v) => { const accepted = !!v; setAgreedToTerms(accepted); if (accepted) localStorage.setItem(`decode_terms_accepted_${TERMS_VERSION}`, 'true'); else localStorage.removeItem(`decode_terms_accepted_${TERMS_VERSION}`); }} className="mt-0.5 border-white/60 bg-black/40 data-[state=unchecked]:bg-black/40 data-[state=checked]:border-[#d7ff4f] data-[state=checked]:bg-[#d7ff4f] data-[state=checked]:text-[#10150f]" /><Label htmlFor="terms" className="cursor-pointer select-none text-[11px] leading-relaxed text-white/45">Eu li e concordo com os <button type="button" onClick={() => navigate('/terms')} className="text-[#d7ff4f] hover:underline">Termos de Uso</button> e a <button type="button" onClick={() => navigate('/transparency')} className="text-[#d7ff4f] hover:underline">Política de Privacidade</button>.</Label></div>
 
                       <div className="space-y-3"><div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-white/35"><span>{loginHint}</span><span className="text-[#d7ff4f]">{filledLoginFields}/2</span></div><div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#d7ff4f] shadow-[0_0_14px_#d7ff4f] transition-all duration-500" style={{ width: `${filledLoginFields * 50}%` }} /></div></div>
+
+                      <LoginSlingshot status={submitStatus} pullLevel={filledLoginFields} />
 
                       {unverifiedEmail && !isSignUp ? <AsyncButton type="submit" status={loginButtonStatus} idleLabel="Entrar" loadingLabel="Entrando…" successLabel="Sucesso" errorLabel="Tentar novamente" className="min-h-12 w-full rounded-full bg-[#d7ff4f] font-semibold text-[#10150f] hover:bg-[#e5ff8b]" /> : (
                         <div ref={runawayDockRef} onPointerMove={handleRunawayPointerMove} onPointerLeave={resetRunawayOffset} className="relative flex min-h-[84px] items-center justify-center overflow-hidden rounded-full border border-white/[0.06] bg-black/[0.22] px-3">
