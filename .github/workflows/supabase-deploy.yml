@@ -1,0 +1,99 @@
+name: Deploy Supabase (manual)
+
+# Publicar o site (Vercel/Render) NÃO publica Edge Functions nem
+# migrations do Supabase — foi assim que a ella-chat antiga ficou no
+# ar gerando timeout. Este workflow é MANUAL de propósito: nada roda
+# sozinho em push. Quem dispara escolhe o que deployar.
+#
+# Segredos necessários no GitHub (Settings → Secrets and variables →
+# Actions). Nenhum segredo fica no código:
+#   SUPABASE_ACCESS_TOKEN  token pessoal do Supabase (Account → Access Tokens)
+#   SUPABASE_PROJECT_ID    ref do projeto (wxkkpjpqyrygglbuogsd)
+#   SUPABASE_DB_PASSWORD   senha do banco (só para migrations)
+# Passo a passo completo: docs/supabase-deploy-runbook.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "O que deployar"
+        type: choice
+        required: true
+        default: ella-chat
+        options:
+          - ella-chat
+          - generate-weekly-simulado
+          - functions-all-except-mcp
+          - migrations
+          - migrations-and-ella-chat
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Conferir segredos (sem mostrar valores)
+        run: |
+          missing=0
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo "::error::Falta o segredo SUPABASE_ACCESS_TOKEN no GitHub."; missing=1; fi
+          if [ -z "$SUPABASE_PROJECT_ID" ]; then echo "::error::Falta o segredo SUPABASE_PROJECT_ID no GitHub."; missing=1; fi
+          case "${{ inputs.target }}" in
+            migrations|migrations-and-ella-chat)
+              if [ -z "$SUPABASE_DB_PASSWORD" ]; then echo "::error::Falta o segredo SUPABASE_DB_PASSWORD para rodar migrations."; missing=1; fi
+              ;;
+          esac
+          exit $missing
+
+      - name: Instalar Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Linkar o projeto
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Aplicar migrations
+        if: inputs.target == 'migrations' || inputs.target == 'migrations-and-ella-chat'
+        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Deploy ella-chat
+        if: inputs.target == 'ella-chat' || inputs.target == 'migrations-and-ella-chat'
+        run: supabase functions deploy ella-chat --project-ref "$SUPABASE_PROJECT_ID"
+
+      - name: Deploy generate-weekly-simulado
+        if: inputs.target == 'generate-weekly-simulado'
+        run: supabase functions deploy generate-weekly-simulado --project-ref "$SUPABASE_PROJECT_ID"
+
+      - name: Deploy de todas as functions (exceto mcp)
+        if: inputs.target == 'functions-all-except-mcp'
+        run: |
+          # mcp fica de fora: o bundle passa do limite de tamanho do
+          # deploy (413 conhecido). Deployar uma a uma para uma falha
+          # não esconder as outras.
+          for dir in supabase/functions/*/; do
+            name="$(basename "$dir")"
+            case "$name" in
+              _shared|mcp) echo "Pulando $name"; continue ;;
+            esac
+            echo "Deployando $name"
+            supabase functions deploy "$name" --project-ref "$SUPABASE_PROJECT_ID"
+          done
+
+      - name: Resumo
+        run: |
+          echo "Deploy manual concluído: ${{ inputs.target }}"
+          echo "Confira no painel do Supabase a data/hora do deploy da função e teste a Ella logado antes de anunciar."
