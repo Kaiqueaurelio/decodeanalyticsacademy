@@ -20,7 +20,7 @@ const GabaritosPage = () => {
   const active = filtered.find((s) => s.name === selected) ?? filtered[0];
 
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-8">
+    <div className="min-h-dvh bg-background p-4 sm:p-8">
       <div className="mx-auto w-full max-w-5xl space-y-6 pb-24">
         <header className="space-y-2">
           <div className="flex items-center gap-2 text-primary">

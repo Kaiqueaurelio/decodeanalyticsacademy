@@ -143,14 +143,30 @@ export default function CommunityPage() {
 
     // Realtime subscription
     if (channelRef.current) supabase.removeChannel(channelRef.current);
+    const refresh = () => { void loadPosts(activeChannel.id); };
     const ch = supabase.channel(`community-${activeChannel.id}-${secureRandom().toString(36).slice(2)}`)
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'community_posts',
         filter: `channel_id=eq.${activeChannel.id}`,
-      }, () => loadPosts(activeChannel.id))
+      }, refresh)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'community_replies',
+      }, refresh)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'community_post_likes',
+      }, refresh)
       .subscribe();
     channelRef.current = ch;
-    return () => { supabase.removeChannel(ch); };
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      supabase.removeChannel(ch);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [activeChannel, loadPosts]);
 
   const handleSubmit = async () => {
@@ -183,19 +199,23 @@ export default function CommunityPage() {
 
   const handleLike = async (post: Post) => {
     if (!user) return;
-    if (post.user_liked) {
-      await supabase.from('community_post_likes' as any).delete()
-        .eq('post_id', post.id).eq('user_id', user.id);
-    } else {
-      await supabase.from('community_post_likes' as any).insert({
-        post_id: post.id, user_id: user.id,
-      } as any);
-    }
+    const previous = posts;
+    // Otimista: coração responde na hora; erro do servidor desfaz e avisa.
     setPosts(prev => prev.map(p => p.id === post.id ? {
       ...p,
       user_liked: !post.user_liked,
-      likes_count: (post.likes_count || 0) + (post.user_liked ? -1 : 1),
+      likes_count: Math.max(0, (post.likes_count || 0) + (post.user_liked ? -1 : 1)),
     } : p));
+    const { error } = post.user_liked
+      ? await supabase.from('community_post_likes' as any).delete()
+          .eq('post_id', post.id).eq('user_id', user.id)
+      : await supabase.from('community_post_likes' as any).insert({
+          post_id: post.id, user_id: user.id,
+        } as any);
+    if (error) {
+      setPosts(previous);
+      toast.error('Não foi possível registrar a curtida agora.');
+    }
   };
 
   const toggleReplies = async (postId: string) => {

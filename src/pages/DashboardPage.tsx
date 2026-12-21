@@ -355,7 +355,7 @@ export default function DashboardPage() {
   }, [groupedApostilas]);
 
   return (
-    <div className="min-h-screen bg-background relative selection:bg-primary/20 overflow-x-hidden">
+    <div className="min-h-dvh bg-background relative selection:bg-primary/20 overflow-x-hidden">
       <Watermark />
       <NewUpdatePopup />
 
@@ -364,7 +364,7 @@ export default function DashboardPage() {
         onToggle={() => setSidebarCollapsed((current) => !current)}
       />
 
-      <div className={`flex min-h-screen flex-col transition-[padding] duration-300 ease-out ${sidebarCollapsed ? 'lg:pl-[84px]' : 'lg:pl-[264px]'}`}>
+      <div className={`flex min-h-dvh flex-col transition-[padding] duration-300 ease-out ${sidebarCollapsed ? 'lg:pl-[84px]' : 'lg:pl-[264px]'}`}>
         <DashboardTopbar hideSearchOnMobile={false} />
 
         <motion.main

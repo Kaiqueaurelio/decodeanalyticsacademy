@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { ApostilaContentBoundary } from "@/components/ApostilaContentBoundary";
@@ -51,48 +51,29 @@ import { parseApostilaContent } from "@/lib/apostila-parser";
 import { FlashcardsFromPart, QuickCheck, type QuickExercise } from "@/components/reader/PartExtras";
 import { saveApostilaOffline, loadApostilaOffline } from "@/lib/offline-apostila";
 import { searchReaderParts } from "@/lib/reader-search";
+import { prefersReducedMotion } from "@/lib/modernizacao";
 import "@/styles/reader.css";
+import {
+  buildTreeFromPages,
+  mergePagesIntoTree,
+  shouldRestoreRootContent,
+  type ApostilaPageProgress,
+  type ApostilaPageRow,
+  type ReaderChapter,
+  type ReaderLesson,
+  type ReaderModule,
+  type ReaderTree,
+} from "@/lib/apostila-reader-tree";
+export { mergePagesIntoTree, shouldRestoreRootContent } from "@/lib/apostila-reader-tree";
 
 
 
 
 
 
-interface Lesson {
-  id: string;
-  title: string;
-  order_index: number;
-  estimated_minutes: number | null;
-  difficulty: string | null;
-  content_status: string;
-  progress_status: "in_progress" | "completed" | null;
-  bookmarked: boolean;
-  // Conteúdo local usado quando a página vem de apostila_pages, sem lição estruturada.
-  content_md?: string;
-  saved_date?: string | null;
-}
-interface Chapter {
-  id: string;
-  title: string;
-  summary: string | null;
-  order_index: number;
-  estimated_minutes: number | null;
-  lessons: Lesson[];
-}
-interface ModuleT {
-  id: string;
-  title: string;
-  description: string | null;
-  order_index: number;
-  estimated_minutes: number | null;
-  chapters: Chapter[];
-}
-interface Tree {
-  apostila_id: string;
-  modules: ModuleT[];
-}
 
-type FlatLesson = Lesson & { moduleTitle: string; chapterTitle: string; date?: string | null };
+
+type FlatLesson = ReaderLesson & { moduleTitle: string; chapterTitle: string; date?: string | null };
 
 /** Tempo de leitura calculado do conteúdo real (~200 palavras/min). */
 export function estimateReadingMinutes(content: string): number | null {
@@ -101,17 +82,6 @@ export function estimateReadingMinutes(content: string): number | null {
   return Math.max(1, Math.round(words / 200));
 }
 
-type ApostilaPageRow = {
-  id: string;
-  title: string;
-  content: string;
-  position: number;
-  updated_at?: string | null;
-  created_at?: string | null;
-  saved_date?: string | null;
-};
-
-type ApostilaPageProgress = Record<string, "in_progress" | "completed">;
 
 function getLocalPageProgress(userId: string, apostilaId: string): ApostilaPageProgress {
   try {
@@ -127,137 +97,9 @@ function saveLocalPageProgress(userId: string, apostilaId: string, pageKey: stri
   localStorage.setItem(`apostila_page_progress_${userId}_${apostilaId}`, JSON.stringify(progress));
 }
 
-function buildPagesModule(apostilaId: string, pages: ApostilaPageRow[], pageProgress: ApostilaPageProgress = {}): ModuleT | null {
-  if (pages.length === 0) return null;
-
-  return {
-    id: `pages-module-${apostilaId}`,
-    title: 'Páginas da apostila',
-    description: 'Conteúdo criado no editor de páginas',
-    order_index: Number.MAX_SAFE_INTEGER,
-    estimated_minutes: null,
-    chapters: [{
-      id: `pages-chapter-${apostilaId}`,
-      title: 'Conteúdo adicional',
-      summary: null,
-      order_index: Number.MAX_SAFE_INTEGER,
-      estimated_minutes: null,
-      lessons: pages.map((page, index) => ({
-        id: `page:${page.id}`,
-        title: getPageDisplayTitle(page.title, `Página ${index + 1}`),
-        order_index: page.position ?? index,
-        estimated_minutes: null,
-        difficulty: null,
-        content_status: 'ready',
-        progress_status: pageProgress[page.id] || null,
-        bookmarked: false,
-        content_md: page.content || '',
-        saved_date: getApostilaPageSavedDate(page),
-      })),
-    }],
-  };
-}
-
-function buildTreeFromPages(apostilaId: string, pages: ApostilaPageRow[], pageProgress: ApostilaPageProgress = {}): Tree {
-  const pagesModule = buildPagesModule(apostilaId, pages, pageProgress);
-  return {
-    apostila_id: apostilaId,
-    modules: pagesModule ? [pagesModule] : [],
-  };
-}
-
-export function shouldRestoreRootContent(
-  mainContent: string,
-  savedPages: ApostilaPageRow[],
-  treeLessonContents: string[] = [],
-): boolean {
-  const normalizedMain = normalizeContentForComparison(mainContent);
-  if (!normalizedMain || isPlaceholderPageContent(mainContent)) return false;
-
-  const existingContents = [
-    ...savedPages.map((page) => page.content || ''),
-    ...treeLessonContents,
-  ];
-
-  const rootIsAlreadyRepresented = existingContents.some((content) => {
-    const normalized = normalizeContentForComparison(content);
-    return normalized === normalizedMain || normalized.includes(normalizedMain);
-  });
-
-  // Páginas parciais nunca devem esconder o material integral. O limiar antigo
-  // de 25% fazia uma apostila recém-importada parecer incompleta quando algumas
-  // páginas já haviam sido criadas no editor. Só omitimos a raiz se ela já está
-  // integralmente presente em uma página ou lição estruturada.
-  return !rootIsAlreadyRepresented;
-}
-
-export function mergePagesIntoTree(tree: Tree, apostilaId: string, pages: ApostilaPageRow[], pageProgress: ApostilaPageProgress = {}): Tree {
-  const usablePages = pages.filter((page) => !isPlaceholderPageContent(page.content || '') && !isTestPageTitle(page.title || ''));
-  const prunedTree: Tree = {
-    ...tree,
-    modules: tree.modules
-      .map((module) => ({
-        ...module,
-        chapters: module.chapters
-          .map((chapter) => ({
-            ...chapter,
-            lessons: chapter.lessons.filter((lesson) => {
-              const lessonContent = lesson.content_md || '';
-              const lessonLength = normalizeContentForComparison(lessonContent).length;
-              return !usablePages.some((page) => {
-                const pageLength = normalizeContentForComparison(page.content || '').length;
-                return pageLength > lessonLength
-                  && isSubstantialDuplicateContent(lessonContent, page.content || '');
-              });
-            }),
-          }))
-          .filter((chapter) => chapter.lessons.length > 0),
-      }))
-      .filter((module) => module.chapters.length > 0),
-  };
-
-  const existingKeys = prunedTree.modules
-    .flatMap((module) => module.chapters.flatMap((chapter) => chapter.lessons))
-    .map((lesson) => normalizeContentForComparison(lesson.content_md || ''))
-    .filter(Boolean);
-
-  // Quando duas páginas guardam versões diferentes da mesma aula (ex.: uma
-  // reedição ampliada salva depois), sempre prevalece a versão mais completa.
-  const distinctPages = usablePages.reduce<ApostilaPageRow[]>((acc, page) => {
-    const key = normalizeContentForComparison(page.content || '');
-    if (!key) return acc;
-    if (existingKeys.some((existing) => existing === key || isSubstantialDuplicateContent(existing, key))) {
-      return acc;
-    }
-
-    const duplicateIndex = acc.findIndex((saved) =>
-      isSubstantialDuplicateContent(saved.content || '', page.content || ''),
-    );
-    if (duplicateIndex === -1) {
-      acc.push(page);
-      return acc;
-    }
-
-    const savedLength = normalizeContentForComparison(acc[duplicateIndex].content || '').length;
-    if (key.length > savedLength) acc[duplicateIndex] = page;
-    return acc;
-  }, []);
-  const pagesModule = buildPagesModule(apostilaId, distinctPages, pageProgress);
-  if (!pagesModule) return prunedTree;
-
-  // O RPC pode retornar módulos estruturados e também existir conteúdo criado
-  // pelo editor em apostila_pages. Só anexamos páginas que ainda não estão na árvore.
-  const alreadyIncluded = prunedTree.modules.some((module) => module.id === pagesModule.id);
-  if (alreadyIncluded) return prunedTree;
-
-  return {
-    ...prunedTree,
-    modules: [...prunedTree.modules, pagesModule],
-  };
-}
 
 
-function flatten(tree: Tree): FlatLesson[] {
+function flatten(tree: ReaderTree): FlatLesson[] {
   const out: FlatLesson[] = [];
   const seenContent = new Set<string>();
   const keptContents: string[] = [];
@@ -289,7 +131,7 @@ export default function ApostilaReaderPage() {
   const [apostilaStatus, setApostilaStatus] = useState<string>("liberada");
   const [hasInconsistency, setHasInconsistency] = useState(false);
 
-  const [tree, setTree] = useState<Tree | null>(null);
+  const [tree, setTree] = useState<ReaderTree | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>("all");
   const [loadingTree, setLoadingTree] = useState(true);
   const [readerError, setReaderError] = useState<string | null>(null);
@@ -306,6 +148,8 @@ export default function ApostilaReaderPage() {
   const [tocOpen, setTocOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  // Digitação imediata; a varredura pesada da apostila usa o valor diferido.
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
   const [noteSaving, setNoteSaving] = useState(false);
@@ -339,6 +183,8 @@ export default function ApostilaReaderPage() {
   // gravar fração menor por cima da salva nem voltar ao topo.
   const restoringScrollRef = useRef(false);
   const scrollSpyRafRef = useRef<number | null>(null);
+  const sectionOffsetsRef = useRef<Array<{ id: string; top: number }>>([]);
+  const lastScrollPercentRef = useRef(-1);
   const progressSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedProgressRef = useRef<Set<string>>(new Set());
   const [fetchedContents, setFetchedContents] = useState<Record<string, string>>({});
@@ -408,7 +254,7 @@ export default function ApostilaReaderPage() {
       }
 
 
-      const rpcTree = (!rpcError && rpcData as unknown as Tree) || { apostila_id: id, modules: [] };
+      const rpcTree = (!rpcError && rpcData as unknown as ReaderTree) || { apostila_id: id, modules: [] };
       const mainContent = typeof ap?.content === 'string' ? ap.content.trim() : '';
       const savedPages = sanitizedPages as ApostilaPageRow[];
       const contentPages = [...savedPages];
@@ -488,7 +334,7 @@ export default function ApostilaReaderPage() {
         const snapshot = offlineAuth?.user?.id ? await loadApostilaOffline(offlineAuth.user.id, id) : null;
         if (snapshot && !cancelled) {
           try {
-            const offlineTree = JSON.parse(snapshot.payload) as Tree;
+            const offlineTree = JSON.parse(snapshot.payload) as ReaderTree;
             setTree(offlineTree);
             setApostilaTitle(snapshot.title);
             const offlineFlat = flatten(offlineTree);
@@ -665,7 +511,7 @@ export default function ApostilaReaderPage() {
     setSelectedLessonId(lessonId);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        document.getElementById(partAnchorId(lessonId))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById(partAnchorId(lessonId))?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
       });
     });
   };
@@ -685,6 +531,10 @@ export default function ApostilaReaderPage() {
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [navigationFlat.length, visibleParts]);
+
+  useEffect(() => {
+    sectionOffsetsRef.current = [];
+  }, [visibleParts, fetchedContents, tree, selectedDate]);
 
   // Busca conteúdo das partes visíveis que vieram sem content_md na árvore.
   useEffect(() => {
@@ -716,15 +566,27 @@ export default function ApostilaReaderPage() {
       scrollSpyRafRef.current = null;
       const container = contentRef.current;
       if (!container) return;
-      const sections = container.querySelectorAll<HTMLElement>('[data-part-lesson-id]');
-      let current: string | null = null;
-      let viewed = 0;
-      sections.forEach((el, idx) => {
-        if (el.getBoundingClientRect().top <= 180) {
-          current = el.dataset.partLessonId || current;
-          viewed = idx + 1;
-        }
-      });
+      const sectionEls = container.querySelectorAll<HTMLElement>('[data-part-lesson-id]');
+      if (sectionOffsetsRef.current.length !== sectionEls.length) {
+        const containerTop = container.getBoundingClientRect().top;
+        sectionOffsetsRef.current = [...sectionEls].map((el) => ({
+          id: el.dataset.partLessonId || '',
+          top: el.getBoundingClientRect().top - containerTop + container.scrollTop,
+        }));
+      }
+      const offsets = sectionOffsetsRef.current;
+      const threshold = container.scrollTop + Math.max(0, 180 - container.getBoundingClientRect().top);
+      let low = 0;
+      let high = offsets.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (offsets[mid].top <= threshold) low = mid + 1;
+        else high = mid;
+      }
+      const viewedFromOffsets = low;
+      let current: string | null = viewedFromOffsets > 0 ? offsets[viewedFromOffsets - 1].id : null;
+      let viewed = viewedFromOffsets;
+      const sections = sectionEls;
       // Fim da rolagem = viu tudo que está renderizado.
       const atBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 8;
       if (atBottom) viewed = Math.max(viewed, sections.length);
@@ -797,13 +659,30 @@ export default function ApostilaReaderPage() {
         }, 800);
       }
       const maxScroll = container.scrollHeight - container.clientHeight;
-      setScrollFraction(maxScroll > 0 ? Math.min(1, Math.max(0, container.scrollTop / maxScroll)) : 0);
+      const fraction = maxScroll > 0 ? Math.min(1, Math.max(0, container.scrollTop / maxScroll)) : 0;
+      const percent = Math.round(fraction * 100);
+      if (percent !== lastScrollPercentRef.current) {
+        lastScrollPercentRef.current = percent;
+        setScrollFraction(fraction);
+      }
       if (current && current !== selectedLessonId) {
         skipTopScrollRef.current = true;
         setSelectedLessonId(current);
       }
     });
   };
+
+  useEffect(() => {
+    const resyncProgress = () => handleContentScroll();
+    window.addEventListener('online', resyncProgress);
+    navigator.serviceWorker?.addEventListener?.('message', resyncProgress);
+    return () => {
+      window.removeEventListener('online', resyncProgress);
+      navigator.serviceWorker?.removeEventListener?.('message', resyncProgress);
+    };
+    // handleContentScroll lê refs/estado atuais a cada chamada.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigationFlat, selectedLessonId, apostilaTitle, id]);
 
   const handleDateFilterChange = (date: string) => {
     setSelectedDate(date);
@@ -864,7 +743,7 @@ export default function ApostilaReaderPage() {
             progress_status: lesson.progress_status === "completed" ? "completed" : "in_progress",
           })));
         }
-        if (!skipTopScrollRef.current && !restoringScrollRef.current) contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+        if (!skipTopScrollRef.current && !restoringScrollRef.current) contentRef.current?.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
         skipTopScrollRef.current = false;
         return;
       }
@@ -903,7 +782,7 @@ export default function ApostilaReaderPage() {
           progress_status: l.progress_status === "completed" ? "completed" : "in_progress",
         })));
       }
-      if (!skipTopScrollRef.current && !restoringScrollRef.current) contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      if (!skipTopScrollRef.current && !restoringScrollRef.current) contentRef.current?.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       skipTopScrollRef.current = false;
       } catch (error) {
         if (!cancelled) {
@@ -1138,7 +1017,7 @@ export default function ApostilaReaderPage() {
   useEffect(() => {
     // Partes estruturadas podem vir sem content_md na árvore: ao buscar,
     // carrega o corpo que falta para a busca enxergar a apostila inteira.
-    if (!searchOpen || searchQuery.trim().length < 2) return;
+    if (!searchOpen || deferredSearchQuery.trim().length < 2) return;
     const missing = flat.filter((l) => !l.content_md && !l.id.startsWith('page:') && fetchedContents[l.id] === undefined);
     if (missing.length === 0) return;
     let cancelled = false;
@@ -1153,14 +1032,14 @@ export default function ApostilaReaderPage() {
       });
     })();
     return () => { cancelled = true; };
-  }, [searchOpen, searchQuery, flat, fetchedContents]);
+  }, [searchOpen, deferredSearchQuery, flat, fetchedContents]);
 
   const searchResults = useMemo(
     () => searchReaderParts(
       flat.map((l) => ({ ...l, content: l.content_md || fetchedContents[l.id] || '' })),
-      searchQuery,
+      deferredSearchQuery,
     ),
-    [searchQuery, flat, fetchedContents],
+    [deferredSearchQuery, flat, fetchedContents],
   );
 
   // Destaque da ocorrência no corpo após navegar até a parte.
@@ -1185,7 +1064,7 @@ export default function ApostilaReaderPage() {
         mark.className = 'reader-search-hit';
         try {
           range.surroundContents(mark);
-          mark.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          mark.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
         } catch { /* nó já repartido por outro destaque */ }
         break;
       }
@@ -1563,7 +1442,7 @@ export default function ApostilaReaderPage() {
             ref={contentRef}
             onScroll={handleContentScroll}
             className={cn(
-              "h-full overflow-y-auto scroll-smooth transition-all duration-500",
+              "h-full overflow-y-auto motion-safe:scroll-smooth transition-all duration-500",
               focusMode && "bg-background"
             )}
           >
@@ -1587,7 +1466,10 @@ export default function ApostilaReaderPage() {
                       key={lesson.id}
                       id={partAnchorId(lesson.id)}
                       data-part-lesson-id={lesson.id}
-                      className={partIdx > 0 ? "mt-16 border-t-2 border-border pt-10 scroll-mt-4" : "scroll-mt-4"}
+                      className={cn(
+                        partIdx > 0 ? "mt-16 border-t-2 border-border pt-10 scroll-mt-4" : "scroll-mt-4",
+                        partIdx >= 2 && lesson.id !== selectedLessonId && !searchHighlight && "reader-defer-render",
+                      )}
                     >
                       <div className="mb-4 flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
                         <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 font-semibold uppercase tracking-wider text-primary">
@@ -1821,7 +1703,7 @@ export default function ApostilaReaderPage() {
                 <div className="space-y-2">
                   {/* Seções dinâmicas baseadas no markdown poderiam vir aqui */}
                   <p className="text-xs text-muted-foreground italic px-2">Navegue rapidamente entre as seções desta lição.</p>
-                  <Button variant="ghost" className="w-full justify-start text-sm py-2 h-auto" onClick={() => contentRef.current?.scrollTo({top: 0, behavior: 'smooth'})}>
+                  <Button variant="ghost" className="w-full justify-start text-sm py-2 h-auto" onClick={() => contentRef.current?.scrollTo({top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth'})}>
                     Início da lição
                   </Button>
                 </div>
@@ -1867,10 +1749,10 @@ export default function ApostilaReaderPage() {
 }
 
 function updateLessonInTree(
-  t: Tree | null,
+  t: ReaderTree | null,
   lessonId: string,
-  fn: (l: Lesson) => Lesson,
-): Tree | null {
+  fn: (l: ReaderLesson) => ReaderLesson,
+): ReaderTree | null {
   if (!t) return t;
   return {
     ...t,
@@ -1895,7 +1777,7 @@ function SidebarInner({
   onBack,
 }: {
   apostilaTitle: string;
-  tree: Tree;
+  tree: ReaderTree;
   selectedLessonId: string | null;
   onSelect: (id: string) => void;
   progressPct: number;
@@ -1955,7 +1837,7 @@ function ModuleBlock({
   onSelect,
   partNumberById,
 }: {
-  module: ModuleT;
+  module: ReaderModule;
   selectedLessonId: string | null;
   onSelect: (id: string) => void;
   partNumberById: Map<string, number>;
@@ -1996,7 +1878,7 @@ function ChapterBlock({
   onSelect,
   partNumberById,
 }: {
-  chapter: Chapter;
+  chapter: ReaderChapter;
   selectedLessonId: string | null;
   onSelect: (id: string) => void;
   partNumberById: Map<string, number>;
