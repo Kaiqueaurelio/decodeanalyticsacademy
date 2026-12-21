@@ -115,11 +115,21 @@ function AudioCard({ audio, apostilaTitle }: { audio: AudioMaterial; apostilaTit
     el.preload = 'metadata';
     el.src = audio.file_url;
     audioRef.current = el;
-    el.addEventListener('timeupdate', () => setCurrTime(el.currentTime));
-    el.addEventListener('loadedmetadata', () => { setDuration(el.duration); setLoading(false); });
-    el.addEventListener('ended', () => setPlaying(false));
-    el.addEventListener('error', () => { setLoading(false); setError(true); });
-    return () => { el.pause(); el.src = ''; };
+    const onTime = () => setCurrTime(el.currentTime);
+    const onMeta = () => { setDuration(el.duration); setLoading(false); };
+    const onEnded = () => setPlaying(false);
+    const onError = () => { setLoading(false); setError(true); };
+    el.addEventListener('timeupdate', onTime);
+    el.addEventListener('loadedmetadata', onMeta);
+    el.addEventListener('ended', onEnded);
+    el.addEventListener('error', onError);
+    return () => {
+      el.removeEventListener('timeupdate', onTime);
+      el.removeEventListener('loadedmetadata', onMeta);
+      el.removeEventListener('ended', onEnded);
+      el.removeEventListener('error', onError);
+      el.pause(); el.src = '';
+    };
   }, [audio.file_url]);
 
   const toggle = useCallback(() => {

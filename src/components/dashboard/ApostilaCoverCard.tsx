@@ -114,6 +114,7 @@ export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress 
           src={cover}
           alt={fixKnownAccents(apostila.title)}
           loading="lazy"
+          decoding="async"
           onError={(e) => {
             // Se a imagem falhar (404/broken), tenta o fallback SVG dinâmico via data URI
             const target = e.currentTarget;

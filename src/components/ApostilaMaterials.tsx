@@ -233,12 +233,22 @@ function InlineAudioPlayer({ url, title }: { url: string; title: string }) {
     audio.crossOrigin = 'anonymous';
     audio.preload = 'metadata';
     audioRef.current = audio;
-    audio.addEventListener('timeupdate', () => setCurrTime(audio.currentTime));
-    audio.addEventListener('loadedmetadata', () => { setDuration(audio.duration); setLoading(false); });
-    audio.addEventListener('ended', () => setPlaying(false));
-    audio.addEventListener('error', () => { setLoading(false); setError(true); });
+    const onTime = () => setCurrTime(audio.currentTime);
+    const onMeta = () => { setDuration(audio.duration); setLoading(false); };
+    const onEnded = () => setPlaying(false);
+    const onError = () => { setLoading(false); setError(true); };
+    audio.addEventListener('timeupdate', onTime);
+    audio.addEventListener('loadedmetadata', onMeta);
+    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('error', onError);
     audio.src = url;
-    return () => { audio.pause(); audio.src = ''; };
+    return () => {
+      audio.removeEventListener('timeupdate', onTime);
+      audio.removeEventListener('loadedmetadata', onMeta);
+      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', onError);
+      audio.pause(); audio.src = '';
+    };
   }, [url]);
 
   const toggle = useCallback(() => {
@@ -269,12 +279,12 @@ function InlineAudioPlayer({ url, title }: { url: string; title: string }) {
         <span>{fmt(currentTime)}</span><span>{fmt(duration)}</span>
       </div>
       <div className="flex items-center justify-center gap-4">
-        <button onClick={() => { if (audioRef.current) audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 15); }} className="p-2 rounded-full hover:bg-primary/10"><SkipBack className="h-4 w-4 text-muted-foreground" /></button>
-        <button onClick={toggle} disabled={error} className="p-3 rounded-full bg-primary text-primary-foreground hover:opacity-90 shadow-lg disabled:opacity-50">
+        <button type="button" aria-label="Voltar 15 segundos" onClick={() => { if (audioRef.current) audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 15); }} className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-primary/10"><SkipBack className="h-4 w-4 text-muted-foreground" /></button>
+        <button type="button" aria-label={playing ? 'Pausar áudio' : 'Ouvir áudio'} onClick={toggle} disabled={error} className="p-3 rounded-full bg-primary text-primary-foreground hover:opacity-90 shadow-lg disabled:opacity-50">
           {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 ml-0.5" />}
         </button>
-        <button onClick={() => { if (audioRef.current) audioRef.current.currentTime = Math.min(duration, audioRef.current.currentTime + 15); }} className="p-2 rounded-full hover:bg-primary/10"><SkipForward className="h-4 w-4 text-muted-foreground" /></button>
-        <button onClick={() => { if (audioRef.current) { audioRef.current.muted = !muted; setMuted(!muted); } }} className="p-2 rounded-full hover:bg-primary/10 ml-1">
+        <button type="button" aria-label="Avançar 15 segundos" onClick={() => { if (audioRef.current) audioRef.current.currentTime = Math.min(duration, audioRef.current.currentTime + 15); }} className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-primary/10"><SkipForward className="h-4 w-4 text-muted-foreground" /></button>
+        <button type="button" aria-label={muted ? 'Ativar som' : 'Silenciar'} onClick={() => { if (audioRef.current) { audioRef.current.muted = !muted; setMuted(!muted); } }} className="ml-1 flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-primary/10">
           {muted ? <VolumeX className="h-4 w-4 text-muted-foreground" /> : <Volume2 className="h-4 w-4 text-muted-foreground" />}
         </button>
         <Slider value={[muted ? 0 : volume]} max={1} step={0.01}

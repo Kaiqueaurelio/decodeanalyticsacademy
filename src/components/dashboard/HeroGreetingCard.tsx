@@ -184,6 +184,9 @@ export function HeroGreetingCard({
                   src={getEllaAvatarUrl()}
                   alt="Ella Ribeiro, sua companheira de estudo"
                   className="h-11 w-11 shrink-0 rounded-full border border-border object-cover"
+                  width="44"
+                  height="44"
+                  decoding="async"
                   loading="lazy"
                 />
                 <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">

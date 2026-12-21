@@ -220,7 +220,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
       <header className={`relative z-10 border-b border-border dark:border-white/[0.08] ${collapsed ? 'px-3 py-4' : 'px-4 py-4'}`}>
         <div className={collapsed ? 'flex flex-col items-center gap-3' : 'flex items-center gap-3'}>
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-200/20 bg-cyan-300/[0.08] shadow-[0_8px_24px_rgba(34,211,238,0.08)]">
-            <img src={logoOwl} alt="Decode Analytics Academy" className="h-7 w-7 object-contain brightness-110" />
+            <img src={logoOwl} alt="Decode Analytics Academy" width="28" height="28" decoding="async" className="h-7 w-7 object-contain brightness-110" />
           </div>
 
           {!collapsed && (

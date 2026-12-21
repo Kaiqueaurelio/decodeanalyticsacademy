@@ -41,7 +41,7 @@ export function FeaturedJobsWidget() {
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted border border-border">
             {topJob.company_logo_url ? (
-              <img src={topJob.company_logo_url} alt={topJob.company_name} className="h-8 w-8 object-contain" />
+              <img src={topJob.company_logo_url} alt={topJob.company_name} loading="lazy" decoding="async" width="32" height="32" className="h-8 w-8 object-contain" />
             ) : (
               <Briefcase className="h-6 w-6 text-primary" />
             )}
