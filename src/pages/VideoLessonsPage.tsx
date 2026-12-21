@@ -141,7 +141,7 @@ export default function VideoLessonsPage() {
                   {playlist.lessons.length} {playlist.lessons.length === 1 ? 'aula' : 'aulas'}
                 </Badge>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3">
           {playlist.lessons.map((lesson, index) => {
             const cat = categoryName(lesson.category_id);
             return (
