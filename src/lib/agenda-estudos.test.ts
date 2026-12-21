@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDaysIso,
+  communityChannelEmptyState,
+  isUpcomingEvent,
   reviewDueCounts,
   studyAgendaItems,
   todayIsoInSaoPaulo,
@@ -50,6 +52,65 @@ describe('agenda de estudos', () => {
     expect(items[0].title).toContain('1 revisão');
     expect(items[0].actionHref).toBe('/flashcards');
     expect(items.find((i) => i.id === 'revisoes-amanha')?.date).toBe('2026-12-21');
+  });
+});
+
+describe('simulado na agenda (janela rolante de 7 dias)', () => {
+  const now = new Date('2026-12-16T15:00:00Z'); // quarta 16/12 em SP
+
+  it('sem estado conhecido, não afirma disponibilidade', () => {
+    expect(studyAgendaItems({ now }).some((i) => i.id === 'simulado-7dias')).toBe(false);
+    expect(studyAgendaItems({ now, simulado: null }).some((i) => i.id === 'simulado-7dias')).toBe(false);
+  });
+
+  it('disponível entra com rótulo de janela rolante, sem data fixa', () => {
+    const item = studyAgendaItems({ now, simulado: { kind: 'none' } }).find((i) => i.id === 'simulado-7dias');
+    expect(item?.dateLabel).toContain('rolante');
+    expect(item?.title).toContain('disponível');
+    expect(item?.actionHref).toBe('/simulado');
+  });
+
+  it('em andamento e feito mostram o dado real do aluno', () => {
+    const andamento = studyAgendaItems({ now, simulado: { kind: 'in_progress', answered: 7, total: 20 } })
+      .find((i) => i.id === 'simulado-7dias');
+    expect(andamento?.title).toContain('7/20');
+    const feito = studyAgendaItems({ now, simulado: { kind: 'finished', score: 80 } })
+      .find((i) => i.id === 'simulado-7dias');
+    expect(feito?.title).toContain('80%');
+  });
+});
+
+describe('evento cadastrado ainda por vir', () => {
+  // 21/12/2026 20:42 em SP = 23:42 UTC
+  const now = new Date('2026-12-21T23:42:00Z');
+
+  it('passado some, futuro fica, hoje sem horário vale o dia todo', () => {
+    expect(isUpcomingEvent('2026-12-20', null, now)).toBe(false);
+    expect(isUpcomingEvent('2026-12-22', '08:00:00', now)).toBe(true);
+    expect(isUpcomingEvent('2026-12-21', null, now)).toBe(true);
+  });
+
+  it('hoje com horário já passado não aparece como atual', () => {
+    expect(isUpcomingEvent('2026-12-21', '19:00:00', now)).toBe(false);
+    expect(isUpcomingEvent('2026-12-21', '21:30:00', now)).toBe(true);
+  });
+});
+
+describe('vazio honesto por canal da Comunidade', () => {
+  it('cada canal real tem convite e começos próprios', () => {
+    for (const slug of ['geral', 'duvidas', 'provas', 'programacao', 'ia', 'redes', 'off-topic']) {
+      const empty = communityChannelEmptyState(slug);
+      expect(empty.title.length).toBeGreaterThan(10);
+      expect(empty.starters.length).toBeGreaterThanOrEqual(3);
+    }
+    expect(communityChannelEmptyState('duvidas').title).not.toBe(
+      communityChannelEmptyState('programacao').title,
+    );
+  });
+
+  it('slug desconhecido cai no convite geral, sem inventar canal', () => {
+    expect(communityChannelEmptyState('nao-existe')).toEqual(communityChannelEmptyState('geral'));
+    expect(communityChannelEmptyState(null)).toEqual(communityChannelEmptyState('geral'));
   });
 });
 

@@ -6,8 +6,9 @@
  *   (America/Sao_Paulo) e encerram no domingo;
  * - revisões de flashcards vêm do `next_review` real do aluno.
  * Nada de live, aula ou prazo inventado. O simulado semanal é uma
- * janela rolante de 7 dias (sem data fixa de encerramento), por isso
- * não entra como compromisso datado.
+ * janela rolante de 7 dias (mesma regra do card do dashboard: último
+ * simulado criado nos últimos 7 dias), sem data fixa de encerramento —
+ * entra na agenda com rótulo de janela rolante, nunca como prazo datado.
  */
 import { weekBoundsIso } from './gamificacao';
 import { weekStartIso } from './study-increments';
@@ -57,12 +58,44 @@ export function reviewDueCounts(
 
 export interface StudyAgendaItem {
   id: string;
-  /** yyyy-mm-dd em America/Sao_Paulo. */
+  /** yyyy-mm-dd em America/Sao_Paulo (ordenação; ver dateLabel). */
   date: string;
+  /**
+   * Rótulo exibido no lugar da data, para compromisso sem data fixa
+   * (ex.: simulado em janela rolante). Sem isso, exibe a data real.
+   */
+  dateLabel?: string;
   title: string;
   description: string;
   actionLabel: string;
   actionHref: string;
+}
+
+/** Estado real do simulado na janela rolante de 7 dias. */
+export type SimuladoAgendaState =
+  | { kind: 'none' }
+  | { kind: 'in_progress'; answered: number; total: number }
+  | { kind: 'finished'; score: number };
+
+/**
+ * Evento cadastrado ainda está por vir? Compara data e, quando há
+ * horário, a hora atual em America/Sao_Paulo — evento de hoje cujo
+ * horário já passou não aparece como compromisso atual. Sem horário,
+ * o evento vale o dia inteiro.
+ */
+export function isUpcomingEvent(
+  eventDate: string,
+  eventTime: string | null | undefined,
+  now = new Date(),
+): boolean {
+  const today = todayIsoInSaoPaulo(now);
+  if (eventDate > today) return true;
+  if (eventDate < today) return false;
+  if (!eventTime) return true;
+  const nowTime = new Intl.DateTimeFormat('en-GB', {
+    timeZone: SP, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(now);
+  return eventTime.slice(0, 5) > nowTime;
 }
 
 const plural = (n: number, singular: string, pluralForm: string) =>
@@ -73,6 +106,8 @@ export function studyAgendaItems(input: {
   now?: Date;
   reviewsDueToday?: number;
   reviewsDueTomorrow?: number;
+  /** Omitido/null = estado desconhecido (não afirmar disponibilidade). */
+  simulado?: SimuladoAgendaState | null;
 }): StudyAgendaItem[] {
   const now = input.now ?? new Date();
   const today = todayIsoInSaoPaulo(now);
@@ -100,6 +135,28 @@ export function studyAgendaItems(input: {
       actionHref: '/flashcards',
     });
   }
+  if (input.simulado) {
+    const s = input.simulado;
+    items.push({
+      id: 'simulado-7dias',
+      date: today,
+      dateLabel: 'Janela rolante · últimos 7 dias',
+      title:
+        s.kind === 'in_progress'
+          ? `Simulado em andamento: ${s.answered}/${s.total} respondidas`
+          : s.kind === 'finished'
+            ? `Simulado feito: ${s.score.toFixed(0)}% de acerto`
+            : 'Simulado da semana disponível',
+      description:
+        s.kind === 'in_progress'
+          ? 'Continue de onde parou — sem cronômetro, no seu ritmo.'
+          : s.kind === 'finished'
+            ? 'Veja o diagnóstico por disciplina e o que estudar a seguir.'
+            : '20 questões de várias disciplinas, com diagnóstico de fraquezas ao final. Sem data fixa: vale a janela rolante de 7 dias.',
+      actionLabel: s.kind === 'in_progress' ? 'Continuar simulado' : s.kind === 'finished' ? 'Ver diagnóstico' : 'Fazer o simulado',
+      actionHref: '/simulado',
+    });
+  }
   items.push({
     id: 'liga-domingo',
     date: sunday,
@@ -119,9 +176,10 @@ export function studyAgendaItems(input: {
 
   const priority: Record<string, number> = {
     'revisoes-hoje': 0,
-    'revisoes-amanha': 1,
-    'liga-domingo': 2,
-    'desafio-domingo': 3,
+    'simulado-7dias': 1,
+    'revisoes-amanha': 2,
+    'liga-domingo': 3,
+    'desafio-domingo': 4,
   };
   return items.sort(
     (a, b) => a.date.localeCompare(b.date) || (priority[a.id] ?? 9) - (priority[b.id] ?? 9),
@@ -177,4 +235,50 @@ export function weeklyCommunityPrompt(now = new Date()): WeeklyCommunityPrompt {
   const weekIndex = Math.floor(epochDays / 7);
   const index = ((weekIndex % WEEKLY_PROMPTS.length) + WEEKLY_PROMPTS.length) % WEEKLY_PROMPTS.length;
   return WEEKLY_PROMPTS[index];
+}
+
+/* ------------------------------------------------------------------ */
+/* Vazio honesto por canal da Comunidade                               */
+/* ------------------------------------------------------------------ */
+
+export interface ChannelEmptyState {
+  title: string;
+  /** Começos de frase que só preenchem o compositor (nada automático). */
+  starters: string[];
+}
+
+const CHANNEL_EMPTY: Record<string, ChannelEmptyState> = {
+  geral: {
+    title: 'Conta pra turma: o que você estuda e o que mais te trava hoje?',
+    starters: ['Me apresento: estudo ', 'Hoje aprendi que ', 'Minha meta da semana é '],
+  },
+  duvidas: {
+    title: 'Travou em algum conteúdo? Conta onde parou.',
+    starters: ['Minha dúvida é ', 'Travei em ', 'Alguém sabe explicar '],
+  },
+  provas: {
+    title: 'Tem prova ou trabalho chegando? Compartilha o prazo e monta grupo de estudo.',
+    starters: ['Minha próxima prova é de ', 'Estou estudando pra ', 'Alguém quer revisar comigo '],
+  },
+  programacao: {
+    title: 'O que você aprendeu estudando hoje?',
+    starters: ['Hoje aprendi que ', 'Estou construindo ', 'Travei neste código: '],
+  },
+  ia: {
+    title: 'O que você testou ou leu sobre IA esta semana?',
+    starters: ['Testei ', 'Li sobre ', 'Minha dúvida sobre IA é '],
+  },
+  redes: {
+    title: 'Redes, sistemas operacionais ou infra: onde você travou?',
+    starters: ['Minha dúvida é ', 'Estou estudando ', 'Hoje entendi que '],
+  },
+  'off-topic': {
+    title: 'Papo livre: o que você anda fazendo fora dos estudos?',
+    starters: ['Fora dos estudos, eu ', 'Recomendo ', 'Alguém mais '],
+  },
+};
+
+/** Convite do canal vazio, pelo slug real do banco (padrão honesto). */
+export function communityChannelEmptyState(slug: string | null | undefined): ChannelEmptyState {
+  return CHANNEL_EMPTY[slug || ''] || CHANNEL_EMPTY.geral;
 }

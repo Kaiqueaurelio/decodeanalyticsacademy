@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { MentionTextarea, MentionContent } from '@/components/MentionTextarea';
 import { notifyMentions } from '@/lib/mentions';
 import { useLongPress } from '@/hooks/useLongPress';
-import { weeklyCommunityPrompt } from '@/lib/agenda-estudos';
+import { weeklyCommunityPrompt, communityChannelEmptyState } from '@/lib/agenda-estudos';
 import { getEllaAvatarUrl } from '@/lib/ellaAvatar';
 
 interface Channel {
@@ -76,6 +76,8 @@ export default function CommunityPage() {
   const channelRef = useRef<any>(null);
 
   const [channelsError, setChannelsError] = useState(false);
+  // Erro ao carregar posts nao pode virar "nenhuma publicacao" (vazio falso).
+  const [postsError, setPostsError] = useState(false);
 
   // Load channels: somente canais reais do banco. Canal inventado no cliente
   // (id que nao e UUID) nao aceita post e deixava a comunidade vazia.
@@ -96,13 +98,15 @@ export default function CommunityPage() {
   // Load posts whenever channel changes
   const loadPosts = useCallback(async (channelId: string) => {
     setLoadingPosts(true);
-    const { data: postsData } = await supabase
+    const { data: postsData, error: postsLoadError } = await supabase
       .from('community_posts' as any)
       .select('*')
       .eq('channel_id', channelId)
       .order('pinned', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(100);
+    if (postsLoadError) { setPostsError(true); setLoadingPosts(false); return; }
+    setPostsError(false);
 
     const list = (postsData as any[]) || [];
     if (!list.length) { setPosts([]); setLoadingPosts(false); return; }
@@ -168,6 +172,16 @@ export default function CommunityPage() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [activeChannel, loadPosts]);
+
+  // Convites (pergunta da semana, comecos de frase) so preenchem o
+  // compositor para o aluno revisar — nada e publicado automaticamente,
+  // e rascunho ja escrito nunca e apagado.
+  const fillComposer = (starter: string) => {
+    if (!newPost.trim()) setNewPost(starter);
+    else toast.info('Seu texto foi mantido — é só completar e publicar.');
+    document.getElementById('community-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.querySelector<HTMLTextAreaElement>('#community-composer textarea')?.focus();
+  };
 
   const handleSubmit = async () => {
     if (!user || !activeChannel || !newPost.trim()) return;
@@ -279,6 +293,9 @@ export default function CommunityPage() {
                 {channels.map(ch => (
                   <button
                     key={ch.id}
+                    type="button"
+                    aria-pressed={activeChannel?.id === ch.id}
+                    aria-label={`Canal ${ch.name}`}
                     onClick={() => { setActiveChannel(ch); setShowChannels(false); }}
                     className={cn(
                       "w-full flex items-center gap-2 px-2 py-2 rounded-lg text-sm transition-colors text-left",
@@ -306,6 +323,9 @@ export default function CommunityPage() {
                 {channels.map(ch => (
                   <button
                     key={ch.id}
+                    type="button"
+                    aria-pressed={activeChannel?.id === ch.id}
+                    aria-label={`Canal ${ch.name}`}
                     onClick={() => setActiveChannel(ch)}
                     className={cn(
                       "shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-colors border",
@@ -359,13 +379,8 @@ export default function CommunityPage() {
                       size="sm"
                       variant="outline"
                       className="mt-3 gap-1.5"
-                      onClick={() => {
-                        const starter = weeklyCommunityPrompt().starter;
-                        if (!newPost.trim()) setNewPost(starter);
-                        else toast.info('Seu texto foi mantido — é só completar e publicar.');
-                        document.getElementById('community-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        document.querySelector<HTMLTextAreaElement>('#community-composer textarea')?.focus();
-                      }}
+                      aria-label={`Responder à pergunta da semana: ${weeklyCommunityPrompt().question}`}
+                      onClick={() => fillComposer(weeklyCommunityPrompt().starter)}
                     >
                       <PenLine className="h-3.5 w-3.5" /> Responder
                     </Button>
@@ -409,36 +424,34 @@ export default function CommunityPage() {
               <div className="flex items-center justify-center py-10">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
+            ) : postsError && activeChannel ? (
+              <Card className="p-8 text-center">
+                <MessageCircle className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
+                <p className="text-sm font-medium">Não foi possível carregar as publicações deste canal agora.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Isso não quer dizer que o canal esteja vazio — tente de novo.</p>
+                <Button size="sm" variant="outline" className="mt-4" onClick={() => loadPosts(activeChannel.id)}>
+                  Tentar de novo
+                </Button>
+              </Card>
             ) : posts.length === 0 && activeChannel ? (
               <Card className="p-8 text-center">
                 <MessageCircle className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
                 <p className="text-sm font-medium">
-                  {activeChannel.name.includes('Dúvidas')
-                    ? 'Travou em algum conteúdo? Conta onde parou.'
-                    : activeChannel.name.includes('Programação')
-                      ? 'O que você aprendeu estudando hoje?'
-                      : 'Conta pra turma: o que você estuda e o que mais te trava hoje?'}
+                  {communityChannelEmptyState(activeChannel.slug).title}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Nenhuma publicação ainda neste canal. A primeira pode ser a sua.
+                  Nenhuma publicação ainda em {activeChannel.name}. A primeira pode ser a sua — escolha um começo ou escreva do seu jeito no compositor acima.
                 </p>
-                {user && activeChannel && (
+                {user && (
                   <div className="mt-4 flex flex-wrap justify-center gap-2">
-                    {[
-                      'Me apresento: estudo ',
-                      'Minha dúvida é ',
-                      'Hoje aprendi que ',
-                    ].map((starter) => (
+                    {communityChannelEmptyState(activeChannel.slug).starters.map((starter) => (
                       <Button
                         key={starter}
                         size="sm"
                         variant="outline"
                         className="gap-1.5"
-                        onClick={() => {
-                          setNewPost(starter);
-                          document.getElementById('community-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                          document.querySelector<HTMLTextAreaElement>('#community-composer textarea')?.focus();
-                        }}
+                        aria-label={`Começar publicação com: ${starter.trim()}`}
+                        onClick={() => fillComposer(starter)}
                       >
                         <PenLine className="h-3.5 w-3.5" /> {starter.trim()}…
                       </Button>
@@ -457,9 +470,15 @@ export default function CommunityPage() {
                     onLike={() => handleLike(post)}
                     onToggleReplies={() => toggleReplies(post.id)}
                     onDelete={() => handleDeletePost(post.id)}
+                    repliesOpen={openReplies[post.id] !== undefined}
                     repliesNode={
                       openReplies[post.id] !== undefined && (
                         <div className="mt-3 pt-3 border-t border-border/30 space-y-2">
+                          {(openReplies[post.id]?.length ?? 0) === 0 && (
+                            <p className="text-xs text-muted-foreground">
+                              Nenhuma resposta ainda. Seja a primeira pessoa a responder e ajudar a turma.
+                            </p>
+                          )}
                           {openReplies[post.id]?.map(reply => (
                             <div key={reply.id} className="flex gap-2 p-2 rounded-lg bg-secondary/30">
                               <Avatar className="h-6 w-6 shrink-0">
@@ -519,10 +538,11 @@ interface PostCardProps {
   onLike: () => void;
   onToggleReplies: () => void;
   onDelete: () => void;
+  repliesOpen: boolean;
   repliesNode: React.ReactNode;
 }
 
-function PostCard({ post, isOwner, isAdmin, onLike, onToggleReplies, onDelete, repliesNode }: PostCardProps) {
+function PostCard({ post, isOwner, isAdmin, onLike, onToggleReplies, onDelete, repliesOpen, repliesNode }: PostCardProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const longPress = useLongPress(() => setSheetOpen(true));
 
@@ -620,17 +640,21 @@ function PostCard({ post, isOwner, isAdmin, onLike, onToggleReplies, onDelete, r
 
               <div className="flex items-center gap-1 mt-3" onClick={(e) => e.stopPropagation()}>
                 <Button
-                  size="sm" variant="ghost" className="h-7 px-2 gap-1.5 text-xs"
+                  size="sm" variant="ghost" className="h-9 min-w-11 px-2.5 gap-1.5 text-xs"
+                  aria-pressed={!!post.user_liked}
+                  aria-label={`${post.user_liked ? 'Descurtir' : 'Curtir'} publicação de ${authorLabel} (${post.likes_count || 0} curtidas)`}
                   onClick={(e) => { e.stopPropagation(); if (longPress.wasLongPress()) return; onLike(); }}
                 >
-                  <Heart className={cn("h-3.5 w-3.5", post.user_liked && "fill-destructive text-destructive")} />
+                  <Heart aria-hidden="true" className={cn("h-3.5 w-3.5", post.user_liked && "fill-destructive text-destructive")} />
                   {post.likes_count || 0}
                 </Button>
                 <Button
-                  size="sm" variant="ghost" className="h-7 px-2 gap-1.5 text-xs"
+                  size="sm" variant="ghost" className="h-9 min-w-11 px-2.5 gap-1.5 text-xs"
+                  aria-expanded={repliesOpen}
+                  aria-label={`${repliesOpen ? 'Ocultar' : 'Ver'} respostas da publicação de ${authorLabel} (${post.replies_count || 0} respostas)`}
                   onClick={(e) => { e.stopPropagation(); if (longPress.wasLongPress()) return; onToggleReplies(); }}
                 >
-                  <MessageCircle className="h-3.5 w-3.5" />
+                  <MessageCircle aria-hidden="true" className="h-3.5 w-3.5" />
                   {post.replies_count || 0}
                 </Button>
                 <span className="ml-auto text-[10px] text-muted-foreground/60 hidden sm:inline">

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -8,6 +10,8 @@ import { cn } from '@/lib/utils';
 import {
   Star,
   Quote,
+  MessageSquareQuote,
+  ArrowRight,
 } from 'lucide-react';
 
 interface Testimonial {
@@ -119,18 +123,21 @@ function TestimonialsSkeleton() {
 export function TestimonialsSection() {
   const [items, setItems] = useState<Testimonial[]>([]);
   const [loading, setLoading] = useState(true);
+  // Erro de carga nao e "nenhum depoimento": estados separados.
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('testimonials')
           .select('*')
           .eq('approved', true)
           .order('created_at', { ascending: false })
           .limit(9);
+        if (error) throw error;
 
         const list = data || [];
         if (list.length) {
@@ -153,6 +160,7 @@ export function TestimonialsSection() {
         }
       } catch (err) {
         console.error('Failed to load testimonials:', err);
+        if (!cancelled) setLoadError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -209,12 +217,46 @@ export function TestimonialsSection() {
 
           {loading ? (
             <TestimonialsSkeleton />
-          ) : items.length === 0 ? (
+          ) : loadError ? (
             <Reveal>
               <Card className="border-border/50 bg-card/40 p-8 text-center">
-                <p className="text-sm text-muted-foreground">
-                  Ainda não há depoimentos aprovados. Os primeiros relatos aparecerão aqui em breve.
+                <p className="text-sm font-medium text-foreground">
+                  Não foi possível carregar os depoimentos agora.
                 </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Recarregue a página para tentar de novo.
+                </p>
+                <Button variant="outline" className="mt-5" onClick={() => window.location.reload()}>
+                  Tentar de novo
+                </Button>
+              </Card>
+            </Reveal>
+          ) : items.length === 0 ? (
+            <Reveal>
+              <Card className="border-dashed border-border/60 bg-card/40 p-8 text-center sm:p-10">
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <MessageSquareQuote className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground">
+                  Ainda não há depoimentos aprovados por aqui
+                </h3>
+                <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  Preferimos mostrar este espaço vazio a inventar relatos. Seja a primeira
+                  pessoa a contar como a Academy está ajudando nos seus estudos: crie sua
+                  conta, estude um pouco e deixe seu depoimento no seu perfil. Ele aparece
+                  aqui depois de aprovado.
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                  <Button asChild>
+                    <Link to="/login">
+                      Criar conta e começar
+                      <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link to="/profile">Já sou aluno: deixar depoimento</Link>
+                  </Button>
+                </div>
               </Card>
             </Reveal>
           ) : (

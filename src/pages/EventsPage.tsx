@@ -5,7 +5,7 @@ import { Calendar, MapPin, Clock, Users, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { reviewDueCounts, studyAgendaItems, todayIsoInSaoPaulo, addDaysIso } from '@/lib/agenda-estudos';
+import { reviewDueCounts, studyAgendaItems, todayIsoInSaoPaulo, addDaysIso, isUpcomingEvent, type SimuladoAgendaState } from '@/lib/agenda-estudos';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +24,8 @@ export default function EventsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [reviews, setReviews] = useState<{ today: number; tomorrow: number }>({ today: 0, tomorrow: 0 });
+  // null = estado do simulado ainda desconhecido (não afirmar nada).
+  const [simulado, setSimulado] = useState<SimuladoAgendaState | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -42,9 +44,10 @@ export default function EventsPage() {
       if (error) {
         setLoadError(true);
       } else if (data) {
-        // Deduplica reimportacoes do mesmo cronograma na exibicao.
+        // Deduplica reimportacoes do mesmo cronograma na exibicao e
+        // esconde evento de hoje cujo horario ja passou (America/Sao_Paulo).
         const seen = new Set<string>();
-        setEvents((data as Event[]).filter((e) => {
+        setEvents((data as Event[]).filter((e) => isUpcomingEvent(e.event_date, e.event_time)).filter((e) => {
           const key = [e.title.trim().toLowerCase(), e.event_date, e.event_time || '', e.event_type, (e.subject || '').trim().toLowerCase()].join('|');
           if (seen.has(key)) return false;
           seen.add(key);
@@ -72,9 +75,42 @@ export default function EventsPage() {
     return () => { active = false; };
   }, [user]);
 
+  // Simulado na janela rolante de 7 dias (mesma regra do card do
+  // dashboard): ultimo criado nos ultimos 7 dias, sem data fixa.
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    (async () => {
+      const weekAgo = new Date();
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      const { data, error } = await supabase
+        .from('weekly_simulados')
+        .select('id, status, total_questions, score')
+        .eq('user_id', user.id)
+        .gte('created_at', weekAgo.toISOString())
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!active || error) return;
+      if (!data) { setSimulado({ kind: 'none' }); return; }
+      if (data.status === 'finished') {
+        setSimulado({ kind: 'finished', score: Number(data.score) });
+        return;
+      }
+      const { count } = await supabase
+        .from('weekly_simulado_answers')
+        .select('id', { count: 'exact', head: true })
+        .eq('simulado_id', data.id)
+        .not('selected_answer', 'is', null);
+      if (active) setSimulado({ kind: 'in_progress', answered: count || 0, total: data.total_questions });
+    })();
+    return () => { active = false; };
+  }, [user]);
+
   const agendaItems = studyAgendaItems({
     reviewsDueToday: reviews.today,
     reviewsDueTomorrow: reviews.tomorrow,
+    simulado,
   });
   const todayIso = todayIsoInSaoPaulo();
   const tomorrowIso = addDaysIso(todayIso, 1);
@@ -82,6 +118,18 @@ export default function EventsPage() {
     if (iso === todayIso) return 'Hoje';
     if (iso === tomorrowIso) return 'Amanhã';
     return format(new Date(iso + 'T12:00:00'), "EEEE, dd 'de' MMMM", { locale: ptBR });
+  };
+  // Data do evento cadastrado: dia relativo + dia/mes (e ano, se nao
+  // for o ano atual em SP) para nao confundir evento distante.
+  const eventDateLabel = (event: Event) => {
+    const sameYear = event.event_date.slice(0, 4) === todayIso.slice(0, 4);
+    const base = format(
+      new Date(event.event_date + 'T12:00:00'),
+      sameYear ? "dd 'de' MMMM" : "dd 'de' MMMM 'de' yyyy",
+      { locale: ptBR },
+    );
+    const relative = event.event_date === todayIso ? 'Hoje · ' : event.event_date === tomorrowIso ? 'Amanhã · ' : '';
+    return `${relative}${base}${event.event_time ? ` às ${event.event_time.slice(0, 5)}` : ''}`;
   };
 
   const getTypeLabel = (type: string) => {
@@ -127,7 +175,7 @@ export default function EventsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {agendaItems.map((item) => (
               <div key={item.id} className="rounded-xl border border-border bg-card p-4">
-                <p className="text-xs font-medium text-primary">{agendaDayLabel(item.date)}</p>
+                <p className="text-xs font-medium text-primary">{item.dateLabel || agendaDayLabel(item.date)}</p>
                 <h3 className="mt-1 font-semibold">{item.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
                 <Button size="sm" variant="outline" className="mt-3" onClick={() => navigate(item.actionHref)}>
@@ -150,13 +198,21 @@ export default function EventsPage() {
           <div className="text-center py-24 rounded-[2.5rem] border-2 border-dashed border-border/50 bg-card/10">
             <Calendar className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
             <h3 className="text-xl font-bold text-foreground">Não foi possível carregar os eventos</h3>
-            <p className="text-muted-foreground mt-2">Recarregue a página para tentar de novo.</p>
+            <p className="text-muted-foreground mt-2">Sua agenda de estudos acima continua valendo.</p>
+            <Button variant="outline" className="mt-5" onClick={() => window.location.reload()}>
+              Tentar de novo
+            </Button>
           </div>
         ) : events.length === 0 ? (
-          <div className="text-center py-24 rounded-[2.5rem] border-2 border-dashed border-border/50 bg-card/10">
+          <div className="text-center py-16 px-6 rounded-[2.5rem] border-2 border-dashed border-border/50 bg-card/10">
             <Calendar className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-foreground">Nenhum evento cadastrado</h3>
-            <p className="text-muted-foreground mt-2">Quando houver prova, palestra ou prazo cadastrado, ele aparece aqui. Sua agenda de estudos acima continua valendo.</p>
+            <h3 className="text-xl font-bold text-foreground">Nenhum evento ou prazo cadastrado</h3>
+            <p className="text-muted-foreground mt-2 max-w-xl mx-auto">Quando a Academy cadastrar prova, palestra ou prazo, ele aparece aqui. Enquanto isso, sua semana acima já tem o que fazer — comece por onde preferir:</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              <Button variant="outline" onClick={() => navigate('/flashcards')}>Revisar flashcards</Button>
+              <Button variant="outline" onClick={() => navigate('/simulado')}>Fazer o simulado</Button>
+              <Button variant="outline" onClick={() => navigate('/exercicios')}>Fazer exercícios</Button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -172,8 +228,7 @@ export default function EventsPage() {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-primary font-mono text-xs mb-2">
                       <Clock className="h-3 w-3" />
-                      {format(new Date(event.event_date + 'T12:00:00'), "dd 'de' MMMM", { locale: ptBR })}
-                      {event.event_time && ` às ${event.event_time.slice(0, 5)}`}
+                      {eventDateLabel(event)}
                     </div>
                     <CardTitle className="text-xl font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2">
                       {event.title}
@@ -204,6 +259,7 @@ export default function EventsPage() {
                   <button
                     onClick={() => setExpandedId(expandedId === event.id ? null : event.id)}
                     aria-expanded={expandedId === event.id}
+                    aria-label={`${expandedId === event.id ? 'Ocultar detalhes de' : 'Ver detalhes de'} ${event.title}`}
                     className="w-full mt-2 py-3 bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground font-bold rounded-2xl transition-all duration-300 flex items-center justify-center gap-2 group/btn border border-primary/20">
                     {expandedId === event.id ? 'Ocultar detalhes' : 'Detalhes do Evento'}
                     <ExternalLink className="h-4 w-4 transform group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1 transition-transform" />
