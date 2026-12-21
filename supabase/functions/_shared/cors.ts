@@ -1,3 +1,4 @@
+// republicacao das functions apos correcao do historico de migrations (21/12/2026)
 /**
  * Decode Analytics Academy - CORS Configuration
  * v6.9.6
