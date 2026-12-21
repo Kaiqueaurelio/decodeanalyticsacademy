@@ -164,7 +164,7 @@ export function TestimonialsSection() {
   }, []);
 
   return (
-    <section id="depoimentos" className="relative overflow-hidden py-24 md:py-32">
+    <section id="depoimentos" className="relative overflow-hidden py-16 md:py-24">
       {/* Subtle background texture */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.03]"

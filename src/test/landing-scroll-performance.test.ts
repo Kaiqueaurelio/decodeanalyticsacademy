@@ -59,6 +59,41 @@ describe('landing rápida ao rolar', () => {
     expect(main).toContain("key.includes('auth-token')");
   });
 
+  it('seções da landing não usam content-visibility (respiro preto ao rolar)', () => {
+    const css = read('src/styles/landing-motion.css');
+    expect(css).not.toMatch(/\.landing-shell > section[^{]*\{[^}]*content-visibility/);
+    expect(css).not.toContain('contain-intrinsic-size: auto 640px');
+  });
+
+  it('placeholder de cada seção preguiçosa tem altura própria, não 55vh genérico', () => {
+    const landing = read('src/pages/LandingPage.tsx');
+    expect(landing).not.toContain('minHeight="55vh"');
+    expect(landing.match(/<LazySection minHeight=/g)).toHaveLength(9);
+  });
+
+  it('espaçamento vertical das seções não soma respiro de 1/4 da tela', () => {
+    for (const file of [
+      'src/pages/LandingPage.tsx',
+      'src/components/landing/AppShowcaseSection.tsx',
+      'src/components/landing/EllaFeatureSection.tsx',
+      'src/components/landing/PlatformEngineSection.tsx',
+      'src/components/TestimonialsSection.tsx',
+    ]) {
+      const source = read(file);
+      expect(source).not.toContain('py-28');
+      expect(source).not.toContain('md:py-36');
+      expect(source).not.toContain('md:py-32');
+    }
+  });
+
+  it('gráfico do mockup nunca fica vazio e vídeo do tour reserva espaço', () => {
+    const landing = read('src/pages/LandingPage.tsx');
+    expect(landing).not.toContain('initial={{ height: 0 }}');
+    const showcase = read('src/components/landing/AppShowcaseSection.tsx');
+    expect(showcase).toContain('aspect-video');
+    expect(showcase).toContain('width={1280}');
+  });
+
   it('utilitários compartilhados não arrastam gráficos/PDF para o pacote inicial', () => {
     const vite = read('vite.config.ts');
     expect(vite).toContain('vendor-utils');

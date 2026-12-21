@@ -210,11 +210,10 @@
   .landing-bg-video { animation: none; }
 }
 
-.landing-shell > section,
-.landing-shell > div[style*="min-height"] {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 640px;
-}
+/* Sem content-visibility nas seções da landing: ele fazia a seção
+   aparecer como um respiro preto grande ao rolar (renderização pulada
+   com altura intrínseca de 640px que não batia com a real). As seções
+   já são lazy via DeferredSection + Reveal. */
 
 /* Login inspirado no vídeo de referência: terminal escuro, cyan neon e card compacto. */
 body:has(#identifier) {

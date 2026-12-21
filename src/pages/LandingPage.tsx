@@ -32,8 +32,8 @@ const FaqSection = lazy(() => import('@/components/landing/FaqSection').then(m =
  * Só monta a seção (e baixa o chunk) quando ela chega perto do viewport.
  * Antes todos os chunks eram baixados logo no mount, anulando o lazy.
  */
-function LazySection({ children }: { children: React.ReactNode }) {
-  return <DeferredSection minHeight="55vh">{children}</DeferredSection>;
+function LazySection({ children, minHeight }: { children: React.ReactNode; minHeight: string }) {
+  return <DeferredSection minHeight={minHeight}>{children}</DeferredSection>;
 }
 
 
@@ -494,21 +494,21 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ APP SHOWCASE (Veja por dentro) ═══ */}
-      <LazySection><AppShowcaseSection /></LazySection>
+      <LazySection minHeight="clamp(700px, calc(680px + 32vw), 1150px)"><AppShowcaseSection /></LazySection>
 
       {/* ═══ COMO FUNCIONA + NÚMEROS ═══ */}
-      <LazySection><HowItWorksSection /></LazySection>
+      <LazySection minHeight="clamp(620px, calc(1170px - 40vw), 1020px)"><HowItWorksSection /></LazySection>
 
       {/* ═══ ELLA RIBEIRO — ASSISTENTE DE ESTUDOS ═══ */}
-      <LazySection><EllaFeatureSection /></LazySection>
+      <LazySection minHeight="clamp(1750px, calc(3700px - 140vw), 3200px)"><EllaFeatureSection /></LazySection>
 
       {/* ═══ SOB O CAPÔ: ENGENHARIA + BENEFÍCIOS ═══ */}
-      <LazySection><PlatformEngineSection /></LazySection>
+      <LazySection minHeight="clamp(1500px, calc(2900px - 100vw), 2550px)"><PlatformEngineSection /></LazySection>
 
 
 
       {/* ═══ RECURSOS ═══ */}
-      <section id="recursos" className="relative py-28 md:py-36">
+      <section id="recursos" className="relative py-16 md:py-24">
         <CyberGrid />
         <GlowOrb className="w-[400px] h-[300px] top-20 right-0" style={{ background: 'rgba(168,85,247,0.06)' } as any} />
 
@@ -585,7 +585,7 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ ROADMAP / TRILHA ACADÊMICA ═══ */}
-      <section id="roadmap" className="relative py-28 md:py-36" style={{ background: '#1a1f26' }}>
+      <section id="roadmap" className="relative py-16 md:py-24" style={{ background: '#1a1f26' }}>
         <div className="max-w-7xl mx-auto px-5">
           <div className="grid lg:grid-cols-2 gap-16 items-start">
             {/* Left — sticky text */}
@@ -643,7 +643,7 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ DASHBOARD PREVIEW — Sticky Apple-style ═══ */}
-      <section className="relative py-28 md:py-36">
+      <section className="relative py-16 md:py-24">
         <GlowOrb className="w-[500px] h-[400px] top-1/3 left-1/2 -translate-x-1/2" style={{ background: 'rgba(0,240,255,0.04)' } as any} />
 
         <div className="max-w-7xl mx-auto px-5">
@@ -693,7 +693,7 @@ export default function LandingPage() {
                     {[40, 65, 45, 80, 55, 90, 70, 95, 60, 85, 75, 100].map((h, i) => (
                       <motion.div
                         key={i}
-                        initial={{ height: 0 }}
+                        initial={{ height: `${Math.max(h * 0.3, 12)}%` }}
                         whileInView={{ height: `${h}%` }}
                         viewport={{ once: true, margin: '80px' }}
                         transition={{ duration: 0.35, delay: i * 0.03, ease: [0.22, 1, 0.36, 1] }}
@@ -710,7 +710,7 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ POR QUE DECODE ═══ */}
-      <section className="relative py-28 md:py-36" style={{ background: '#0d0d16' }}>
+      <section className="relative py-16 md:py-24" style={{ background: '#0d0d16' }}>
         <div className="max-w-7xl mx-auto px-5">
           <ScrollReveal className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold">
@@ -778,7 +778,7 @@ export default function LandingPage() {
 
 
       {/* ═══ FINAL CTA ═══ */}
-      <section className="relative py-28 md:py-36">
+      <section className="relative py-16 md:py-24">
         <GlowOrb className="w-[600px] h-[400px] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" style={{ background: 'rgba(0,240,255,0.05)' } as any} />
 
         <ScrollReveal className="max-w-3xl mx-auto px-5 text-center relative">
@@ -812,20 +812,20 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ PROVA SOCIAL ═══ */}
-      <div id="depoimentos" className="scroll-mt-24"><LazySection><TestimonialsSection /></LazySection></div>
+      <div id="depoimentos" className="scroll-mt-24"><LazySection minHeight="clamp(640px, calc(1240px - 43vw), 1080px)"><TestimonialsSection /></LazySection></div>
 
       {/* ═══ OBJEÇÕES: FAQ ═══ */}
-      <LazySection><FaqSection /></LazySection>
+      <LazySection minHeight="clamp(830px, 62vw, 880px)"><FaqSection /></LazySection>
 
       {/* ═══ APP AO VIVO / INSTALAÇÃO ═══ */}
-      <LazySection><LiveAppSection /></LazySection>
+      <LazySection minHeight="clamp(610px, calc(1065px - 32vw), 950px)"><LiveAppSection /></LazySection>
 
       {/* ═══ CREATOR / DE ALUNO PARA ALUNO ═══ */}
-      <LazySection><CreatorSection /></LazySection>
+      <LazySection minHeight="clamp(940px, calc(1810px - 62vw), 1580px)"><CreatorSection /></LazySection>
 
 
       {/* ═══ REDES SOCIAIS + WRITELAB ═══ */}
-      <LazySection><SocialAndProjectsSection /></LazySection>
+      <LazySection minHeight="clamp(910px, calc(1560px - 46vw), 1390px)"><SocialAndProjectsSection /></LazySection>
 
       {/* ═══ CTA FIXO (mobile) — em portal para escapar de transforms de ancestrais ═══ */}
       {typeof document !== 'undefined' && createPortal(

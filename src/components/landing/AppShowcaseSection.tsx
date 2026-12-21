@@ -13,7 +13,7 @@ const chips = [
 
 export function AppShowcaseSection() {
   return (
-    <section className="relative py-28 md:py-36">
+    <section className="relative py-16 md:py-24">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[800px] h-[800px] rounded-full blur-[140px] opacity-20" />
         <div className="absolute -bottom-40 right-0 w-[600px] h-[600px] rounded-full blur-[140px] opacity-20" />
@@ -56,7 +56,9 @@ export function AppShowcaseSection() {
                 muted
                 playsInline
                 preload="none"
-                className="block w-full h-auto"
+                width={1280}
+                height={720}
+                className="block aspect-video w-full h-auto object-cover"
               >
                 <source src="/showcase/decode-app-tour.webm" type="video/webm" />
                 <source src="/showcase/decode-app-tour.mp4" type="video/mp4" />
