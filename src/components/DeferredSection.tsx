@@ -15,7 +15,7 @@ interface DeferredSectionProps {
 export function DeferredSection({
   children,
   minHeight = '60vh',
-  rootMargin = '1200px 0px',
+  rootMargin = '2000px 0px',
 }: DeferredSectionProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [show, setShow] = useState(false);
@@ -39,14 +39,31 @@ export function DeferredSection({
     );
     io.observe(el);
     // Rede de segurança: rolagem rápida ou observador falho não pode
-    // deixar a seção como faixa vazia de placeholder.
+    // deixar a seção como faixa vazia de placeholder. A leitura de posição
+    // é limitada a uma por frame (rAF): sem isso, cada seção pendente lia
+    // getBoundingClientRect a cada evento de scroll e travava a rolagem
+    // no celular.
+    let raf = 0;
+    let ticking = false;
     const check = () => {
       const r = el.getBoundingClientRect();
-      if (r.top < window.innerHeight + 1200) setShow(true);
+      if (r.top < window.innerHeight + 2000) setShow(true);
+    };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      raf = window.requestAnimationFrame(() => {
+        ticking = false;
+        check();
+      });
     };
     check();
-    window.addEventListener('scroll', check, { passive: true });
-    return () => { io.disconnect(); window.removeEventListener('scroll', check); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.cancelAnimationFrame(raf);
+    };
   }, [show, rootMargin]);
 
   return (

@@ -418,3 +418,14 @@ body:has(#identifier) [class*="shadow-[0_0_14px_#d7ff4f]"] {
 @media (prefers-reduced-motion: reduce) {
   .xp-bar { animation: none; }
 }
+
+/* Rolagem mobile: os brilhos decorativos usam blur de 80–140px em áreas
+   enormes; no celular isso repinta caro a cada frame da rolagem. O visual
+   de brilho continua, com raio menor. Cards sem preserve-3d no toque. */
+@media (max-width: 768px) {
+  .landing-shell [class*="blur-["] { filter: blur(48px); }
+  .landing-shell .blur-2xl { filter: blur(24px); }
+  .landing-shell .blur-xl { filter: blur(16px); }
+  .font-cyber section [class*="rounded-xl"],
+  .font-cyber section [class*="rounded-2xl"] { transform-style: flat; }
+}

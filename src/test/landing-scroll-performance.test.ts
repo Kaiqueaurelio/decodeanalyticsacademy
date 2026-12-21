@@ -152,4 +152,33 @@ describe('landing rápida ao rolar', () => {
     expect(vite).toContain('clsx|tailwind-merge|class-variance-authority');
     expect(vite).toContain('vite/preload-helper');
   });
+
+  it('seções pendentes não leem posição a cada evento de scroll', () => {
+    const deferred = read('src/components/DeferredSection.tsx');
+    expect(deferred).toContain("rootMargin = '2000px 0px'");
+    expect(deferred).toContain('requestAnimationFrame');
+    expect(deferred).not.toContain("addEventListener('scroll', check");
+  });
+
+  it('chunks das seções são pré-carregados em tempo ocioso', () => {
+    const landing = read('src/pages/LandingPage.tsx');
+    expect(landing).toContain('prefetchSectionChunks');
+    expect(landing).toContain('requestIdleCallback');
+    expect(landing).toContain('saveData');
+  });
+
+  it('poster sai de cena quando o vídeo começa e digitação pausa fora da tela', () => {
+    const landing = read('src/pages/LandingPage.tsx');
+    expect(landing).toContain('videoPlaying');
+    expect(landing).toContain('opacity: videoPlaying ? 0 : 0.6');
+    expect(landing).toContain('onScreen');
+  });
+
+  it('blur decorativo tem raio menor no celular e Reveal sem will-change permanente', () => {
+    const css = read('src/styles/landing-motion.css');
+    expect(css).toContain('@media (max-width: 768px)');
+    expect(css).toContain('filter: blur(48px)');
+    const reveal = read('src/components/Reveal.tsx');
+    expect(reveal).not.toContain("willChange: visible ? 'auto' : 'opacity, transform'");
+  });
 });

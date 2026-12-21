@@ -25,6 +25,43 @@ const EllaFeatureSection = lazy(() => import('@/components/landing/EllaFeatureSe
 const PlatformEngineSection = lazy(() => import('@/components/landing/PlatformEngineSection').then(m => ({ default: m.PlatformEngineSection })));
 const FaqSection = lazy(() => import('@/components/landing/FaqSection').then(m => ({ default: m.FaqSection })));
 
+/**
+ * Pré-carrega os chunks das seções em tempo ocioso, um de cada vez, para a
+ * rolagem nunca esperar rede/compilação quando a seção chega perto. A
+ * montagem continua sob demanda (DeferredSection); aqui só aquece o cache.
+ * Respeita economia de dados do aparelho.
+ */
+const sectionChunkLoaders: Array<() => Promise<unknown>> = [
+  () => import('@/components/landing/AppShowcaseSection'),
+  () => import('@/components/landing/HowItWorksSection'),
+  () => import('@/components/landing/EllaFeatureSection'),
+  () => import('@/components/landing/PlatformEngineSection'),
+  () => import('@/components/TestimonialsSection'),
+  () => import('@/components/landing/FaqSection'),
+  () => import('@/components/LiveAppSection'),
+  () => import('@/components/CreatorSection'),
+  () => import('@/components/SocialAndProjectsSection'),
+];
+
+function prefetchSectionChunks() {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (conn?.saveData) return;
+  let i = 0;
+  const next = () => {
+    if (i >= sectionChunkLoaders.length) return;
+    const load = sectionChunkLoaders[i++];
+    load().catch(() => {}).finally(() => schedule());
+  };
+  const schedule = () => {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(next, { timeout: 2500 });
+    } else {
+      window.setTimeout(next, 350);
+    }
+  };
+  schedule();
+}
+
 
 /**
  * Só monta a seção (e baixa o chunk) quando ela chega perto do viewport.
@@ -78,8 +115,24 @@ function TypewriterWords() {
   const [index, setIndex] = useState(0);
   const [displayText, setDisplayText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  // Fora da tela, a digitação pausa: sem re-render do hero a cada
+  // 100–200ms competindo com a rolagem das seções de baixo.
+  const [onScreen, setOnScreen] = useState(true);
 
   useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => setOnScreen(entries.some((e) => e.isIntersecting)),
+      { rootMargin: '80px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!onScreen) return;
     const timeout = setTimeout(() => {
       const currentWord = words[index];
       if (isDeleting) {
@@ -96,10 +149,10 @@ function TypewriterWords() {
       }
     }, isDeleting ? 100 : 200);
     return () => clearTimeout(timeout);
-  }, [displayText, isDeleting, index]);
+  }, [displayText, isDeleting, index, onScreen]);
 
   return (
-    <span className="mt-2 block min-h-[1.2em] text-[#7fb3b0]">
+    <span ref={ref} className="mt-2 block min-h-[1.2em] text-[#7fb3b0]">
       {displayText}
       <span className="ml-1 border-r-4 border-[#7fb3b0]" />
     </span>
@@ -136,6 +189,7 @@ export default function LandingPage() {
   // após o primeiro paint para não atrasar o hero.
   const [bgVideoEnabled, setBgVideoEnabled] = useState(false);
   const [videoBlocked, setVideoBlocked] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(false);
   const [showStickyCta, setShowStickyCta] = useState(false);
 
   useEffect(() => {
@@ -167,6 +221,13 @@ export default function LandingPage() {
   // dados ou rolagem. Ele é apenas montado logo após o primeiro paint.
   useEffect(() => {
     const id = window.setTimeout(() => setBgVideoEnabled(true), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  // Aquece os chunks das seções abaixo da dobra em tempo ocioso, para a
+  // rolagem no celular não esperar a rede quando cada seção aparece.
+  useEffect(() => {
+    const id = window.setTimeout(prefetchSectionChunks, 1200);
     return () => window.clearTimeout(id);
   }, []);
 
@@ -231,7 +292,7 @@ export default function LandingPage() {
       startPlayback();
     };
 
-    const onPlaying = () => setVideoBlocked(false);
+    const onPlaying = () => { setVideoBlocked(false); setVideoPlaying(true); };
 
     startPlayback();
     video.addEventListener('playing', onPlaying);
@@ -323,10 +384,13 @@ export default function LandingPage() {
           className="pointer-events-none fixed inset-0 overflow-hidden"
           style={{ zIndex: -1 }}
         >
-          {/* Fallback estático: aparece se o autoplay for bloqueado (iOS/Safari) ou o vídeo não carregar */}
+          {/* Fallback estático: aparece se o autoplay for bloqueado (iOS/Safari) ou o vídeo não carregar.
+              Quando o vídeo começa, o poster sai de cena: ele não fica
+              composto sob o vídeo (translúcido) a página inteira. */}
           <div
-            className="absolute inset-0 opacity-60"
+            className="absolute inset-0 transition-opacity duration-700"
             style={{
+              opacity: videoPlaying ? 0 : 0.6,
               backgroundImage: `url(${heroPoster})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',

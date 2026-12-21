@@ -76,7 +76,9 @@ export function Reveal({
     opacity: visible ? 1 : 0,
     transform: visible ? 'translate3d(0,0,0) scale(1)' : transforms[from],
     transition: `opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(delay, 120)}ms, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(delay, 120)}ms`,
-    willChange: visible ? 'auto' : 'opacity, transform',
+    // Sem will-change permanente: dezenas de blocos ainda invisíveis
+    // viravam camadas compostas próprias e pesavam na rolagem mobile.
+    // A transição de opacity/transform já é barata sem ele.
     ...style,
   };
 
