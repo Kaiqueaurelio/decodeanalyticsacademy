@@ -57,6 +57,10 @@ export function NotificationBell() {
 
   const handleToggleReminders = async () => {
     if (!user) return;
+    if (notificationPermission() === 'unsupported') {
+      toast.error("Este navegador não libera lembretes. Instale a Academy na tela inicial e tente de novo.");
+      return;
+    }
     if (remindersOn) {
       setLocalRemindersEnabled(user.id, false);
       setRemindersOn(false);
@@ -99,7 +103,7 @@ export function NotificationBell() {
         className="w-[min(20rem,calc(100vw-1rem))] max-h-[calc(100dvh-1rem)] overflow-y-auto p-0 bg-card border-border"
         sideOffset={8}
       >
-        <div className="flex items-center justify-between px-3 py-2 border-b border-border">
+        <div className="sticky top-0 z-10 flex items-center justify-between px-3 py-2 border-b border-border bg-card">
           <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
             Notificações
           </span>
@@ -116,8 +120,9 @@ export function NotificationBell() {
           )}
         </div>
 
-        {notificationPermission() !== 'unsupported' && (
-          <button
+        {/* Controle sempre visível: sem suporte a Notification (ex.: Safari
+            sem o app instalado) ele explica em vez de sumir do painel. */}
+        <button
             onClick={handleToggleReminders}
             aria-pressed={remindersOn}
             className="w-full flex items-center gap-2 px-3 py-2.5 min-h-11 text-xs text-left bg-primary/5 hover:bg-primary/10 border-b border-border transition-colors"
@@ -126,10 +131,11 @@ export function NotificationBell() {
             <span className="text-primary font-medium">
               {remindersOn
                 ? 'Lembretes de revisão ativados — toque para desligar'
-                : 'Lembrar de revisão vencendo e da liga'}
+                : notificationPermission() === 'unsupported'
+                  ? 'Lembrar de revisão vencendo e da liga (instale o app para ativar)'
+                  : 'Lembrar de revisão vencendo e da liga'}
             </span>
-          </button>
-        )}
+        </button>
 
         {pushSupported() && !pushOn && (
           <button
@@ -140,8 +146,7 @@ export function NotificationBell() {
             <span className="text-primary font-medium">
               Ativar notificações push
             </span>
-          </button>
-        )}
+        </button>
 
         <ScrollArea className="max-h-96">
           {items.length === 0 ? (
