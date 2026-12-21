@@ -50,11 +50,13 @@ export async function streamFunction(
   let sawDelta = false;
   const onExternalAbort = () => ctrl.abort();
   signal?.addEventListener("abort", onExternalAbort);
-  const firstDeltaMs = timeouts.firstDeltaMs ?? 30_000;
-  const idleMs = timeouts.idleMs ?? 25_000;
+  const firstDeltaMs = timeouts.firstDeltaMs ?? 60_000;
+  const idleMs = timeouts.idleMs ?? 45_000;
+  const startedAt = Date.now();
   const watchdog = setInterval(() => {
     const limit = sawDelta ? idleMs : firstDeltaMs;
-    if (Date.now() - lastDeltaAt > limit) {
+    // Teto total: heartbeat prova vida, mas não segura para sempre.
+    if (Date.now() - startedAt > 150_000 || Date.now() - lastDeltaAt > limit) {
       timedOut = true;
       ctrl.abort();
     }
@@ -121,6 +123,9 @@ export async function streamFunction(
         let evt: { type?: string; text?: string; name?: string; actions?: StreamAction[]; error?: unknown; confirmation_required?: { tool: string; args: Record<string, unknown>; confirmation_token: string }; payload?: { tool: string; args: Record<string, unknown>; confirmation_token: string } };
         try { evt = JSON.parse(payload); } catch { continue; }
 
+        // Qualquer evento do servidor (heartbeat, ferramenta) prova que
+        // ele está trabalhando: renova o prazo em vez de desistir cedo.
+        if (evt.type === "heartbeat" || evt.type === "tool") lastDeltaAt = Date.now();
         if (evt.type === "delta" && typeof evt.text === "string") {
           sawDelta = true;
           lastDeltaAt = Date.now();

@@ -148,6 +148,9 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
     const slowHint = setTimeout(() => {
       if (!gotDelta) setStatusHint("Ainda pensando… pode levar alguns segundos.");
     }, 8000);
+    const slowerHint = setTimeout(() => {
+      if (!gotDelta) setStatusHint("Ainda pensando… está demorando mais que o normal, continuo tentando.");
+    }, 25000);
     const { error } = await streamFunction(
       "ella-chat",
       {
@@ -161,6 +164,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
         onDelta: (chunk) => {
           gotDelta = true;
           clearTimeout(slowHint);
+          clearTimeout(slowerHint);
           setStatusHint(null);
           pending += chunk;
           if (!flushing) { flushing = true; requestAnimationFrame(flush); }
@@ -200,9 +204,10 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
         },
       },
       undefined,
-      { firstDeltaMs: 18_000, idleMs: 20_000 },
+      { firstDeltaMs: 60_000, idleMs: 45_000 },
     );
     clearTimeout(slowHint);
+    clearTimeout(slowerHint);
 
     if (error) {
       setStatusHint(null);

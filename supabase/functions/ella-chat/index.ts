@@ -1457,6 +1457,10 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
         const emit = (obj: unknown) => {
           try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`)); } catch { /* fechado */ }
         };
+        // Heartbeat: enquanto o modelo pensa (reasoning sem delta) ou um
+        // retry de stream vazio roda, o cliente sabe que o servidor está
+        // vivo e não desiste por timeout (21/12/2026).
+        const heartbeat = setInterval(() => emit({ type: "heartbeat" }), 5_000);
 
         try {
           if (confirmedAction?.token && typeof confirmedAction.tool === "string" && confirmedAction.args && typeof confirmedAction.args === "object") {
@@ -1564,6 +1568,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
         } catch (e: any) {
           emit({ type: "error", error: e?.message ?? "Erro inesperado na conversa." });
         } finally {
+          clearInterval(heartbeat);
           try { controller.close(); } catch { /* já fechado */ }
         }
       },
