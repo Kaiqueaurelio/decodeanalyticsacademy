@@ -90,8 +90,46 @@ describe('landing rápida ao rolar', () => {
     const landing = read('src/pages/LandingPage.tsx');
     expect(landing).not.toContain('initial={{ height: 0 }}');
     const showcase = read('src/components/landing/AppShowcaseSection.tsx');
-    expect(showcase).toContain('aspect-video');
+    expect(showcase).toContain('aspect-[1280/620]');
     expect(showcase).toContain('width={1280}');
+  });
+
+  it('respiro entre seções fica elegante, sem faixa preta grande', () => {
+    for (const file of [
+      'src/pages/LandingPage.tsx',
+      'src/components/landing/AppShowcaseSection.tsx',
+      'src/components/landing/EllaFeatureSection.tsx',
+      'src/components/landing/PlatformEngineSection.tsx',
+      'src/components/landing/HowItWorksSection.tsx',
+      'src/components/landing/FaqSection.tsx',
+      'src/components/TestimonialsSection.tsx',
+      'src/components/CreatorSection.tsx',
+      'src/components/SocialAndProjectsSection.tsx',
+    ]) {
+      const source = read(file);
+      expect(source).not.toContain('py-16 md:py-24');
+      expect(source).not.toContain('py-16 sm:py-24');
+      expect(source).not.toContain('py-20 px-5');
+    }
+    const landing = read('src/pages/LandingPage.tsx');
+    // hero com teto: janela alta não vira faixa vazia
+    expect(landing).toContain('min-h-[min(100svh,1020px)]');
+    expect(landing).not.toContain('min-h-screen');
+  });
+
+  it('barras do gráfico têm cor sólida visível, não gradiente anulado', () => {
+    const landing = read('src/pages/LandingPage.tsx');
+    expect(landing).toContain("backgroundColor: '#5fb3a1'");
+    expect(landing).not.toContain('linear-gradient(to top, rgba(0,240,255');
+    expect(landing).toContain('XP por dia');
+  });
+
+  it('conteúdo aparece mesmo se o observador de rolagem falhar', () => {
+    const reveal = read('src/components/Reveal.tsx');
+    expect(reveal).toContain('threshold: 0');
+    expect(reveal).toContain('setTimeout(() => setVisible(true), 2500)');
+    const deferred = read('src/components/DeferredSection.tsx');
+    expect(deferred).toContain("addEventListener('scroll', check");
   });
 
   it('utilitários compartilhados não arrastam gráficos/PDF para o pacote inicial', () => {

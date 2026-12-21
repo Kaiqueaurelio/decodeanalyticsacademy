@@ -88,13 +88,13 @@ function Counter({ to, suffix }: { to: number; suffix: string }) {
 export function HowItWorksSection() {
   const stats = useRealStats();
   return (
-    <section id="como-funciona" className="py-16 sm:py-24 px-4 relative overflow-hidden">
+    <section id="como-funciona" className="py-12 sm:py-16 px-4 relative overflow-hidden">
       <div
         className="absolute -top-24 right-0 h-[360px] w-[360px] rounded-full blur-[140px] opacity-25 pointer-events-none"
        
       />
       <div className="container mx-auto max-w-5xl relative">
-        <div className="text-center mb-10 sm:mb-14">
+        <div className="text-center mb-8 sm:mb-10">
           <p className="text-[10px] sm:text-xs font-mono uppercase tracking-[0.2em] text-primary mb-3">
             // como funciona
           </p>
@@ -106,7 +106,7 @@ export function HowItWorksSection() {
           </p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3 mb-14">
+        <div className="grid gap-4 md:grid-cols-3 mb-10">
           {STEPS.map(({ n, icon: Icon, title, desc }) => (
             <div
               key={n}

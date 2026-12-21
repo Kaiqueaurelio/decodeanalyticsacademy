@@ -113,7 +113,7 @@ export function PlatformEngineSection() {
   const [tab, setTab] = useState<TabId>('stack');
 
   return (
-    <section id="engenharia" className="relative py-16 md:py-24 px-5">
+    <section id="engenharia" className="relative py-12 md:py-16 px-5">
       <div className="mx-auto max-w-6xl">
         {/* Header */}
         <header className="max-w-2xl">

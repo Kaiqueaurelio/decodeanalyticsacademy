@@ -32,7 +32,7 @@ export function FaqSection() {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="py-16 sm:py-24 px-4 relative overflow-hidden">
+    <section id="faq" className="py-12 sm:py-16 px-4 relative overflow-hidden">
       <div
         className="absolute -bottom-24 left-0 h-[360px] w-[360px] rounded-full blur-[140px] opacity-20 pointer-events-none"
        
