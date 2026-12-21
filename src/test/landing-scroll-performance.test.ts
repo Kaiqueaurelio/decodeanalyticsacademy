@@ -14,7 +14,7 @@ function read(file: string) {
 describe('landing rápida ao rolar', () => {
   it('seção preguiçosa começa a carregar bem antes do viewport', () => {
     const deferred = read('src/components/DeferredSection.tsx');
-    expect(deferred).toContain("rootMargin = '1200px 0px'");
+    expect(deferred).toContain("rootMargin = '2000px 0px'");
   });
 
   it('Reveal dispara antes de entrar e anima em 0.35s com delay limitado', () => {
@@ -143,7 +143,11 @@ describe('landing rápida ao rolar', () => {
     expect(reveal).toContain('threshold: 0');
     expect(reveal).toContain('setTimeout(() => setVisible(true), 2500)');
     const deferred = read('src/components/DeferredSection.tsx');
-    expect(deferred).toContain("addEventListener('scroll', check");
+    // Rede de segurança continua existindo, mas limitada a uma leitura
+    // de posição por frame (onScroll agenda check via rAF).
+    expect(deferred).toContain('check();');
+    expect(deferred).toContain("addEventListener('scroll', onScroll, { passive: true })");
+    expect(deferred).toContain('window.requestAnimationFrame');
   });
 
   it('utilitários compartilhados não arrastam gráficos/PDF para o pacote inicial', () => {
