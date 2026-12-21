@@ -393,7 +393,7 @@ Retorne APENAS chamando a funcao return_apostila.`;
       throw new Error("Entrada invalida");
     }
 
-    // ===== IA via provedor compartilhado (NVIDIA → Google → Lovable) =====
+    // ===== IA via provedor compartilhado NVIDIA-only =====
     const aiResult = await aiChatTool(
       [
         { role: "system", content: systemPrompt },

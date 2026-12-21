@@ -1,5 +1,5 @@
 import { getCorsHeaders } from "../_shared/cors.ts";
-// Extracts calendar events (provas, trabalhos, atividades) from a PDF/image/text using NVIDIA (principal), Google or Lovable
+// Extracts calendar events (provas, trabalhos, atividades) from a PDF/image/text using NVIDIA-only shared provider
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { aiChatTool, hasAiProvider, type AiContentPart } from "../_shared/ai-provider.ts";

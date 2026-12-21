@@ -110,7 +110,7 @@ Para a apostila enviada, gere DOIS artefatos:
 
     const userPrompt = `Título: ${ap.title}\nCategoria: ${ap.category}\n\nConteúdo:\n${truncated}`;
 
-    // Provedor compartilhado: NVIDIA principal, fallback Google → Lovable
+    // Provedor compartilhado NVIDIA-only
     // (ordem interna do helper; a preferência preferGoogle não se aplica mais).
     // Guarda depois do cache: resumo em cache continua servido sem provedor.
     if (!hasAiProvider()) {

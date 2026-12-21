@@ -7,11 +7,6 @@
  * unrelated page make credentialed requests to privileged functions.
  */
 const ALLOWED_ORIGINS = new Set([
-  // Lovable
-  'https://decodeanalyticsacademy.lovable.app',
-  'https://id-preview--4dd1aec2-9175-4ae9-9401-8637f1ffe1a2.lovable.app',
-  'https://4dd1aec2-9175-4ae9-9401-8637f1ffe1a2.lovableproject.com',
-
   // Vercel stable project domains
   'https://decodeanalyticsacademy.vercel.app',
   'https://decodeanalyticsacademy-decode-analytics-s-projects.vercel.app',

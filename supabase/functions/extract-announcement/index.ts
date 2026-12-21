@@ -61,7 +61,7 @@ serve(async (req) => {
 
     const userPrompt = `Extraia as informacoes do seguinte conteudo:\n${metaInfo}\n\nConteudo da pagina:\n${truncatedMarkdown}`;
 
-    // ===== IA via provedor compartilhado (NVIDIA → Google → Lovable) =====
+    // ===== IA via provedor compartilhado NVIDIA-only =====
     const aiResult = await aiChatText(
       [
         { role: "system", content: systemPrompt },

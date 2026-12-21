@@ -1,6 +1,6 @@
 import { getCorsHeaders } from "../_shared/cors.ts";
 // Edge function: Ella — assistente admin com poder de criar/editar/excluir
-// no app via tool calling no Lovable AI Gateway.
+// no app via tool calling.
 // v3.63.2 knowledge update: Notion Gallery, Notification Filter, Cover redundancy.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 // Camada de segurança isolada e coberta por testes automatizados (security_test.ts).
@@ -1189,7 +1189,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
 
     const wantsStream = body.stream !== false;
 
-    // Provedores em ordem: NVIDIA (chave própria) → Google (chave própria) → Lovable AI Gateway (reserva).
+    // Provedor NVIDIA-only (Nemotron primeiro, GLM como reserva com teto curto).
     type Provider = { name: string; url: string; key: string; models: string[]; effort: boolean };
     const providers: Provider[] = [];
     const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");

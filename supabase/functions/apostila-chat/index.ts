@@ -90,7 +90,7 @@ REGRAS RIGOROSAS:
 ${apostilaContent}
 ==== FIM DO CONTEÚDO ====`;
 
-    // Provedor compartilhado: NVIDIA principal, fallback Google → Lovable
+    // Provedor compartilhado NVIDIA-only
     // (ordem interna do helper; a preferência preferGoogle não se aplica mais).
     // O helper já devolve SSE no formato OpenAI (delta.content), inclusive
     // convertendo o stream do Google.

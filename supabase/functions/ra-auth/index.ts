@@ -190,8 +190,10 @@ function getAllowedRedirect(raw: string): string | null {
   try {
     const url = new URL(raw);
     const allowed = new Set([
-      "decodeanalyticsacademy.lovable.app",
+      "decodeanalyticsacademy.linkpc.net",
       "decodeanalyticsacademy.vercel.app",
+      "decodeanalyticsacademy.com.br",
+      "www.decodeanalyticsacademy.com.br",
       "localhost",
       "127.0.0.1",
     ]);
