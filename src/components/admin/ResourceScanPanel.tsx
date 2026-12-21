@@ -95,7 +95,7 @@ export function ResourceScanPanel() {
 
         {report && (
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2 sm:grid-cols-4">
               <Metric label="Recursos" value={report.resumo.totalRecursos} />
               <Metric label="Com falha" value={report.resumo.comFalha} tone={report.resumo.comFalha ? 'bad' : 'good'} />
               <Metric

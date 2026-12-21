@@ -56,7 +56,7 @@ export function StructureValidationDialog({ open, report, onCancel, onConfirm, a
               </p>
 
               {/* Resumo numérico — sempre visível */}
-              <div className="grid grid-cols-3 gap-2 not-prose">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-3 gap-2 not-prose">
                 <StatCard
                   icon={<Hash className="h-3.5 w-3.5" />}
                   label="Seções (H2)"

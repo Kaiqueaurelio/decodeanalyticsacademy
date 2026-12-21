@@ -86,7 +86,7 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
 
   return (
     <header className="sticky top-0 z-30 bg-background/95 border-b border-border shadow-none">
-      <div className="flex min-w-0 items-center gap-2 overflow-x-clip px-3 sm:px-6 lg:px-8 h-16">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap sm:px-6 sm:py-0 lg:px-8 min-h-16 sm:h-16">
         <Sheet open={navOpen} onOpenChange={setNavOpen}>
           <SheetTrigger asChild>
             <Button
@@ -128,7 +128,7 @@ export function DashboardTopbar({ hideSearchOnMobile = false }: { hideSearchOnMo
           </span>
         </Button>
 
-        <form ref={searchRef} onSubmit={submit} role="search" className={`min-w-0 flex-1 basis-0 max-w-2xl relative ${hideSearchOnMobile ? 'hidden md:block' : ''}`}>
+        <form ref={searchRef} onSubmit={submit} role="search" className={`order-last min-w-0 basis-full max-w-2xl relative sm:order-none sm:flex-1 sm:basis-0 ${hideSearchOnMobile ? 'hidden md:block' : ''}`}>
           <label htmlFor={searchInputId} className="sr-only">
             Buscar por título de apostila ou disciplina
           </label>

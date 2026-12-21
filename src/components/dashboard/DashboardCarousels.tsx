@@ -186,7 +186,7 @@ export function ProgressSummaryRow({ disciplinas, atividades, exercicios, aposti
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5">
-      <header className="flex items-center justify-between gap-3 mb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h3 className="font-bold text-base">Resumo do seu progresso</h3>
         <button
           type="button"

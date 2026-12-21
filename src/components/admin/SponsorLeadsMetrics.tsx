@@ -89,7 +89,7 @@ export function SponsorLeadsMetrics({ leads }: { leads: MetricLead[] }) {
       </CardHeader>
 
       <CardContent className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Interações" value={totals.total} hint="cliques + briefings" />
           <Stat
             label="WhatsApp"

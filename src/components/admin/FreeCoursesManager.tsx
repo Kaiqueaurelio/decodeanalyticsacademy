@@ -239,7 +239,7 @@ export function FreeCoursesManager() {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3 items-center">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-3 gap-3 items-center">
                 <div className="flex items-center gap-2"><Switch checked={editing.featured} onCheckedChange={(v) => setEditing({ ...editing, featured: v })} /> <Label>Destaque</Label></div>
                 <div className="flex items-center gap-2"><Switch checked={editing.is_active} onCheckedChange={(v) => setEditing({ ...editing, is_active: v })} /> <Label>Ativo</Label></div>
                 <div>

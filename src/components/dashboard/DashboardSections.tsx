@@ -38,7 +38,7 @@ export function ActivitiesToDoSection({ apostilas, exerciseCounts, examFocusSubj
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5">
-      <header className="flex items-center justify-between mb-4">
+      <header className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h3 className="font-bold text-base">Atividades para fazer</h3>
         <button
           className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
@@ -111,7 +111,7 @@ export function RecommendedExercisesSection({ apostilas, exerciseCounts }: RecPr
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5">
-      <header className="flex items-center justify-between mb-4">
+      <header className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h3 className="font-bold text-base">Exercícios recomendados</h3>
         <button
           className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
