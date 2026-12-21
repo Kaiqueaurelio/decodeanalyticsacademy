@@ -98,12 +98,11 @@ jobs:
         run: |
           for dir in supabase/functions/*/; do
           name="$(basename "$dir")"
-          case "$name" in
-            _shared) echo "Pulando $name"; continue ;;
-        esac
-        echo "Deployando $name"
-        supabase functions deploy "$name" --project-ref "$SUPABASE_PROJECT_ID"
-      done
+          if [ "$name" != "_shared" ]; then
+            echo "Deployando $name"
+          supabase functions deploy "$name" --project-ref "$SUPABASE_PROJECT_ID"
+            fi
+          done
 
       - name: Resumo
         run: |
