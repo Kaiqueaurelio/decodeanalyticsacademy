@@ -494,7 +494,7 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ APP SHOWCASE (Veja por dentro) ═══ */}
-      <LazySection minHeight="clamp(620px, calc(600px + 30vw), 1020px)"><AppShowcaseSection /></LazySection>
+      <LazySection minHeight="clamp(560px, calc(560px + 20vw), 860px)"><AppShowcaseSection /></LazySection>
 
       {/* ═══ COMO FUNCIONA + NÚMEROS ═══ */}
       <LazySection minHeight="clamp(540px, calc(1090px - 40vw), 940px)"><HowItWorksSection /></LazySection>
@@ -695,14 +695,14 @@ export default function LandingPage() {
                   </div>
                   <div className="rounded-lg p-4 h-32 flex items-end gap-1.5" style={{ background: 'repeating-linear-gradient(to top, rgba(255,255,255,0.05) 0, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 25%), rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
                     {[40, 65, 45, 80, 55, 90, 70, 95, 60, 85, 75, 100].map((h, i) => (
-                      <motion.div
+                      // Altura final já no estilo: a barra existe mesmo sem
+                      // animação, observador de rolagem ou JS de movimento.
+                      // O crescimento é só transform (scaleY) via CSS.
+                      <div
                         key={i}
-                        initial={{ height: `${Math.max(h * 0.55, 22)}%` }}
-                        whileInView={{ height: `${h}%` }}
-                        viewport={{ once: true, margin: '80px' }}
-                        transition={{ duration: 0.35, delay: i * 0.03, ease: [0.22, 1, 0.36, 1] }}
-                        className="flex-1 rounded-sm"
-                        style={{ backgroundColor: '#5fb3a1' }}
+                        aria-hidden="true"
+                        className="xp-bar flex-1 rounded-sm"
+                        style={{ height: `${h}%`, backgroundColor: '#5fb3a1', animationDelay: `${i * 30}ms` }}
                       />
                     ))}
                   </div>

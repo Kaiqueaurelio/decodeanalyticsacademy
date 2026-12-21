@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Reveal } from '@/components/Reveal';
 
@@ -12,6 +13,15 @@ const chips = [
 ];
 
 export function AppShowcaseSection() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  // Quem prefere menos movimento vê o poster, sem o tour rodando sozinho.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      videoRef.current?.pause();
+    }
+  }, []);
+
   return (
     <section className="relative py-12 md:py-16">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -49,21 +59,31 @@ export function AppShowcaseSection() {
 
             {/* device frame */}
             <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#08080f] shadow-2xl">
+              {/* As cenas do tour ocupam o topo do quadro 1280x720 e a base
+                  da janela do Dashboard é vazia: o corte 1280/540 pelo topo
+                  preenche o quadro sem cortar títulos, cards ou o ranking. */}
               <video
+                ref={videoRef}
                 poster="/showcase/decode-app-tour-poster.jpg"
                 autoPlay
                 loop
                 muted
                 playsInline
-                preload="none"
+                preload="metadata"
                 width={1280}
                 height={720}
-                className="block aspect-[1280/620] w-full h-auto object-cover object-top"
+                className="block aspect-[1280/540] w-full h-auto object-cover object-top"
               >
                 <source src="/showcase/decode-app-tour.webm" type="video/webm" />
                 <source src="/showcase/decode-app-tour.mp4" type="video/mp4" />
               </video>
-
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-3 pt-10 sm:px-5"
+                style={{ background: 'linear-gradient(to top, rgba(5,10,12,0.92), rgba(5,10,12,0))' }}
+              >
+                <span className="text-xs font-semibold text-white/90">Tour pela Academy</span>
+                <span className="text-[11px] text-white/60">Dashboard · Apostilas · Exercícios · Biblioteca</span>
+              </div>
             </div>
 
             {/* bottom shadow */}

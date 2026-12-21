@@ -90,8 +90,22 @@ describe('landing rápida ao rolar', () => {
     const landing = read('src/pages/LandingPage.tsx');
     expect(landing).not.toContain('initial={{ height: 0 }}');
     const showcase = read('src/components/landing/AppShowcaseSection.tsx');
-    expect(showcase).toContain('aspect-[1280/620]');
+    // Corte pelo topo: a base da janela do Dashboard no tour é vazia.
+    expect(showcase).toContain('aspect-[1280/540]');
+    expect(showcase).toContain('object-top');
     expect(showcase).toContain('width={1280}');
+    expect(showcase).toContain('preload="metadata"');
+    expect(showcase).toContain('Tour pela Academy');
+  });
+
+  it('barras do XP existem sem animação nem observador de rolagem', () => {
+    const landing = read('src/pages/LandingPage.tsx');
+    // Altura final no estilo inline, sem whileInView segurando a barra.
+    expect(landing).toContain("className=\"xp-bar flex-1 rounded-sm\"");
+    expect(landing).toContain('height: `${h}%`');
+    const css = read('src/styles/landing-motion.css');
+    expect(css).toContain('.xp-bar');
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
   });
 
   it('respiro entre seções fica elegante, sem faixa preta grande', () => {

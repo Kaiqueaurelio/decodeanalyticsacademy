@@ -404,3 +404,17 @@ body:has(#identifier) [class*="shadow-[0_0_14px_#d7ff4f]"] {
     font-size: clamp(2.6rem, 14vw, 4.1rem);
   }
 }
+
+/* Barras do gráfico "XP por dia" do mockup: altura final no estilo inline,
+   crescimento só por transform. Sem animação/observador, a barra já está lá. */
+@keyframes xp-bar-grow {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1); }
+}
+.xp-bar {
+  transform-origin: bottom;
+  animation: xp-bar-grow 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xp-bar { animation: none; }
+}
