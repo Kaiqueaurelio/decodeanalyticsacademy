@@ -6,8 +6,12 @@ O **GitHub é a fonte única** do código da Decode Analytics Academy:
 
 - Repositório: `Kaiqueaurelio/decodeanalyticsacademy`
 - Branch oficial: `main`
-- Produção: https://decodeanalyticsacademy.vercel.app (Vercel, projeto `decodeanalyticsacademy`)
-- Espelho: https://decodeanalyticsacademy.lovable.app (Lovable)
+- Produção (domínio oficial): https://decodeanalyticsacademy.linkpc.net
+  (Render, publicando da `main`)
+- Paralelo: https://decodeanalyticsacademy.vercel.app (Vercel, projeto
+  `decodeanalyticsacademy`, publicando da mesma `main`)
+- Legado em saída: https://decodeanalyticsacademy.lovable.app (Lovable) —
+  não é fonte de nada; ver `docs/saida-lovable.md`
 
 Nenhuma hospedagem deve receber correções exclusivas. Toda mudança entra
 primeiro no GitHub, pela `main`, e as hospedagens publicam esse mesmo commit.
@@ -33,14 +37,17 @@ porque garante CI verde e revisão antes de publicar.
 
 Cada build publica um arquivo público de versão:
 
+- https://decodeanalyticsacademy.linkpc.net/version.json (identificador
+  local da Render; comparar pelo `builtAt`)
 - https://decodeanalyticsacademy.vercel.app/version.json
-- https://decodeanalyticsacademy.lovable.app/version.json
 
 O campo `commit` deve ser igual ao HEAD da `main` no GitHub. Se um endereço
 mostrar outro commit (ou não tiver o arquivo), ele está fora de sincronia e
 precisa republicar a partir da `main` — nunca o contrário.
 
-## Estado do Lovable (05/12/2026)
+## Estado do Lovable (legado em saída — ver docs/saida-lovable.md)
+
+Registro histórico de 05/12/2026, mantido para contexto:
 
 - Publicado em `b8fc2460`, divergente da `main`.
 - O workspace do Lovable está sem créditos, então edições por mensagem
