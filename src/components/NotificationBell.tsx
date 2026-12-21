@@ -12,6 +12,12 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { enablePushNotifications, isPushEnabled, pushSupported } from "@/lib/push";
+import {
+  localRemindersEnabled,
+  notificationPermission,
+  requestLocalReminders,
+  setLocalRemindersEnabled,
+} from "@/lib/pwa-live";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -24,6 +30,7 @@ export function NotificationBell() {
   const { items, unreadCount, markAsRead, markAllAsRead, remove } =
     useNotifications();
   const [pushOn, setPushOn] = useState(false);
+  const [remindersOn, setRemindersOn] = useState(false);
   const [pushHintDismissed, setPushHintDismissed] = useState(
     () => typeof window !== 'undefined' && window.localStorage.getItem(PUSH_HINT_DISMISSED_KEY) === '1',
   );
@@ -31,6 +38,10 @@ export function NotificationBell() {
   useEffect(() => {
     isPushEnabled().then(setPushOn);
   }, []);
+
+  useEffect(() => {
+    if (user) setRemindersOn(localRemindersEnabled(user.id) && notificationPermission() === 'granted');
+  }, [user]);
 
   if (!user) return null;
 
@@ -42,6 +53,20 @@ export function NotificationBell() {
     } else {
       toast.error("Permissão de notificação negada");
     }
+  };
+
+  const handleToggleReminders = async () => {
+    if (!user) return;
+    if (remindersOn) {
+      setLocalRemindersEnabled(user.id, false);
+      setRemindersOn(false);
+      toast.success("Lembretes de revisão desligados");
+      return;
+    }
+    const ok = await requestLocalReminders(user.id);
+    setRemindersOn(ok);
+    if (ok) toast.success("Lembretes ativados: revisão vencendo e fechamento da liga");
+    else toast.error("Permissão de notificação negada. Você pode liberar nas configurações do navegador.");
   };
 
   const dismissPushHint = () => {
@@ -60,7 +85,7 @@ export function NotificationBell() {
   return (
     <Popover onOpenChange={(open) => { if (open && showPushHint) dismissPushHint(); }}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative h-9 w-9 shrink-0 rounded-md" aria-label="Notificações">
+        <Button variant="ghost" size="icon" className="relative h-11 w-11 shrink-0 rounded-md" aria-label="Notificações">
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-[9px] font-mono font-bold text-primary-foreground flex items-center justify-center leading-none">
@@ -90,6 +115,21 @@ export function NotificationBell() {
             </Button>
           )}
         </div>
+
+        {notificationPermission() !== 'unsupported' && (
+          <button
+            onClick={handleToggleReminders}
+            aria-pressed={remindersOn}
+            className="w-full flex items-center gap-2 px-3 py-2.5 min-h-11 text-xs text-left bg-primary/5 hover:bg-primary/10 border-b border-border transition-colors"
+          >
+            <BellRing className="h-3.5 w-3.5 text-primary" />
+            <span className="text-primary font-medium">
+              {remindersOn
+                ? 'Lembretes de revisão ativados — toque para desligar'
+                : 'Lembrar de revisão vencendo e da liga'}
+            </span>
+          </button>
+        )}
 
         {pushSupported() && !pushOn && (
           <button
@@ -149,7 +189,7 @@ export function NotificationBell() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-6 w-6"
+                        className="h-9 w-9"
                         aria-label="Excluir notificação"
                         onClick={(e) => {
                           e.stopPropagation();

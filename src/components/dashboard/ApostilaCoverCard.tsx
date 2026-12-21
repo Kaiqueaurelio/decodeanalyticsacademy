@@ -2,6 +2,7 @@ import { fixKnownAccents } from '@/lib/content-formatting';
 import { FileText, Lock, CheckCircle2, Circle, Clock } from 'lucide-react';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { navigateWithViewTransition } from '@/lib/modernizacao';
 import { toast } from 'sonner';
 import { getSubjectColor } from '@/lib/subject-colors';
 import { getApostilaCover } from '@/lib/apostila-covers';
@@ -87,7 +88,7 @@ export function ApostilaCoverCard({ apostila, status = 'em-progresso', progress 
       return;
     }
 
-    navigate(`/reader/${apostila.id}`);
+    navigateWithViewTransition(navigate, `/reader/${apostila.id}`);
   };
 
 

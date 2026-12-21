@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { navigateWithViewTransition } from '@/lib/modernizacao';
 import { Home, MessageCircle, Search, Settings2, UserRound } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
@@ -11,11 +12,11 @@ type MenuItem = {
 };
 
 const MENU_ITEMS: MenuItem[] = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'messages', label: 'Messages', icon: MessageCircle },
-  { id: 'profile', label: 'Profile', icon: UserRound },
-  { id: 'settings', label: 'Settings', icon: Settings2 },
-  { id: 'search', label: 'Search', icon: Search },
+  { id: 'home', label: 'Início', icon: Home },
+  { id: 'messages', label: 'Comunidade', icon: MessageCircle },
+  { id: 'profile', label: 'Perfil', icon: UserRound },
+  { id: 'settings', label: 'Plano', icon: Settings2 },
+  { id: 'search', label: 'Buscar', icon: Search },
 ];
 
 function routeToMenuItem(pathname: string, hash: string): MenuItem['id'] {
@@ -54,25 +55,25 @@ export function MobileBottomNav() {
   const announceSelection = (item: MenuItem) => {
     setActiveSelection(item.id);
     if (item.id === 'home') {
-      navigate('/dashboard');
+      navigateWithViewTransition(navigate, '/dashboard');
       return;
     }
     if (item.id === 'messages') {
-      navigate('/comunidade');
+      navigateWithViewTransition(navigate, '/comunidade');
       return;
     }
     if (item.id === 'profile') {
-      navigate('/profile');
+      navigateWithViewTransition(navigate, '/profile');
       return;
     }
     if (item.id === 'settings') {
-      navigate('/plano-de-estudos');
+      navigateWithViewTransition(navigate, '/plano-de-estudos');
       return;
     }
-    navigate('/dashboard#minhas-disciplinas');
+    navigateWithViewTransition(navigate, '/dashboard#minhas-disciplinas');
     window.setTimeout(() => {
       const searchInput = document.querySelector('input[aria-label="Buscar disciplina ou apostila"]') as HTMLInputElement | null;
-      searchInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      searchInput?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
       searchInput?.focus();
     }, location.pathname === '/dashboard' ? 80 : 220);
   };
@@ -174,7 +175,7 @@ export function MobileBottomNav() {
                 onClick={() => announceSelection(item)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 className={cn(
-                  'relative z-10 flex min-h-[54px] w-1/5 flex-col items-center justify-end gap-1 rounded-2xl px-1 pb-1 text-[9px] font-semibold leading-none outline-none transition-colors touch-manipulation focus-visible:ring-2 focus-visible:ring-[#c9ff2d] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f0d]',
+                  'relative z-10 flex min-h-[56px] w-1/5 flex-col items-center justify-end gap-1 rounded-2xl px-1 pb-1 text-[9px] font-semibold leading-none outline-none transition-colors touch-manipulation focus-visible:ring-2 focus-visible:ring-[#c9ff2d] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f0d]',
                   active ? 'text-[#c9ff2d]' : 'text-white/55 hover:text-white/90'
                 )}
               >
@@ -184,7 +185,7 @@ export function MobileBottomNav() {
             );
           })}
         </div>
-        <p className="mx-auto mt-2 max-w-[430px] text-center font-mono text-[9px] uppercase tracking-[0.16em] text-white/30">Tap a tab — or drag the bead along the bar.</p>
+        <p className="mx-auto mt-2 max-w-[430px] text-center font-mono text-[9px] uppercase tracking-[0.16em] text-white/55">Toque numa aba ou arraste pela barra.</p>
       </nav>
     </>
   );

@@ -56,3 +56,48 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+// PWA viva: push já existente, clique em notificação local/push e
+// Background Sync avisando as abas abertas para sincronizar o progresso.
+// Sem aba aberta, o SW não acessa sessão/dado do aluno: a sincronização
+// acontece quando o app volta (online/foco), pelos upserts existentes.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+  const title = data.title || 'Decode Analytics Academy';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      lang: 'pt-BR',
+      tag: data.tag || 'decode-academy',
+      data: { url: data.url || '/dashboard' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/dashboard';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          if ('navigate' in client) client.navigate(url).catch(() => {});
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
+});
+
+self.addEventListener('sync', (event) => {
+  if (event.tag !== 'decode-progress-sync') return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      clients.forEach((client) => client.postMessage({ type: 'decode-progress-sync' }));
+    }),
+  );
+});

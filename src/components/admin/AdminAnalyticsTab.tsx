@@ -41,15 +41,15 @@ export const AdminAnalyticsTab: React.FC = () => {
           supabase.from('profiles').select('id', { count: 'exact', head: true }),
           supabase.from('apostilas').select('id, title').limit(500),
           supabase.from('apostila_views').select('apostila_id, user_id, viewed_at').order('viewed_at', { ascending: false }).limit(2000),
-          supabase.from('apostila_page_progress').select('apostila_id, user_id, status, updated_at').order('updated_at', { ascending: false }).limit(2000),
+          (supabase.from as any)('apostila_page_progress').select('apostila_id, user_id, status, updated_at').order('updated_at', { ascending: false }).limit(2000),
           supabase.from('apostila_completions').select('id', { count: 'exact', head: true }),
         ]);
         const firstError = [usersRes, apostilasRes, viewsRes, progressRes, completionsRes].find((r) => r.error)?.error;
         if (firstError) throw firstError;
 
         const titles = new Map((apostilasRes.data || []).map((a) => [a.id, a.title]));
-        const progress = (progressRes.data || []) as Row[];
-        const views = (viewsRes.data || []) as Row[];
+        const progress = (progressRes.data || []) as unknown as Row[];
+        const views = (viewsRes.data || []) as unknown as Row[];
 
         setTotalUsers(usersRes.count ?? 0);
         setCompletions(completionsRes.count ?? 0);
