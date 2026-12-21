@@ -48,13 +48,18 @@ export function GabaritoSection({ subject }: Props) {
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Questão {item.question}</span>
                         <Badge className="h-6 min-w-7 justify-center font-black" variant={item.answer === '—' ? 'outline' : 'default'}>
-                          {item.answer}
+                          {item.answer === '—' ? 'Sem letra' : item.answer}
                         </Badge>
                       </div>
                       {item.prompt && (
                         <p className="text-[11px] leading-relaxed text-muted-foreground mb-2">{item.prompt}</p>
                       )}
                       {item.response && <p className="text-xs leading-relaxed text-foreground/80">{item.response}</p>}
+                      {item.answer === '—' && (
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+                          Questão dependente de imagem/enunciado não preservado na fonte: a letra não foi inventada — confira no AVA atual.
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
