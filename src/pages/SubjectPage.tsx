@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { NotionSubjectDetail } from '@/components/notion/NotionSubjectDetail';
@@ -7,6 +7,12 @@ import { PageSkeleton } from '@/components/PageSkeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { guessSemesterFromCategory } from '@/lib/subject-semester-map';
 import { formatApostilaDate, getApostilaPageSavedDate, isMissingApostilaPageSavedDateColumn } from '@/lib/apostila-pages';
+import { Button } from '@/components/ui/button';
+import { Check, Download, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { listOfflineApostilas } from '@/lib/offline-apostila';
+import { downloadDisciplineOffline } from '@/lib/offline-discipline';
+import { formatBytes } from '@/lib/modernizacao';
 
 function sortApostilasDeterministically(apostilas: any[]) {
   return [...apostilas].sort((a, b) => {
@@ -38,6 +44,10 @@ const SubjectPage = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<any[]>([]);
+  const [offlineIds, setOfflineIds] = useState<Set<string>>(new Set());
+  const [offlineBytes, setOfflineBytes] = useState(0);
+  const [downloadingOffline, setDownloadingOffline] = useState(false);
+  const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number; currentTitle: string } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -157,6 +167,45 @@ const SubjectPage = () => {
     };
   }, [decodedCategory]);
 
+  const disciplineItems = useMemo(
+    () => [...new Map(rows.map((row) => [row.id, { id: row.id, title: row.title || 'Apostila' }])).values()],
+    [rows],
+  );
+  const downloadedCount = disciplineItems.filter((item) => offlineIds.has(item.id)).length;
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let alive = true;
+    void listOfflineApostilas(user.id).then((snapshots) => {
+      if (!alive) return;
+      setOfflineIds(new Set(snapshots.map((snapshot) => snapshot.apostilaId)));
+      setOfflineBytes(snapshots.reduce((sum, snapshot) => sum + new Blob([snapshot.payload]).size, 0));
+    });
+    return () => { alive = false; };
+  }, [user?.id, rows.length]);
+
+  const handleDownloadDiscipline = async () => {
+    if (!user?.id || disciplineItems.length === 0 || downloadingOffline) return;
+    setDownloadingOffline(true);
+    setOfflineProgress({ done: 0, total: disciplineItems.length, currentTitle: disciplineItems[0].title });
+    try {
+      const result = await downloadDisciplineOffline(user.id, disciplineItems, setOfflineProgress);
+      const snapshots = await listOfflineApostilas(user.id);
+      setOfflineIds(new Set(snapshots.map((snapshot) => snapshot.apostilaId)));
+      setOfflineBytes(snapshots.reduce((sum, snapshot) => sum + new Blob([snapshot.payload]).size, 0));
+      if (result.failed === 0) {
+        toast.success(`Disciplina baixada para offline: ${result.saved} ${result.saved === 1 ? 'apostila' : 'apostilas'} (${formatBytes(result.bytes)}).`);
+      } else {
+        toast.warning(`Baixei ${result.saved} de ${disciplineItems.length} apostilas. ${result.failed} não deu para baixar agora; tente de novo com internet.`);
+      }
+    } catch {
+      toast.error('Não foi possível baixar a disciplina agora. Nada do que já estava offline foi apagado.');
+    } finally {
+      setDownloadingOffline(false);
+      setOfflineProgress(null);
+    }
+  };
+
   const handleOpenApostila = (subject: any) => {
     navigate(`/reader/${subject.id}`);
   };
@@ -207,7 +256,41 @@ const SubjectPage = () => {
   };
 
   return (
-    <div className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-background p-2 sm:p-8">
+    <div className="min-h-dvh w-full min-w-0 max-w-full overflow-x-clip bg-background p-2 sm:p-8">
+      {disciplineItems.length > 0 && (
+        <section
+          className="mx-auto mb-4 flex w-full max-w-5xl flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4"
+          aria-label="Download offline da disciplina"
+        >
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold">Ler esta disciplina sem internet</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground" role="status" aria-live="polite">
+              {downloadingOffline && offlineProgress
+                ? `Baixando ${offlineProgress.done} de ${offlineProgress.total}: ${offlineProgress.currentTitle}`
+                : downloadedCount > 0
+                  ? `${downloadedCount} de ${disciplineItems.length} apostilas já estão neste aparelho${offlineBytes > 0 ? ` (${formatBytes(offlineBytes)} no total offline)` : ''}.`
+                  : 'Baixe todas as apostilas desta disciplina para este aparelho.'}
+            </p>
+          </div>
+          <Button
+            type="button"
+            onClick={handleDownloadDiscipline}
+            disabled={downloadingOffline || !user}
+            className="min-h-11"
+          >
+            {downloadingOffline
+              ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              : downloadedCount === disciplineItems.length
+                ? <Check className="mr-2 h-4 w-4" aria-hidden="true" />
+                : <Download className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {downloadingOffline
+              ? 'Baixando…'
+              : downloadedCount === disciplineItems.length
+                ? 'Atualizar download'
+                : 'Baixar disciplina'}
+          </Button>
+        </section>
+      )}
       <NotionSubjectDetail subject={subjectData} />
       <div className="w-full min-w-0 max-w-5xl mx-auto mt-6 pb-24">
         <GabaritoSection subject={decodedCategory} />

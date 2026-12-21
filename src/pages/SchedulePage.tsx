@@ -90,7 +90,7 @@ export default function SchedulePage() {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 py-12">
           <div className="mb-8 flex items-center justify-between">
             <div className="flex items-center gap-4">

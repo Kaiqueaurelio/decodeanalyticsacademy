@@ -114,19 +114,20 @@ export default function ResetPasswordPage() {
                 <Label htmlFor="password">Nova Senha</Label>
                 <div className="relative">
                   <Input
-                    id="password"
+                    id="password" name="password"
+                    autoComplete="new-password" enterKeyHint="next"
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="pr-10"
+                    className="min-h-12 pr-12"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -135,13 +136,15 @@ export default function ResetPasswordPage() {
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword">Confirmar Senha</Label>
                 <Input
-                  id="confirmPassword"
+                  id="confirmPassword" name="confirmPassword"
+                  autoComplete="new-password" enterKeyHint="go"
                   type={showPassword ? 'text' : 'password'}
                   required
                   minLength={6}
                   value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
+                  className="min-h-12"
                 />
               </div>
               <Button type="submit" className="w-full gradient-primary text-primary-foreground" disabled={loading}>

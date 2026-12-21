@@ -180,3 +180,11 @@ mark.reader-search-hit {
   border-radius: 2px;
   padding: 0 1px;
 }
+
+/* Partes distantes da apostila longa: navegador pode adiar a pintura sem
+   tirar nada do DOM, da busca ou das âncoras. Tamanho intrínseco evita
+   salto de rolagem; a parte atual e a buscada nunca recebem a classe. */
+.reader-defer-render {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}

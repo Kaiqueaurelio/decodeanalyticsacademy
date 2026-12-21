@@ -132,7 +132,7 @@ export default function NotebookPage() {
   const activePage = pages.find(p => p.id === currentPageId);
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-dvh bg-background pb-20">
       <div className="max-w-6xl mx-auto flex gap-6 px-4 py-8">
         {/* Sidebar */}
         <aside className="w-64 shrink-0 space-y-6">

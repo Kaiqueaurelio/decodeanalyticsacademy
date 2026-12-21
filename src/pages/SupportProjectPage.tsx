@@ -48,7 +48,7 @@ export default function SupportProjectPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-cyan-500/30">
+    <div className="min-h-dvh bg-background text-foreground selection:bg-cyan-500/30">
       <AppHeader />
       
       <main className="container mx-auto max-w-4xl px-4 pt-24 pb-20">

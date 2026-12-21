@@ -512,7 +512,7 @@ export default function PlanoEstudosPage() {
   const selected = plans.find((p) => p.id === selectedId) ?? null;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
         {selected ? (
           <PlanDetail
