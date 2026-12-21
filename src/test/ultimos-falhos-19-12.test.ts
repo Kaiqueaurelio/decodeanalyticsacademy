@@ -71,6 +71,7 @@ describe('retomar com ?lesson= e Ella curta', () => {
     const src = fs.readFileSync('supabase/functions/ella-chat/index.ts', 'utf8');
     expect(src).toContain('shortNoTools');
     expect(src).toContain('shortQuestion ? 12_000');
-    expect(src).toContain('shortQuestion ? 2_500');
+    expect(src).toContain('MODEL_HEDGE_MS = 2_500');
+    expect(src).toContain('model.includes("glm") ? 8_000');
   });
 });

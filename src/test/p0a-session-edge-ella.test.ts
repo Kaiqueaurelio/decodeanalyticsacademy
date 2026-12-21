@@ -72,15 +72,19 @@ describe('P0-A simulado e sincronizar dados (401)', () => {
 describe('P0-A Ella latência (só NVIDIA)', () => {
   it('ella-chat faz hedge curto entre modelos em vez de 30s serial', () => {
     const ella = source('supabase/functions/ella-chat/index.ts');
-    expect(ella).toContain('MODEL_HEDGE_MS = shortQuestion ? 2_500 : 4_000');
-    expect(ella).toContain('z-ai/glm-5.3-flash');
-    expect(ella).toContain('nvidia/nemotron-3.5-lightning-30b-a3b');
+    expect(ella).toContain('MODEL_HEDGE_MS = 2_500');
+    expect(ella).toContain('model.includes("glm") ? 8_000 : MODEL_HEADER_TIMEOUT_MS');
+    // Nemotron primeiro sempre; GLM é só reserva com teto curto.
+    expect(ella.indexOf('nvidia/nemotron-3.5-lightning-30b-a3b'))
+      .toBeLessThan(ella.indexOf('z-ai/glm-5.3-flash'));
     expect(ella).not.toContain('generativelanguage.googleapis.com');
   });
 
   it('ai-provider compartilhado também faz hedge e timeout menor', () => {
     const provider = source('supabase/functions/_shared/ai-provider.ts');
-    expect(provider).toContain('HEDGE_MS = 7_000');
+    expect(provider).toContain('HEDGE_MS = 2_500');
+    expect(provider.indexOf('nvidia/nemotron-3.5-lightning-30b-a3b'))
+      .toBeLessThan(provider.indexOf('z-ai/glm-5.3-flash'));
     expect(provider).toContain('opts?.timeoutMs ?? 30000');
     expect(provider).not.toContain('opts?.timeoutMs ?? 60000');
   });

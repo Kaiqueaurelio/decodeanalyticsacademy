@@ -65,6 +65,27 @@ export default defineConfig(({ mode }) => {
   },
   build: {
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // Divisão segura do pacote: fornecedores estáveis em chunks próprios
+        // (cache melhor entre deploys), sem mudar comportamento. Linguagens
+        // do Shiki e telas lazy continuam divididas como já estavam.
+        manualChunks(id: string) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return 'vendor-react';
+          if (id.includes('node_modules/@supabase/')) return 'vendor-supabase';
+          if (id.includes('node_modules/@tanstack/')) return 'vendor-query';
+          if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return 'vendor-motion';
+          if (id.includes('node_modules/@radix-ui/')) return 'vendor-radix';
+          if (/node_modules\/(recharts|d3-[^/]+|victory-vendor)\//.test(id)) return 'vendor-charts';
+          if (id.includes('node_modules/jspdf/')) return 'vendor-jspdf';
+          if (/node_modules\/(html2canvas|canvg)\//.test(id)) return 'vendor-html2canvas';
+          if (/node_modules\/(@tiptap|prosemirror-[^/]+)\//.test(id)) return 'vendor-editor';
+          if (/node_modules\/(katex|marked|dompurify)\//.test(id)) return 'vendor-markdown';
+          return undefined;
+        },
+      },
+    },
   },
   resolve: {
     alias: {

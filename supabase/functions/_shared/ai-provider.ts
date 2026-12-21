@@ -5,8 +5,8 @@
  * As reservas Google/Lovable foram removidas em 15/12/2026 (chaves antigas
  * não devem continuar vivas no servidor).
  *
- * Modelos NVIDIA testados em produção: z-ai/glm-5.3-flash (principal) e
- * nvidia/nemotron-3.5-lightning-30b-a3b (fallback). Sempre max_tokens >= 2048:
+ * Modelos NVIDIA testados em produção: nvidia/nemotron-3.5-lightning-30b-a3b (principal) e
+ * z-ai/glm-5.3-flash (reserva). Sempre max_tokens >= 2048:
  * com valores baixos o modelo pode gastar tudo "pensando" e devolver vazio.
  */
 

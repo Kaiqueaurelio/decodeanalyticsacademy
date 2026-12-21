@@ -24,7 +24,7 @@ import {
 } from "./security.ts";
 
 
-// Provedor único: NVIDIA (GLM 5.3 Flash → Nemotron 3.5 Lightning, chave no
+// Provedor único: NVIDIA (Nemotron 3.5 Lightning primeiro; GLM 5.3 Flash só como reserva, chave no
 // segredo NVIDIA_API_KEY), com tool calling e streaming. Nenhum outro
 // provedor é usado.
 
