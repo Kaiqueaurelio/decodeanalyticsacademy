@@ -13,7 +13,7 @@ const chips = [
 
 export function AppShowcaseSection() {
   return (
-    <section className="relative py-16 md:py-24">
+    <section className="relative py-12 md:py-16">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[800px] h-[800px] rounded-full blur-[140px] opacity-20" />
         <div className="absolute -bottom-40 right-0 w-[600px] h-[600px] rounded-full blur-[140px] opacity-20" />
@@ -21,7 +21,7 @@ export function AppShowcaseSection() {
 
       <div className="relative max-w-6xl mx-auto px-6">
         <Reveal from="bottom" distance={24}>
-          <div className="text-center mb-12">
+          <div className="text-center mb-10">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-cyan-400/30 bg-cyan-400/5 mb-5">
               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
               <span className="text-xs tracking-[0.2em] text-cyan-300 font-semibold">VEJA POR DENTRO</span>
@@ -58,7 +58,7 @@ export function AppShowcaseSection() {
                 preload="none"
                 width={1280}
                 height={720}
-                className="block aspect-video w-full h-auto object-cover"
+                className="block aspect-[1280/620] w-full h-auto object-cover object-top"
               >
                 <source src="/showcase/decode-app-tour.webm" type="video/webm" />
                 <source src="/showcase/decode-app-tour.mp4" type="video/mp4" />
@@ -72,7 +72,7 @@ export function AppShowcaseSection() {
         </Reveal>
 
         <Reveal from="bottom" distance={20} delay={120}>
-          <div className="mt-14 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
             {chips.map(c => (
               <div
                 key={c.label}

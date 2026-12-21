@@ -41,7 +41,8 @@ export function Reveal({
   useEffect(() => {
     if (reduced) { setVisible(true); return; }
     const el = ref.current;
-    if (!el) return;
+    if (!el) { setVisible(true); return; }
+    if (typeof IntersectionObserver === 'undefined') { setVisible(true); return; }
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -53,10 +54,15 @@ export function Reveal({
           }
         });
       },
-      { threshold, rootMargin: '0px 0px 160px 0px' },
+      // threshold 0: bloco mais alto que a tela nunca fica invisível
+      // esperando uma fração dele aparecer.
+      { threshold: 0, rootMargin: '0px 0px 160px 0px' },
     );
     io.observe(el);
-    return () => io.disconnect();
+    // Rede de segurança: se o observador falhar por qualquer motivo,
+    // o conteúdo aparece mesmo assim em vez de virar faixa vazia.
+    const fallback = window.setTimeout(() => setVisible(true), 2500);
+    return () => { io.disconnect(); window.clearTimeout(fallback); };
   }, [once, threshold, reduced]);
 
   const transforms: Record<NonNullable<RevealProps['from']>, string> = {

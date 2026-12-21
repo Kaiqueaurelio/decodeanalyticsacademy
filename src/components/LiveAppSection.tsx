@@ -2,7 +2,7 @@ import { ShieldCheck, Lock, Globe2, Smartphone } from 'lucide-react';
 
 export function LiveAppSection() {
   return (
-    <section className="py-16 px-4 relative overflow-hidden">
+    <section className="py-12 px-4 relative overflow-hidden">
       <div className="container mx-auto max-w-4xl">
         <div
           className="relative rounded-2xl p-6 md:p-10 overflow-hidden"

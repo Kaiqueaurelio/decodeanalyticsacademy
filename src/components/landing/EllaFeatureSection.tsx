@@ -139,7 +139,7 @@ export function EllaFeatureSection() {
   return (
     <section
       id="ella"
-      className="relative overflow-hidden px-5 py-16 md:py-24"
+      className="relative overflow-hidden px-5 py-12 md:py-16"
      
     >
       {/* Ambient glow — usando primary/accent do tema, sem cores hardcoded */}

@@ -39,7 +39,7 @@ export function CreatorSection() {
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   return (
-    <section id="criador" className="relative overflow-hidden px-4 py-16 sm:py-24">
+    <section id="criador" className="relative overflow-hidden px-4 py-12 sm:py-16">
       <div className="grid-lines-bg pointer-events-none absolute inset-0 opacity-10" />
 
       <div className="container relative mx-auto max-w-5xl">

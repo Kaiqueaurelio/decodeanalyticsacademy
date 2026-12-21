@@ -164,7 +164,7 @@ export function TestimonialsSection() {
   }, []);
 
   return (
-    <section id="depoimentos" className="relative overflow-hidden py-16 md:py-24">
+    <section id="depoimentos" className="relative overflow-hidden py-12 md:py-16">
       {/* Subtle background texture */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.03]"
@@ -177,7 +177,7 @@ export function TestimonialsSection() {
 
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         {/* Section header */}
-        <Reveal className="mb-14 text-center md:mb-16">
+        <Reveal className="mb-10 text-center">
           <p className="text-[11px] font-mono-label uppercase tracking-[0.22em] text-primary">
             Depoimentos de alunos
           </p>

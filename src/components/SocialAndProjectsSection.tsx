@@ -112,7 +112,7 @@ export function SocialAndProjectsSection() {
   };
 
   return (
-    <section className="relative py-20 px-5 overflow-hidden">
+    <section className="relative py-12 md:py-16 px-5 overflow-hidden">
       <div
         className="absolute -top-32 -left-20 w-96 h-96 rounded-full blur-[120px] pointer-events-none"
         style={{ background: 'rgba(168,85,247,0.08)' }}

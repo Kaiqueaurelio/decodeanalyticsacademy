@@ -38,7 +38,15 @@ export function DeferredSection({
       { rootMargin },
     );
     io.observe(el);
-    return () => io.disconnect();
+    // Rede de segurança: rolagem rápida ou observador falho não pode
+    // deixar a seção como faixa vazia de placeholder.
+    const check = () => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight + 1200) setShow(true);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    return () => { io.disconnect(); window.removeEventListener('scroll', check); };
   }, [show, rootMargin]);
 
   return (
