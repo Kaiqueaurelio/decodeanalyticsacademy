@@ -7,6 +7,8 @@
 
 Plataforma acadêmica voltada a estudantes de Ciência da Computação, Sistemas de Informação e Engenharia de Computação. Este repositório contém a aplicação web e sua configuração de backend e dados.
 
+**Acesse a plataforma:** [decodeanalyticsacademy.linkpc.net](https://decodeanalyticsacademy.linkpc.net)
+
 ## Tecnologias
 
 - React, TypeScript e Vite
