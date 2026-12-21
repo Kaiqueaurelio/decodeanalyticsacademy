@@ -61,7 +61,10 @@ const GabaritosPage = () => {
         {active ? (
           <GabaritoSection subject={active.name} />
         ) : (
-          <p className="text-sm text-muted-foreground">Nenhuma disciplina encontrada para essa busca.</p>
+          <div className="text-center py-10">
+            <p className="text-sm text-muted-foreground">Nenhuma disciplina encontrada para essa busca.</p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => setQuery('')}>Limpar busca</Button>
+          </div>
         )}
       </div>
     </div>

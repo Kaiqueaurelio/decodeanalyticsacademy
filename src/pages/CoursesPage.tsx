@@ -104,7 +104,7 @@ export default function CoursesPage() {
             <ArrowLeft className="h-3.5 w-3.5" /> Voltar
           </Button>
           <Badge variant="secondary" className="h-7 gap-1.5 px-3 text-[11px]">
-            <CheckCircle2 className="h-3.5 w-3.5 text-primary" /> {readyCount > 0 ? `${readyCount} com link ativo` : 'Catálogo em validação'}
+            <CheckCircle2 className="h-3.5 w-3.5 text-primary" /> {loading ? 'Carregando catálogo…' : loadError ? 'Catálogo indisponível agora' : readyCount > 0 ? `${readyCount} com link ativo` : 'Catálogo em validação'}
           </Badge>
         </div>
 
@@ -140,7 +140,7 @@ export default function CoursesPage() {
                   <stat.icon className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="text-xl font-bold leading-none">{stat.value}</div>
+                  <div className="text-xl font-bold leading-none">{loading || loadError ? '…' : stat.value}</div>
                   <div className="mt-1 text-xs text-muted-foreground">{stat.label}</div>
                 </div>
               </div>

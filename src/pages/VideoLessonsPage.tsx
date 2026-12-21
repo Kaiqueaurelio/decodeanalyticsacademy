@@ -17,23 +17,33 @@ export default function VideoLessonsPage() {
   const [lessons, setLessons] = useState<Material[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState<string>('all');
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      setLoading(true);
+      setLoadError(false);
+      try {
       const [lessonsRes, categoriesRes] = await Promise.all([
         supabase.from('materials').select('*').eq('type', 'video').order('created_at', { ascending: true }),
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
       ]);
       if (cancelled) return;
+      // Falha de consulta não é "nenhuma aula": mostra erro com nova tentativa.
+      if (lessonsRes.error || categoriesRes.error) { setLoadError(true); setLoading(false); return; }
       setLessons((lessonsRes.data || []).filter((l) => (l.file_path || youtubeImmersiveEmbedUrl(l.file_url)) && !isAudioFile(l.file_path) && !isAudioFile(l.title)));
       setCategories(categoriesRes.data || []);
       setLoading(false);
+      } catch {
+        if (!cancelled) { setLoadError(true); setLoading(false); }
+      }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [reloadKey]);
 
   const categoryName = useMemo(() => {
     const map = new Map(categories.map((c) => [c.id, c.name]));
@@ -116,6 +126,15 @@ export default function VideoLessonsPage() {
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" /> Carregando aulas...
         </div>
+      ) : loadError ? (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-2 py-14 text-center">
+            <Video className="h-10 w-10 text-muted-foreground/40" />
+            <p className="font-medium text-foreground">Não foi possível carregar as aulas</p>
+            <p className="max-w-md text-sm text-muted-foreground">Isso não quer dizer que não haja aulas — pode ser só a conexão.</p>
+            <Button variant="outline" className="mt-3" onClick={() => setReloadKey((k) => k + 1)}>Tentar novamente</Button>
+          </CardContent>
+        </Card>
       ) : filtered.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-2 py-14 text-center">
@@ -128,6 +147,9 @@ export default function VideoLessonsPage() {
                 ? 'As aulas aparecem aqui assim que forem publicadas.'
                 : 'Tente outra busca ou limpe o filtro de playlist.'}
             </p>
+            {lessons.length > 0 && (search.trim() || categoryId !== 'all') && (
+              <Button variant="outline" className="mt-3" onClick={() => { setSearch(''); setCategoryId('all'); }}>Limpar busca e filtro</Button>
+            )}
           </CardContent>
         </Card>
       ) : (

@@ -32,11 +32,16 @@ export default function ReviewPage() {
   const [reviewedCount, setReviewedCount] = useState(0);
   const [initialDue, setInitialDue] = useState(0);
   const [working, setWorking] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!user) return;
+    let active = true;
     (async () => {
-      const { data } = await supabase
+      setLoading(true);
+      setLoadError(false);
+      const { data, error } = await supabase
         .from('flashcards')
         .select('*')
         .eq('user_id', user.id)
@@ -44,15 +49,19 @@ export default function ReviewPage() {
         .or(`next_review.lte.${new Date().toISOString()},next_review.is.null`)
         .order('next_review', { ascending: true, nullsFirst: true })
         .limit(50);
+      if (!active) return;
+      // Falha de consulta não é "nenhum cartão": mostra erro com nova tentativa.
+      if (error) { setLoadError(true); setLoading(false); return; }
       const cards = (data || []) as Card[];
       setQueue(cards);
       setInitialDue(cards.length);
       setLoading(false);
-    })();
-  }, [user]);
+    })().catch(() => { if (active) { setLoadError(true); setLoading(false); } });
+    return () => { active = false; };
+  }, [user, reloadKey]);
 
   const current = queue[idx];
-  const done = !loading && (queue.length === 0 || idx >= queue.length);
+  const done = !loading && !loadError && (queue.length === 0 || idx >= queue.length);
 
   const progressPct = useMemo(() => {
     if (initialDue === 0) return 0;
@@ -125,7 +134,7 @@ export default function ReviewPage() {
           </div>
         </div>
 
-        {!done && (
+        {!done && !loadError && (
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>{reviewedCount} de {initialDue} revisados</span>
@@ -135,7 +144,13 @@ export default function ReviewPage() {
           </div>
         )}
 
-        {done ? (
+        {loadError ? (
+          <Card className="p-8 text-center space-y-4">
+            <h2 className="text-xl font-semibold">Não foi possível carregar sua revisão</h2>
+            <p className="text-sm text-muted-foreground">Isso não quer dizer que não haja cartões para hoje — pode ser só a conexão.</p>
+            <Button onClick={() => setReloadKey((k) => k + 1)}>Tentar novamente</Button>
+          </Card>
+        ) : done ? (
           <Card className="p-8 text-center space-y-4">
             <div className="mx-auto w-16 h-16 rounded-full bg-success/10 flex items-center justify-center">
               <CheckCircle2 className="h-8 w-8 text-success" />
@@ -145,11 +160,11 @@ export default function ReviewPage() {
             </h2>
             <p className="text-sm text-muted-foreground">
               {initialDue === 0
-                ? 'Volte mais tarde — os cartões aparecem aqui no dia certo conforme o algoritmo SM-2.'
+                ? 'Volte mais tarde — cada cartão volta aqui no dia certo para você não esquecer.'
                 : `Você revisou ${reviewedCount} cartão(ões). Volte amanhã para a próxima rodada.`}
             </p>
             <Button onClick={() => navigate('/dashboard')} className="gap-1.5 gradient-primary text-primary-foreground">
-              <Wand2 className="h-4 w-4" /> Voltar ao Dashboard
+              <Wand2 className="h-4 w-4" /> Voltar ao início
             </Button>
           </Card>
         ) : current ? (

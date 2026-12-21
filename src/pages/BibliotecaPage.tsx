@@ -97,6 +97,8 @@ export default function BibliotecaPage() {
   const [materials, setMaterials] = useState<Material[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -109,11 +111,16 @@ export default function BibliotecaPage() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const [{ data: mats }, { data: cats }] = await Promise.all([
+      setLoading(true);
+      setLoadError(false);
+      try {
+      const [{ data: mats, error: matsError }, { data: cats, error: catsError }] = await Promise.all([
         supabase.from('materials').select('*').order('created_at', { ascending: false }),
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
       ]);
       if (!active) return;
+      // Falha de consulta não é "nenhum material": mostra erro com nova tentativa.
+      if (matsError || catsError) { setLoadError(true); setLoading(false); return; }
       // Bucket privado: material pode ter só file_path. Resolver a URL
       // assinada já no carregamento faz o "Abrir" (Outro/Word inclusos)
       // funcionar no clique, sem depender de window.open após await.
@@ -130,9 +137,12 @@ export default function BibliotecaPage() {
       setMaterials(resolved);
       setCategories(cats ?? []);
       setLoading(false);
+      } catch {
+        if (active) { setLoadError(true); setLoading(false); }
+      }
     })();
     return () => { active = false; };
-  }, []);
+  }, [reloadKey]);
 
   // Base deduplicada única: lista, total do cabeçalho e contagens dos
   // filtros saem da mesma fonte, então os números sempre conferem.
@@ -309,6 +319,15 @@ export default function BibliotecaPage() {
               <div key={i} className="h-40 rounded-2xl shimmer bg-card/50" />
             ))}
           </div>
+        ) : loadError ? (
+          <Card className="p-12 text-center border-dashed bg-card/30 backdrop-blur-sm rounded-3xl">
+            <div className="w-16 h-16 bg-muted/50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Library className="h-8 w-8 text-muted-foreground/40" />
+            </div>
+            <p className="text-base font-semibold">Não foi possível carregar a biblioteca</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">Isso não quer dizer que não haja materiais — pode ser só a conexão.</p>
+            <Button variant="outline" className="mt-5" onClick={() => setReloadKey((k) => k + 1)}>Tentar novamente</Button>
+          </Card>
         ) : filtered.length === 0 ? (
           <Card className="p-12 text-center border-dashed bg-card/30 backdrop-blur-sm rounded-3xl">
             <div className="w-16 h-16 bg-muted/50 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -316,6 +335,9 @@ export default function BibliotecaPage() {
             </div>
             <p className="text-base font-semibold">Nenhum material encontrado</p>
             <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">Não encontramos nada com esses filtros. Tente buscar por outros termos.</p>
+            {(search.trim() || typeFilter !== 'all' || categoryFilter !== 'all') && (
+              <Button variant="outline" className="mt-5" onClick={() => { setSearch(''); setTypeFilter('all'); setCategoryFilter('all'); }}>Limpar busca e filtros</Button>
+            )}
           </Card>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 stagger-children">

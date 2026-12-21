@@ -5,7 +5,6 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { PenLine, Search, ChevronRight, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
 
 
 type Row = {
@@ -20,11 +19,14 @@ export default function ExerciciosIndexPage() {
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<Row[]>([]);
   const [q, setQ] = useState('');
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
+      setLoadError(false);
       try {
         const { data: exData, error: exError } = await supabase
           .from('exercises')
@@ -57,14 +59,14 @@ export default function ExerciciosIndexPage() {
         console.error('Erro ao carregar exercícios:', error);
         if (!cancelled) {
           setRows([]);
-          toast.error('Não foi possível carregar os exercícios. Tente novamente.');
+          setLoadError(true);
         }
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [reloadKey]);
 
 
   const grouped = useMemo(() => {
@@ -113,6 +115,12 @@ export default function ExerciciosIndexPage() {
           <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground" role="status" aria-busy="true">
             <Loader2 className="h-5 w-5 animate-spin" /> Carregando exercícios…
           </div>
+        ) : loadError ? (
+          <Card className="p-10 text-center text-muted-foreground">
+            <PenLine className="h-10 w-10 mx-auto mb-3 opacity-30" strokeWidth={1.5} />
+            <p className="text-sm">Não foi possível carregar os exercícios agora. Isso não quer dizer que não haja exercícios — pode ser só a conexão.</p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => setReloadKey((k) => k + 1)}>Tentar novamente</Button>
+          </Card>
         ) : grouped.length === 0 ? (
           <Card className="p-10 text-center text-muted-foreground">
             <PenLine className="h-10 w-10 mx-auto mb-3 opacity-30" strokeWidth={1.5} />
