@@ -31,7 +31,7 @@ export default function LoginPage() {
     } catch { /* sem localStorage, segue */ }
   }, []);
 
-  const { signUp, user, roleChecked, loading: authLoading, status, isSessionHydrated } = useAuth();
+  const { signUp, user, loading: authLoading, status, isSessionHydrated } = useAuth();
   const navigate = useNavigate();
   const savedIdentifier = localStorage.getItem('decode_remember_identifier')
     || localStorage.getItem('decode_remember_email')
@@ -160,7 +160,11 @@ export default function LoginPage() {
   }, [navigate, status]);
 
   useEffect(() => {
-    if (authSettling || status !== 'authenticated' || !user || !roleChecked) return;
+    // Não esperar roleChecked: se a checagem de papel falhar de forma
+    // transitória, ela fica pendente com retry e o aluno autenticado
+    // ficava preso na tela de login. O destino aqui é sempre área do
+    // aluno; a porta da Administração aparece quando o papel resolve.
+    if (authSettling || status !== 'authenticated' || !user) return;
 
     const completeNavigation = () => {
       const params = new URLSearchParams(window.location.search);
@@ -187,7 +191,7 @@ export default function LoginPage() {
 
     const timeout = window.setTimeout(completeNavigation, 850);
     return () => window.clearTimeout(timeout);
-  }, [authSettling, status, user, roleChecked, navigate, submitStatus]);
+  }, [authSettling, status, user, navigate, submitStatus]);
 
   useEffect(() => {
     if (!awaitingSession || authSettling) return;
