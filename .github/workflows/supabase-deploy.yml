@@ -74,11 +74,11 @@ jobs:
 
       - name: Deploy ella-chat
         if: inputs.target == 'ella-chat' || inputs.target == 'migrations-and-ella-chat'
-        run: supabase functions deploy ella-chat --project-ref "$SUPABASE_PROJECT_ID"
+        run: supabase functions deploy --yes ella-chat --project-ref "$SUPABASE_PROJECT_ID"
 
       - name: Deploy generate-weekly-simulado
         if: inputs.target == 'generate-weekly-simulado'
-        run: supabase functions deploy generate-weekly-simulado --project-ref "$SUPABASE_PROJECT_ID"
+        run: supabase functions deploy --yes generate-weekly-simulado --project-ref "$SUPABASE_PROJECT_ID"
 
       - name: Deploy de todas as functions (exceto mcp)
         if: inputs.target == 'functions-all-except-mcp'
@@ -92,7 +92,7 @@ jobs:
               _shared|mcp) echo "Pulando $name"; continue ;;
             esac
             echo "Deployando $name"
-            supabase functions deploy "$name" --project-ref "$SUPABASE_PROJECT_ID"
+            supabase functions deploy --yes "$name" --project-ref "$SUPABASE_PROJECT_ID"
           done
 
       - name: Deploy de todas as functions (incluindo mcp)
@@ -102,7 +102,7 @@ jobs:
           name="$(basename "$dir")"
           if [ "$name" != "_shared" ]; then
             echo "Deployando $name"
-          supabase functions deploy "$name" --project-ref "$SUPABASE_PROJECT_ID"
+          supabase functions deploy --yes "$name" --project-ref "$SUPABASE_PROJECT_ID"
             fi
           done
 
