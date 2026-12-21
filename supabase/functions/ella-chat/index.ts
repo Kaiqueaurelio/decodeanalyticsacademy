@@ -1195,7 +1195,9 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
     const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY");
     if (NVIDIA_API_KEY) providers.push({ name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: NVIDIA_API_KEY, models: ["nvidia/nemotron-3.5-lightning-30b-a3b", "z-ai/glm-5.3-flash"], effort: false });
     // Pergunta curta ("funcionando?"): modelo rápido primeiro e teto de
-    // tokens menor — resposta simples não espera o modelo grande.
+    // tokens menor — mas nunca abaixo de 2048: com teto baixo o modelo
+    // gasta tudo "pensando" (reasoning) e devolve conteúdo vazio, que
+    // virava "(sem resposta)" intermitente no cliente (21/12/2026).
     const lastUserText = [...trimmed].reverse().find((m) => m.role === "user")?.content || "";
     const shortQuestion = lastUserText.trim().length > 0 && lastUserText.trim().length <= 120;
     // Nemotron Lightning primeiro sempre: GLM abortava ~30s em produção.
@@ -1235,7 +1237,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
           messages,
           ...(shortNoTools ? {} : { tools: availableTools, tool_choice: "auto" }),
           stream,
-          max_tokens: shortQuestion ? 512 : 4096,
+          max_tokens: shortQuestion ? 2048 : 4096,
           ...(effort ? { reasoning_effort: effort } : {}),
         }),
       }).finally(() => clearTimeout(timer));
@@ -1341,6 +1343,7 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
 
     // ---------- Modo não-streaming (compatibilidade) ----------
     if (!wantsStream) {
+      let emptyRetries = 0;
       for (let step = 0; step < MAX_STEPS; step++) {
         const r = await requestModel(false);
         if ("errorStatus" in r) {
@@ -1352,6 +1355,15 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
         const data = await r.json();
         const msg = data.choices?.[0]?.message;
         if (!msg) break;
+        if (!msg.tool_calls?.length && !(msg.content ?? "").trim() && emptyRetries < 2) {
+          emptyRetries++;
+          console.log(`[ella-chat] reply vazio model=${currentModel} finish=${data.choices?.[0]?.finish_reason} retry=${emptyRetries}`);
+          if (emptyRetries === 2) {
+            const models = providers[pIdx].models;
+            currentModel = models.find((m) => m !== currentModel) ?? currentModel;
+          }
+          continue;
+        }
         messages.push({ role: "assistant", content: msg.content ?? null, tool_calls: msg.tool_calls });
         const toolCalls = msg.tool_calls ?? [];
         if (!toolCalls.length) {
@@ -1454,6 +1466,8 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
             controller.close();
             return;
           }
+          let emptyRetries = 0;
+          let totalTextOut = "";
           for (let step = 0; step < MAX_STEPS; step++) {
             const r = await requestModel(true);
             if ("errorStatus" in r) {
@@ -1468,6 +1482,8 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
             const toolAcc: Record<number, any> = {};
 
             let finished = false;
+            let finishReason: string | null = null;
+            let reasoningChars = 0;
             while (!finished) {
               const { done, value } = await reader.read();
               if (done) break;
@@ -1481,8 +1497,10 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
                 if (payload === "[DONE]") { finished = true; break; }
                 let chunk: any;
                 try { chunk = JSON.parse(payload); } catch { continue; }
+                if (chunk?.choices?.[0]?.finish_reason) finishReason = chunk.choices[0].finish_reason;
                 const delta = chunk?.choices?.[0]?.delta;
                 if (!delta) continue;
+                if (typeof delta.reasoning_content === "string") reasoningChars += delta.reasoning_content.length;
                 if (typeof delta.content === "string" && delta.content) {
                   textOut += delta.content;
                   emit({ type: "delta", text: delta.content });
@@ -1498,6 +1516,27 @@ Proibido: mencionar "IA", "modelo de linguagem", "Lovable", "Gemini" ou qualquer
             }
 
             const toolCalls = Object.values(toolAcc);
+            totalTextOut += textOut;
+
+            // Stream vazio (headers OK, nenhum delta de conteúdo): o hedge
+            // escolhe pelo header, então um modelo que só "pensou" e não
+            // respondeu vencia e o cliente mostrava "(sem resposta)".
+            // Tenta de novo: 1ª vez mesmo modelo, 2ª o outro modelo.
+            if (!toolCalls.length && !textOut.trim() && !totalTextOut.trim() && emptyRetries < 2) {
+              emptyRetries++;
+              console.log(`[ella-chat] stream vazio model=${currentModel} finish=${finishReason} reasoningChars=${reasoningChars} retry=${emptyRetries}`);
+              if (emptyRetries === 2) {
+                const models = providers[pIdx].models;
+                currentModel = models.find((m) => m !== currentModel) ?? currentModel;
+              }
+              continue;
+            }
+            if (!toolCalls.length && !totalTextOut.trim()) {
+              console.log(`[ella-chat] stream vazio sem retry model=${currentModel} finish=${finishReason} reasoningChars=${reasoningChars}`);
+              emit({ type: "error", error: "Não consegui responder agora. Pergunte de novo em alguns instantes." });
+              break;
+            }
+
             messages.push({ role: "assistant", content: textOut || null, tool_calls: toolCalls.length ? toolCalls : undefined });
 
             if (!toolCalls.length) {

@@ -183,7 +183,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
             if (next[assistantIndex]) {
               next[assistantIndex] = {
                 role: "assistant",
-                content: finalText || "(sem resposta)",
+                content: finalText || "Não consegui responder agora. Pergunte de novo em alguns instantes.",
                 actions,
               };
             }
