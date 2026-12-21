@@ -141,7 +141,7 @@ export default function EventsPage() {
         <h2 className="text-lg font-semibold mb-3">Eventos e prazos cadastrados</h2>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6">
             {[1, 2, 3].map(i => (
               <div key={i} className="h-[280px] rounded-3xl bg-card/20 animate-pulse border border-border/50" />
             ))}

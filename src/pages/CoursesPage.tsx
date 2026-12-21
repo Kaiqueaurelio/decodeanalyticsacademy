@@ -109,7 +109,7 @@ export default function CoursesPage() {
         </div>
 
         <section className="mb-6 overflow-hidden rounded-2xl border border-border bg-card/80 p-5 shadow-sm sm:p-6">
-          <div className="grid gap-5 lg:grid-cols-[1fr_320px] lg:items-end">
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px] lg:items-end">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary">
                 <GraduationCap className="h-3.5 w-3.5" /> Cursos gratuitos externos

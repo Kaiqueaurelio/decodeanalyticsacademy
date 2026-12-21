@@ -1632,7 +1632,7 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
                           value={category}
                           onChange={(e) => setCategory(e.target.value)}
                           placeholder="Nome da disciplina"
-                          className="bg-transparent border-none p-0 text-[11px] font-bold focus:ring-0 min-w-[150px] text-muted-foreground hover:text-foreground transition-colors"
+                          className="bg-transparent border-none p-0 text-[11px] font-bold focus:ring-0 w-full min-w-0 max-w-[150px] text-muted-foreground hover:text-foreground transition-colors"
                         />
                       </div>
 
@@ -1656,7 +1656,7 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
                           onBlur={() => {
                             if (dirtyRef.current) void doSave(true);
                           }}
-                          className="h-9 w-[150px] rounded-lg border border-border/70 bg-background/70 px-3 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/20 cursor-pointer"
+                          className="h-9 w-full max-w-[150px] rounded-lg border border-border/70 bg-background/70 px-3 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/20 cursor-pointer"
                         />
                       </div>
                     </div>

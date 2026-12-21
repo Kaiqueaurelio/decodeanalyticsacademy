@@ -1111,10 +1111,10 @@ export default function ApostilaReaderPage() {
   return (
     <div className="flex h-[calc(100dvh-6rem)] sm:h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-8rem)] min-h-0 w-full max-w-full bg-background text-foreground overflow-hidden flex-col md:flex-row relative">
       {(apostilaStatus === 'em_manutencao' || hasInconsistency) && (
-        <div className="absolute top-0 left-0 right-0 z-[60] bg-amber-500/90 backdrop-blur-md text-black py-2 px-4 flex items-center justify-between animate-in fade-in slide-in-from-top duration-500">
-          <div className="flex items-center gap-2 overflow-hidden">
+        <div className="absolute left-0 right-0 top-0 z-[60] flex flex-wrap items-center justify-between gap-2 bg-amber-500/90 px-3 py-2 text-black backdrop-blur-md animate-in fade-in slide-in-from-top duration-500 sm:px-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <ShieldAlert className="h-4 w-4 shrink-0 animate-pulse" />
-            <span className="text-[11px] font-black uppercase tracking-wider truncate">
+            <span className="min-w-0 text-[11px] font-black uppercase tracking-wider">
               {apostilaStatus === 'em_manutencao' 
                 ? "Este conteúdo está passando por uma revisão de qualidade."
                 : "Inconsistência cronológica detectada. Aguarde a correção do instrutor."}
@@ -1195,10 +1195,10 @@ export default function ApostilaReaderPage() {
 
         {/* Top bar */}
         <div className={cn(
-          "sticky top-0 z-20 flex min-h-16 items-center gap-1.5 border-b border-border/60 bg-background/95 px-2 py-2 backdrop-blur sm:gap-2 sm:px-3 md:min-h-[4.5rem] md:px-5 transition-all duration-500",
+          "sticky top-0 z-20 flex min-h-16 flex-wrap items-center gap-1.5 border-b border-border/60 bg-background/95 px-2 py-2 backdrop-blur sm:gap-2 sm:px-3 md:min-h-[4.5rem] md:flex-nowrap md:px-5 transition-all duration-500",
           focusMode && "opacity-0 pointer-events-none -translate-y-full min-h-0 h-0 border-none"
         )}>
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-card ring-1 ring-primary/50 shadow-[0_0_20px_hsl(var(--primary)/0.35)] sm:h-14 sm:w-14 md:h-16 md:w-16">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-card ring-1 ring-primary/50 min-[400px]:h-11 min-[400px]:w-11 sm:h-14 sm:w-14 md:h-16 md:w-16">
             <img
               src={logoOwl}
               alt="Decode Analytics Academy"
@@ -1626,7 +1626,7 @@ export default function ApostilaReaderPage() {
 
       {/* Ella contextual: trecho selecionado vira contexto de estudos */}
       {activeSelection?.text && (
-        <div className="fixed bottom-24 left-1/2 z-[70] flex -translate-x-1/2 gap-2 md:bottom-8">
+        <div className="fixed bottom-24 left-1/2 z-[70] flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap justify-center gap-2 md:bottom-8">
           <Button
             size="sm"
             onClick={() => {

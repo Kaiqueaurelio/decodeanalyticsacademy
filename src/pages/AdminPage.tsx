@@ -505,7 +505,7 @@ function OverviewTab({ apostilas, exercises, allAnswers, materials, users, setTa
           </div>
           <div className="flex items-center gap-3">
             <Select value={filterSemester} onValueChange={setFilterSemester}>
-              <SelectTrigger className="w-[180px] rounded-2xl bg-card border-primary/20">
+              <SelectTrigger className="w-full max-w-full max-w-[180px] rounded-2xl border-primary/20 bg-card">
                 <GraduationCap className="h-4 w-4 mr-2 text-primary" />
                 <SelectValue placeholder="Semestre" />
               </SelectTrigger>
@@ -2714,7 +2714,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                   <div className="flex items-center gap-2 mb-4 flex-wrap p-2 rounded-lg bg-muted/30 border border-border">
                     <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground px-1">Filtros:</span>
                     <Select value={filterSemester} onValueChange={setFilterSemester}>
-                      <SelectTrigger className="h-7 text-xs w-auto min-w-[140px]"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-7 text-xs w-auto min-w-full max-w-[140px]"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">Todos os semestres</SelectItem>
                         <SelectItem value="none">Sem semestre</SelectItem>
@@ -2722,7 +2722,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                       </SelectContent>
                     </Select>
                     <Select value={filterCourse} onValueChange={setFilterCourse}>
-                      <SelectTrigger className="h-7 text-xs w-auto min-w-[120px]"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-7 text-xs w-auto min-w-full max-w-[120px]"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">Todos os cursos</SelectItem>
                         <SelectItem value="none">Sem curso</SelectItem>
@@ -2732,7 +2732,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                       </SelectContent>
                     </Select>
                     <Select value={filterStatus} onValueChange={(v: any) => setFilterStatus(v)}>
-                      <SelectTrigger className="h-7 text-xs w-auto min-w-[110px]"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-7 text-xs w-auto min-w-full max-w-[110px]"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">Todas</SelectItem>
                         <SelectItem value="published">Publicadas</SelectItem>
@@ -2740,7 +2740,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                       </SelectContent>
                     </Select>
                     <Select value={filterSortKey} onValueChange={(v: any) => setFilterSortKey(v)}>
-                      <SelectTrigger className="h-7 text-xs w-auto min-w-[150px]"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-7 text-xs w-auto min-w-full max-w-[150px]"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="created_desc">Mais recentes cadastradas</SelectItem>
                         <SelectItem value="updated_desc">Data da aula</SelectItem>
@@ -3233,7 +3233,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
 
                 {/* Edit Apostila Dialog */}
                 <Dialog open={!!editingApostila} onOpenChange={(v) => { if (!v) { setEditingApostila(null); setEditExerciseMode('individual'); setEditAiExercises([]); setEditBulkText(''); } }}>
-                  <DialogContent className="max-w-[100vw] w-screen h-screen max-h-screen p-0 gap-0 flex flex-col overflow-hidden rounded-none border-none">
+                  <DialogContent className="flex h-dvh max-h-dvh w-full max-w-full flex-col gap-0 overflow-hidden rounded-none border-none p-0">
                     <DialogHeader className="px-3 sm:px-5 pt-4 sm:pt-5 pb-2 sm:pb-3 border-b border-border shrink-0">
                       <DialogTitle className="text-sm sm:text-base">Editar Apostila</DialogTitle>
                       <Button variant="ghost" size="icon" className="absolute right-4 top-4 h-8 w-8" onClick={() => { setEditingApostila(null); setEditExerciseMode('individual'); setEditAiExercises([]); setEditBulkText(''); }}>

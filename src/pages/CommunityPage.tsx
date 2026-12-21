@@ -265,7 +265,7 @@ export default function CommunityPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)] gap-4">
           {/* Channels sidebar */}
           <aside className={cn(
             "lg:block",
