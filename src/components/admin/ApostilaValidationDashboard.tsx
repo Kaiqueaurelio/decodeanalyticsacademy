@@ -293,7 +293,7 @@ export function ApostilaValidationDashboard({ externalQuery = '' }: { externalQu
               </div>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3 md:grid-cols-5">
             <MetricCard label="Validações" value={dataUnavailable || loading ? '—' : summary.total_runs} icon={<Activity className="h-4 w-4" />} />
             <MetricCard label="Alertas abertos" value={dataUnavailable || loading ? '—' : summary.open_alerts} tone={dataUnavailable ? 'warning' : summary.open_alerts ? 'warning' : 'ok'} icon={<AlertTriangle className="h-4 w-4" />} />
             <MetricCard label="Erros críticos" value={dataUnavailable || loading ? '—' : summary.open_errors} tone={dataUnavailable ? 'warning' : summary.open_errors ? 'error' : 'ok'} icon={<ShieldAlert className="h-4 w-4" />} />

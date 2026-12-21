@@ -96,7 +96,7 @@ export function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-80 p-0 bg-card border-border"
+        className="w-[min(20rem,calc(100vw-1rem))] max-h-[calc(100dvh-1rem)] overflow-y-auto p-0 bg-card border-border"
         sideOffset={8}
       >
         <div className="flex items-center justify-between px-3 py-2 border-b border-border">

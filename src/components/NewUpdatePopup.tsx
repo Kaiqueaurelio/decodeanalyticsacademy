@@ -53,11 +53,11 @@ export function NewUpdatePopup() {
 
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-background/40 backdrop-blur-sm animate-in fade-in duration-300">
-      <Card className="relative w-full max-w-md overflow-hidden border-primary/25 bg-card/95 shadow-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-500">
+      <Card className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden border-primary/25 bg-card/95 shadow-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-500">
         {/* Glow background */}
         <div className="absolute -top-24 -right-24 h-48 w-48 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
         
-        <div className="relative p-6">
+        <div className="relative p-4 sm:p-6">
           <button
             onClick={handleClose}
             className="absolute right-4 top-4 text-muted-foreground hover:text-foreground transition-colors"
@@ -99,7 +99,7 @@ export function NewUpdatePopup() {
             ))}
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button 
               onClick={handleClose}
               className="flex-1 gradient-primary text-primary-foreground font-bold shadow-lg shadow-primary/20"

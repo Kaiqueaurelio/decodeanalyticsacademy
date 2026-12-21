@@ -789,7 +789,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
     return (
       <div className="space-y-4 px-2" role="status" aria-label="Carregando painel administrativo">
         <Skeleton className="h-10 w-72" />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-4 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28 w-full" />)}
         </div>
         {[1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
@@ -1015,7 +1015,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
       </section>
 
       {/* Grid de Métricas Principais - Mais Limpo e Profissional */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 px-2">
+      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-4 gap-4 px-2">
         {cards.map((card) => (
           <motion.div
             key={card.label}
@@ -1732,7 +1732,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
             <ScrollArea className="flex-1 -mx-6 px-6">
               <div className="space-y-5 pb-4">
                 {/* Totais */}
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 min-[400px]:grid-cols-3 gap-3">
                   <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-center">
                     <p className="text-xs text-muted-foreground">Acertos</p>
                     <p className="text-2xl font-bold text-emerald-600">{studentDetail.hits ?? 0}</p>

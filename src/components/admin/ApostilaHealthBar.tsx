@@ -27,7 +27,7 @@ function Chip({ ok, icon: Icon, label, onClick }: { ok: boolean; icon: React.Com
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors',
+        'inline-flex max-w-full flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors break-words',
         ok
           ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/15'
           : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/15',
@@ -69,7 +69,7 @@ export function ApostilaHealthBar({
         ) : (
           <AlertTriangle className="h-4 w-4 text-amber-500" />
         )}
-        <span className="text-xs font-semibold">
+        <span className="text-xs font-semibold break-words">
           {allOk ? 'Pronta para publicar' : 'Pendências detectadas'}
         </span>
       </div>
@@ -79,7 +79,7 @@ export function ApostilaHealthBar({
       <Chip ok={exercisesOk} icon={ListChecks} label={`${exerciseCount} exercícios`} onClick={onFocusExercises} />
       <Chip ok={materialsOk} icon={Paperclip} label={`${materialCount} materiais`} onClick={onFocusMaterials} />
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center gap-2">
         {saving && <span className="text-[10px] text-muted-foreground animate-pulse">Salvando…</span>}
         {!saving && lastSavedAt && (
           <span className="text-[10px] text-muted-foreground">

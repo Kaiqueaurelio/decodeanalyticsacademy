@@ -138,7 +138,7 @@ export function CoverDesignEditor() {
       </CardHeader>
       <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Tabs defaultValue="grade">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="flex w-full flex-wrap">
             <TabsTrigger value="grade">Grade</TabsTrigger>
             <TabsTrigger value="paleta">Paleta</TabsTrigger>
             <TabsTrigger value="tipografia">Tipografia</TabsTrigger>
@@ -228,7 +228,7 @@ export function CoverDesignEditor() {
               <TabsTrigger value="tamanhos">Tamanhos reais</TabsTrigger>
             </TabsList>
             <TabsContent value="amostras" className="pt-4">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-3 gap-3">
                 {previews.map(({ s, uri }) => (
                   <img
                     key={s.title}

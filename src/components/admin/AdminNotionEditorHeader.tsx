@@ -105,7 +105,7 @@ export function ApostilaHealthBar({
           >
             {sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </Button>
-          <div className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs text-muted-foreground whitespace-nowrap">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs text-muted-foreground flex-wrap">
             <span className="hidden sm:inline hover:bg-accent px-1.5 py-0.5 rounded cursor-pointer transition-colors" onClick={() => window.location.href='/admin'}>Admin</span>
             <span className="hidden sm:inline text-muted-foreground/30">/</span>
             <span className="hover:bg-accent px-1.5 py-0.5 rounded cursor-pointer transition-colors font-bold max-w-[150px] truncate">{title || 'Edição'}</span>
@@ -260,7 +260,7 @@ export function ApostilaHealthBar({
       </div>
 
       {/* Secondary Admin Toolbar - ORGANIZED IN 3 GROUPS */}
-      <div className="flex items-center gap-1 px-3 py-1.5 overflow-x-auto scrollbar-none whitespace-nowrap bg-background/95 backdrop-blur-sm border-t border-border/40">
+      <div className="flex items-center gap-1 px-3 py-1.5 overflow-x-auto scrollbar-none max-w-full bg-background/95 backdrop-blur-sm border-t border-border/40">
         
         {/* GRUPO 1 - ESTRUTURA */}
         <div className="flex items-center gap-1 pr-3 border-r border-border/40">

@@ -93,7 +93,7 @@ export function OverallProgressCard({
       <div className="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-accent/10 blur-3xl pointer-events-none" />
 
       <div className="relative">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-primary/15 text-primary flex items-center justify-center">
               <TrendingUp className="h-4 w-4" />
@@ -113,7 +113,7 @@ export function OverallProgressCard({
 
         <div className="grid sm:grid-cols-[auto_1fr] gap-5 items-center">
           {/* Anel geral */}
-          <div className="flex justify-center sm:justify-start gap-4">
+          <div className="flex flex-wrap justify-center sm:justify-start gap-4">
             <CircularProgress value={overallProgress} label="Conteúdo" sublabel="respondido" loading={loading} />
             <CircularProgress value={overallAccuracy} label="Acerto" sublabel="aproveitamento" loading={loading} />
           </div>
@@ -141,7 +141,7 @@ export function OverallProgressCard({
                 return (
                   <div key={g} className="flex items-center gap-2">
                     <span className="text-base w-5 text-center">{meta.icon}</span>
-                    <span className="text-xs font-medium w-20 sm:w-24 truncate" style={{ color: meta.color }}>{g}</span>
+                    <span className="text-xs font-medium min-w-0 flex-1 sm:w-24 sm:flex-none truncate" style={{ color: meta.color }}>{g}</span>
                     <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all duration-700"
