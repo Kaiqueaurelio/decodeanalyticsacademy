@@ -135,7 +135,7 @@ function extractJson(raw: string) {
 }
 
 async function generatePlan(prompt: string) {
-  // Provedor compartilhado: NVIDIA principal, fallback Google → Lovable
+  // Provedor compartilhado NVIDIA-only
   // (antes era só Google direto, gemini-2.0-flash em JSON mode; o prompt já
   // pede "SOMENTE JSON" e o extractJson abaixo continua validando).
   if (!hasAiProvider()) throw new Error("Assistente indisponível: configuração ausente.");

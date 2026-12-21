@@ -158,7 +158,7 @@ serve(async (req) => {
     // 6) Resumo IA dos pontos-chave (best-effort) — provedor compartilhado
     // (NVIDIA principal, com fallback interno do helper).
     let ai_summary = "";
-    let providerUsed: "nvidia" | "google-direct" | "lovable-ai" | "none" = "none";
+    let providerUsed: string = "none";
 
     if (hasAiProvider() && candidates.length > 0) {
       try {

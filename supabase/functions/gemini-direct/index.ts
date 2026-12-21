@@ -1,6 +1,6 @@
 import { getCorsHeaders } from "../_shared/cors.ts";
 // Edge function: chat de IA em streaming SSE no formato OpenAI-compatible
-// (delta.content), via provedor compartilhado (NVIDIA → Google → Lovable).
+// (delta.content), via provedor compartilhado NVIDIA-only.
 // O nome "gemini-direct" é histórico; a NVIDIA é tentada primeiro.
 
 import { aiChatStream, hasAiProvider } from "../_shared/ai-provider.ts";
@@ -29,9 +29,9 @@ Deno.serve(async (req) => {
     // Aceitos por compatibilidade com clientes antigos, mas não selecionam
     // mais o modelo: quem decide provedor/modelo é o ai-provider (NVIDIA primeiro).
     const googleModel: string | undefined = body.googleModel;
-    const lovableModel: string | undefined = body.lovableModel;
+    const legacyModel: string | undefined = body.lovableModel;
     void googleModel;
-    void lovableModel;
+    void legacyModel;
 
     if (messages.length === 0) {
       return new Response(JSON.stringify({ error: "messages é obrigatório" }), {

@@ -63,7 +63,7 @@ REGRAS OBRIGATORIAS:
 
     const userPrompt = `Titulo: ${title || "Sem titulo"}\n\nConteudo da apostila:\n${truncatedContent}\n\nGere ${total} exercicios (${mc} multipla escolha + ${essay} dissertativas) baseados rigorosamente no conteudo acima.`;
 
-    // Provedor compartilhado: NVIDIA principal, fallback Google → Lovable
+    // Provedor compartilhado NVIDIA-only
     // (ordem interna do helper; a preferência preferGoogle não se aplica mais).
     // maxTokens usa o teto generoso que era do caminho Google (total*1200,
     // até 32000) para não truncar explicações detalhadas; o helper garante
