@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { navigateWithViewTransition } from '@/lib/modernizacao';
 import { Trophy } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -31,32 +32,56 @@ export function LigaSemanaCard() {
   const [state, setState] = useState<LeagueState>({ status: 'loading' });
   const bounds = weekBoundsIso();
 
+  const firstLoadRef = useRef(true);
+  const loadLeague = useCallback(async () => {
+    if (!user) return;
+    try {
+      // RPC nova (migration da liga): ainda não está nos tipos gerados.
+      const { data, error } = await (supabase as any)
+        .rpc('get_weekly_leaderboard', { _limit: 50 });
+      if (error || !Array.isArray(data)) {
+        if (firstLoadRef.current) setState({ status: 'pending' });
+        return;
+      }
+      firstLoadRef.current = false;
+      setState({
+        status: 'ready',
+        entries: (data as LeagueEntry[]).map((e) => ({
+          user_id: e.user_id,
+          full_name: e.full_name || 'Aluno',
+          weekly_xp: Number(e.weekly_xp) || 0,
+        })),
+      });
+    } catch {
+      if (firstLoadRef.current) setState({ status: 'pending' });
+    }
+  }, [user]);
+
   useEffect(() => {
     if (!user) return;
-    let active = true;
-    // RPC nova (migration da liga): ainda não está nos tipos gerados.
-    (supabase as any)
-      .rpc('get_weekly_leaderboard', { _limit: 50 })
-      .then(({ data, error }: { data: unknown; error: unknown }) => {
-        if (!active) return;
-        if (error || !Array.isArray(data)) {
-          setState({ status: 'pending' });
-          return;
-        }
-        setState({
-          status: 'ready',
-          entries: (data as LeagueEntry[]).map((e) => ({
-            user_id: e.user_id,
-            full_name: e.full_name || 'Aluno',
-            weekly_xp: Number(e.weekly_xp) || 0,
-          })),
-        });
-      })
-      .catch(() => {
-        if (active) setState({ status: 'pending' });
-      });
-    return () => { active = false; };
-  }, [user]);
+    void loadLeague();
+    // Tempo real sem expor dado novo: o servidor só avisa "a liga mudou"
+    // (broadcast sem nome/XP) e a tela relê a mesma RPC de sempre. Sem a
+    // migration, o fallback de foco/volta/online e o intervalo seguram.
+    const channel = supabase
+      .channel('league-updates')
+      .on('broadcast', { event: 'xp' }, () => { void loadLeague(); })
+      .subscribe();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void loadLeague();
+    };
+    const interval = window.setInterval(() => { void loadLeague(); }, 60_000);
+    window.addEventListener('focus', loadLeague);
+    window.addEventListener('online', loadLeague);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      void supabase.removeChannel(channel);
+      window.clearInterval(interval);
+      window.removeEventListener('focus', loadLeague);
+      window.removeEventListener('online', loadLeague);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [user, loadLeague]);
 
   const myEntry = state.status === 'ready' ? state.entries.find((e) => e.user_id === user?.id) : undefined;
   const myXp = myEntry?.weekly_xp ?? 0;
@@ -78,7 +103,7 @@ export function LigaSemanaCard() {
       </div>
 
       {state.status === 'loading' && (
-        <p className="mt-3 text-sm text-muted-foreground">Carregando a liga…</p>
+        <p className="mt-3 text-sm text-muted-foreground" role="status" aria-live="polite">Carregando a liga…</p>
       )}
 
       {state.status === 'pending' && (
@@ -88,7 +113,7 @@ export function LigaSemanaCard() {
             ganhar de segunda a domingo — a primeira semana pode ser parcial. Seu XP total
             continua valendo no Ranking Global.
           </p>
-          <Button size="sm" variant="outline" className="mt-3" onClick={() => navigate('/exercicios')}>
+          <Button size="sm" variant="outline" className="mt-3" onClick={() => navigateWithViewTransition(navigate, '/exercicios')}>
             Fazer exercícios
           </Button>
         </div>

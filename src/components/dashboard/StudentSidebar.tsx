@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { navigateWithViewTransition } from '@/lib/modernizacao';
 import {
   Home,
   BookOpen,
@@ -178,7 +179,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggle }: Side
 
   const handleNav = (to: string) => {
     const [path, hash] = to.split('#');
-    navigate(to);
+    navigateWithViewTransition(navigate, to);
     onNavigate?.();
     if (location.pathname === path) {
       // Já estamos na página: o roteador não rola sozinho.

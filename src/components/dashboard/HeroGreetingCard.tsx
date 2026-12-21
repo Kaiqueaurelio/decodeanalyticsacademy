@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Trophy, Target, Zap, PenLine, ArrowRight, MessageCircle, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { navigateWithViewTransition } from '@/lib/modernizacao';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useContinueWhereLeft } from '@/hooks/useContinueWhereLeft';
@@ -242,7 +243,7 @@ export function HeroGreetingCard({
                   if (ella.actionHref.startsWith('/dashboard#')) {
                     document.getElementById('minhas-disciplinas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   } else {
-                    navigate(ella.actionHref);
+                    navigateWithViewTransition(navigate, ella.actionHref);
                   }
                 }}
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
@@ -261,7 +262,7 @@ export function HeroGreetingCard({
             </button>
             <button
               type="button"
-              onClick={() => navigate('/ella')}
+              onClick={() => navigateWithViewTransition(navigate, '/ella')}
               className="inline-flex items-center gap-2 rounded-xl border border-border/70 bg-background/50 px-3.5 py-2.5 text-xs font-bold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <MessageCircle className="h-3.5 w-3.5 text-accent" />

@@ -8,7 +8,7 @@ interface LoginSplitLayoutProps {
 
 export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ children }) => {
   return (
-    <div className="relative min-h-screen flex items-stretch overflow-hidden bg-[#050508]">
+    <div className="relative min-h-dvh flex items-stretch overflow-hidden bg-[#050508]">
       <CyberBackground />
       
       {/* Left side: Visuals / Branding */}

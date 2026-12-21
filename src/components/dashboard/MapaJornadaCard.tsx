@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { navigateWithViewTransition } from '@/lib/modernizacao';
 import { Check, Circle, CircleDot, Map as MapIcon } from 'lucide-react';
 import { journeySteps, type JourneyState } from '@/lib/gamificacao';
 
@@ -113,7 +114,7 @@ export function MapaJornadaCard({ apostilas, readingProgress }: Props) {
             </span>
             <button
               type="button"
-              onClick={() => navigate(`/reader/${step.id}`)}
+              onClick={() => navigateWithViewTransition(navigate, `/reader/${step.id}`)}
               className="min-w-0 flex-1 rounded-lg px-2 py-1 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label={`Abrir apostila ${step.title} (${STATE_LABEL[step.state]})`}
             >

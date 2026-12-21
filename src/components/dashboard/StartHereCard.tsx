@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { navigateWithViewTransition } from '@/lib/modernizacao';
 import { BookOpen, Check, MessageCircle, PenLine, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -33,14 +34,14 @@ export function StartHereCard({ apostilasIniciadas, answeredExercises }: Props) 
       hint: 'Escolha uma matéria e comece a ler',
       done: apostilasIniciadas > 0,
       icon: BookOpen,
-      action: () => navigate('/dashboard#minhas-disciplinas'),
+      action: () => navigateWithViewTransition(navigate, '/dashboard#minhas-disciplinas'),
     },
     {
       label: 'Fazer 5 exercícios',
       hint: answeredExercises > 0 ? `${Math.min(answeredExercises, 5)} de 5 feitos` : 'Pratique o que leu',
       done: answeredExercises >= 5,
       icon: PenLine,
-      action: () => navigate('/exercicios'),
+      action: () => navigateWithViewTransition(navigate, '/exercicios'),
     },
     {
       label: 'Perguntar pra Ella',
@@ -50,7 +51,7 @@ export function StartHereCard({ apostilasIniciadas, answeredExercises }: Props) 
       action: () => {
         localStorage.setItem(ELLA_KEY, 'true');
         setEllaDone(true);
-        navigate('/ella');
+        navigateWithViewTransition(navigate, '/ella');
       },
     },
   ];
