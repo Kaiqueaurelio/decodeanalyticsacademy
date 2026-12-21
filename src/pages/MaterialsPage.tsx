@@ -162,10 +162,12 @@ function AudioPlayer({ url, title }: { url: string; title: string }) {
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-2 min-[400px]:gap-4">
-        <button onClick={() => skip(-15)} className="p-2 rounded-full hover:bg-primary/10 transition-colors">
+        <button type="button" aria-label="Voltar 15 segundos" onClick={() => skip(-15)} className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-primary/10 transition-colors">
           <SkipBack className="h-4 w-4 text-muted-foreground" />
         </button>
         <button
+          type="button"
+          aria-label={playing ? 'Pausar áudio' : 'Ouvir áudio'}
           onClick={toggle}
           disabled={error}
           className="p-3 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition-colors shadow-lg disabled:opacity-50"
@@ -178,10 +180,10 @@ function AudioPlayer({ url, title }: { url: string; title: string }) {
             <Play className="h-5 w-5 ml-0.5" />
           )}
         </button>
-        <button onClick={() => skip(15)} className="p-2 rounded-full hover:bg-primary/10 transition-colors">
+        <button type="button" aria-label="Avançar 15 segundos" onClick={() => skip(15)} className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-primary/10 transition-colors">
           <SkipForward className="h-4 w-4 text-muted-foreground" />
         </button>
-        <button onClick={toggleMute} className="p-2 rounded-full hover:bg-primary/10 transition-colors ml-1">
+        <button type="button" aria-label={muted ? 'Ativar som' : 'Silenciar'} onClick={toggleMute} className="ml-1 flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-primary/10 transition-colors">
           {muted ? <VolumeX className="h-4 w-4 text-muted-foreground" /> : <Volume2 className="h-4 w-4 text-muted-foreground" />}
         </button>
         <Slider
@@ -328,7 +330,7 @@ function ImageViewer({ url, title }: { url: string; title: string }) {
 
       {fullscreen && (
         <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setFullscreen(false)}>
-          <button className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white">
+          <button type="button" aria-label="Fechar imagem ampliada" className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white">
             <X className="h-5 w-5" />
           </button>
           <AppImage src={url} alt={title} className="max-w-full max-h-full object-contain" fallbackClassName="w-full h-48" />

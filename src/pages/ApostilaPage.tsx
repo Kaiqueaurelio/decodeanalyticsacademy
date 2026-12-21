@@ -581,7 +581,7 @@ export default function ApostilaPage({ tab, setTab }: Props) {
         <div className={`w-full max-w-7xl mx-auto px-3 sm:px-4 ${focusMode ? 'py-2' : 'py-4'} animate-content-show`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="text-xs gap-1.5 hover-lift">
-              <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao Dashboard
+              <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao início
             </Button>
             <Button
               variant="default"

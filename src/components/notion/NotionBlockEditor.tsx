@@ -61,7 +61,7 @@ export function NotionBlockEditor({ blocks, onChange, readOnly = false }: Notion
             <div className="absolute -left-10 top-2 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-6 w-6">
+                  <Button variant="ghost" size="icon" className="h-6 w-6" aria-label="Adicionar bloco" title="Adicionar bloco">
                     <Plus className="h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>

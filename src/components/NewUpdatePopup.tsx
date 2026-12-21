@@ -59,8 +59,10 @@ export function NewUpdatePopup() {
         
         <div className="relative p-4 sm:p-6">
           <button
+            type="button"
+            aria-label="Fechar aviso"
             onClick={handleClose}
-            className="absolute right-4 top-4 text-muted-foreground hover:text-foreground transition-colors"
+            className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="h-4 w-4" />
           </button>

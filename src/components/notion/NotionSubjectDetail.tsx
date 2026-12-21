@@ -107,7 +107,7 @@ export function NotionSubjectDetail({ subject }: Props) {
             <Menu className="h-5 w-5" />
           </Button>
           <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground overflow-hidden">
-            <span className="hover:text-foreground cursor-pointer transition-colors whitespace-nowrap" onClick={() => navigate('/dashboard')}>Dashboard</span>
+            <button type="button" className="hover:text-foreground transition-colors whitespace-nowrap rounded px-1 py-2 -my-2" onClick={() => navigate('/dashboard')}>Início</button>
             <ChevronRight className="h-3 w-3 shrink-0" />
             <span className="text-foreground truncate font-bold capitalize">{subject.title.replace(/_/g, ' ').toLowerCase()}</span>
           </div>

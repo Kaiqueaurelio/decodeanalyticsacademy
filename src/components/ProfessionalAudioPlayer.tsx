@@ -316,6 +316,7 @@ export function ProfessionalAudioPlayer({
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 rounded-lg hover:bg-background"
+                aria-label={isMuted || volume === 0 ? 'Ativar som' : 'Silenciar'}
                 onClick={toggleMute}
               >
                 {isMuted || volume === 0 ? <VolumeX className="w-4 h-4 text-muted-foreground" /> : volume < 0.5 ? <Volume1 className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}

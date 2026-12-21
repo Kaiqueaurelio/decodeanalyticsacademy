@@ -438,8 +438,8 @@ export function MarkdownEditor({
         <div className="flex sm:hidden items-center gap-1 border-l border-border/40 pl-1 ml-1">
           <Sheet open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
             <SheetTrigger asChild>
-              <button className="text-[10px] font-bold px-2 py-1 rounded-md text-muted-foreground hover:bg-accent/10">
-                <ListTree className="h-3 w-3" />
+              <button type="button" aria-label="Abrir sumário" className="flex min-h-10 min-w-10 items-center justify-center rounded-md px-2 text-muted-foreground hover:bg-accent/10">
+                <ListTree className="h-4 w-4" />
               </button>
             </SheetTrigger>
             <SheetContent side="left" className="p-0 w-[280px]">
@@ -449,8 +449,8 @@ export function MarkdownEditor({
           
           <Sheet open={mobileInspectorOpen} onOpenChange={setMobileInspectorOpen}>
             <SheetTrigger asChild>
-              <button className="text-[10px] font-bold px-2 py-1 rounded-md text-muted-foreground hover:bg-accent/10">
-                <Wand2 className="h-3 w-3" />
+              <button type="button" aria-label="Abrir propriedades" className="flex min-h-10 min-w-10 items-center justify-center rounded-md px-2 text-muted-foreground hover:bg-accent/10">
+                <Wand2 className="h-4 w-4" />
               </button>
             </SheetTrigger>
             <SheetContent side="right" className="p-0 w-[280px]">

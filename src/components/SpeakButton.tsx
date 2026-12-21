@@ -236,6 +236,7 @@ export function SpeakButton({ getText, label = 'Ouvir em voz', className = '', s
           onClick={stop}
           className={`inline-flex items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md hover:brightness-110 transition-all ${size === 'lg' ? 'h-11 w-11' : 'h-9 w-9'}`}
           title="Parar leitura"
+          aria-label="Parar leitura"
         >
           <Square className={iconCls} />
         </button>

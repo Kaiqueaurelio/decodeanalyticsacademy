@@ -427,7 +427,7 @@ export default function ExercisesPage() {
                     <RotateCcw className="h-3.5 w-3.5" /> Refazer
                   </Button>
                   <Button size="sm" onClick={() => navigate('/dashboard')} className="gradient-primary text-primary-foreground gap-1.5">
-                    <Award className="h-3.5 w-3.5" /> Dashboard
+                    <Award className="h-3.5 w-3.5" /> Início
                   </Button>
                 </div>
               </div>

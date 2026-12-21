@@ -147,7 +147,7 @@ export default function NotebookPage() {
           <div className="space-y-2">
             <div className="flex items-center justify-between px-2">
               <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Páginas</h3>
-              <Button variant="ghost" size="icon" className="h-5 w-5" onClick={createPage}><Plus className="h-3 w-3" /></Button>
+              <Button variant="ghost" size="icon" className="h-5 w-5" aria-label="Nova página" title="Nova página" onClick={createPage}><Plus className="h-3 w-3" /></Button>
             </div>
             <div className="space-y-1">
               {pages.map(page => (
