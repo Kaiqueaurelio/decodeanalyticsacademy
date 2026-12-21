@@ -24,6 +24,7 @@ on:
           - ella-chat
           - generate-weekly-simulado
           - functions-all-except-mcp
+          - functions-all
           - migrations
           - migrations-and-ella-chat
           - migrations-and-functions-all          
@@ -64,6 +65,7 @@ jobs:
           version: latest
 
       - name: Linkar o projeto
+        if: inputs.target == 'migrations' || inputs.target == 'migrations-and-ella-chat' || inputs.target == 'migrations-and-functions-all'
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
 
       - name: Aplicar migrations
@@ -94,7 +96,7 @@ jobs:
           done
 
       - name: Deploy de todas as functions (incluindo mcp)
-        if: inputs.target == 'migrations-and-functions-all'
+        if: inputs.target == 'functions-all' || inputs.target == 'migrations-and-functions-all'
         run: |
           for dir in supabase/functions/*/; do
           name="$(basename "$dir")"
