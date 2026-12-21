@@ -20,7 +20,7 @@ const auth = { oauth: { issuer: (config) => config } };
 import { createClient } from "npm:@supabase/supabase-js@^2.102.1";
 import { z } from "npm:zod@^4.4.3";
 function sb(ctx) {
-  return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
+  return createClient(Deno.env.get("SUPABASE_URL"), (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")), {
     global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
@@ -53,7 +53,7 @@ var list_apostilas_default = defineTool({
 import { createClient as createClient2 } from "npm:@supabase/supabase-js@^2.102.1";
 import { z as z2 } from "npm:zod@^4.4.3";
 function sb2(ctx) {
-  return createClient2(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
+  return createClient2(Deno.env.get("SUPABASE_URL"), (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")), {
     global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
@@ -84,7 +84,7 @@ ${data.content ?? ""}` }],
 import { createClient as createClient3 } from "npm:@supabase/supabase-js@^2.102.1";
 import { z as z3 } from "npm:zod@^4.4.3";
 function sb3(ctx) {
-  return createClient3(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
+  return createClient3(Deno.env.get("SUPABASE_URL"), (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")), {
     global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
@@ -114,7 +114,7 @@ var list_upcoming_exams_default = defineTool3({
 import { createClient as createClient4 } from "npm:@supabase/supabase-js@^2.102.1";
 import { z as z4 } from "npm:zod@^4.4.3";
 function sb4(ctx) {
-  return createClient4(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
+  return createClient4(Deno.env.get("SUPABASE_URL"), (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")), {
     global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
@@ -141,7 +141,7 @@ var list_announcements_default = defineTool4({
 // src/lib/mcp/tools/list-free-courses.ts
 import { createClient as createClient5 } from "npm:@supabase/supabase-js@^2.102.1";
 function sb5(ctx) {
-  return createClient5(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
+  return createClient5(Deno.env.get("SUPABASE_URL"), (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")), {
     global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
@@ -167,7 +167,7 @@ var list_free_courses_default = defineTool5({
 import { createClient as createClient6 } from "npm:@supabase/supabase-js@^2.102.1";
 import { z as z5 } from "npm:zod@^4.4.3";
 function sb6(ctx) {
-  return createClient6(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
+  return createClient6(Deno.env.get("SUPABASE_URL"), (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")), {
     global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
@@ -198,7 +198,7 @@ var list_my_flashcards_default = defineTool6({
 import { createClient as createClient7 } from "npm:@supabase/supabase-js@^2.102.1";
 import { z as z6 } from "npm:zod@^4.4.3";
 function sb7(ctx) {
-  return createClient7(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
+  return createClient7(Deno.env.get("SUPABASE_URL"), (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")), {
     global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
@@ -227,7 +227,7 @@ var create_flashcard_default = defineTool7({
 // src/lib/mcp/tools/my-progress.ts
 import { createClient as createClient8 } from "npm:@supabase/supabase-js@^2.102.1";
 function sb8(ctx) {
-  return createClient8(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
+  return createClient8(Deno.env.get("SUPABASE_URL"), (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")), {
     global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
@@ -281,8 +281,6 @@ var mcp_default = defineMcp({
     my_progress_default
   ]
 });
-
-Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));
 
 // ---- Servidor JSON-RPC próprio ----
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
