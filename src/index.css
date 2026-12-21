@@ -1797,3 +1797,29 @@ main li { border-color: hsl(var(--border) / 0.6); }
 article, .prose { line-height: 1.7; }
 button[class*="bg-primary"] { font-weight: 600; box-shadow: 0 2px 0 hsl(var(--primary) / 0.35); }
 button[class*="bg-primary"]:active { box-shadow: none; transform: translateY(1px); }
+
+/* Modernização 20/12/2026: sensação de app nativo sem enfeite.
+   View Transitions só onde o navegador sustenta; movimento reduzido desliga. */
+@keyframes academy-route-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes academy-route-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+::view-transition-old(root) {
+  animation: academy-route-out 120ms ease-out both;
+}
+::view-transition-new(root) {
+  animation: academy-route-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+button, a, [role="button"], input, select, textarea {
+  touch-action: manipulation;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

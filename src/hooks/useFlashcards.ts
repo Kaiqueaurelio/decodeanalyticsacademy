@@ -4,6 +4,7 @@ import { useAuth } from './useAuth';
 import { toast } from 'sonner';
 import { isTestFlashcard } from '@/lib/student-stats';
 import { srsNextIntervalDays } from '@/lib/study-increments';
+import { createTimeoutSignal } from '@/lib/modernizacao';
 
 export type Flashcard = {
   id: string;
@@ -55,15 +56,14 @@ export const useFlashcards = () => {
     }
 
     setLoading(true);
-    const requestController = new AbortController();
-    const requestTimeout = window.setTimeout(() => requestController.abort(), 12_000);
+    const requestTimeout = createTimeoutSignal(12_000);
     try {
       const { data, error } = await supabase
         .from('flashcards')
         .select('id, front, back, next_review, interval_days, apostila_id, created_at')
         .eq('user_id', userId)
         .order('created_at', { ascending: true })
-        .abortSignal(requestController.signal);
+        .abortSignal(requestTimeout.signal);
 
       if (error) throw error;
       // Cartões semeados de teste ([Teste SRS]) não são do aluno: fora da tela.
@@ -71,7 +71,7 @@ export const useFlashcards = () => {
       setAllCards(mapped);
       setCards(mapped.filter(isDue));
     } catch (error) {
-      const wasAborted = requestController.signal.aborted;
+      const wasAborted = requestTimeout.signal.aborted;
       if (!wasAborted) console.error('Erro ao buscar flashcards:', error);
       toast.error(wasAborted
         ? 'A busca de flashcards demorou demais. Tente novamente.'
@@ -79,7 +79,7 @@ export const useFlashcards = () => {
       setCards([]);
       setAllCards([]);
     } finally {
-      window.clearTimeout(requestTimeout);
+      requestTimeout.cleanup();
       setLoading(false);
     }
   }, [userId]);
@@ -94,6 +94,14 @@ export const useFlashcards = () => {
     nextReview.setDate(nextReview.getDate() + daysToAdd);
     const nextReviewIso = nextReview.toISOString();
 
+    // Otimista: o cartão sai da fila na hora; se o servidor recusar,
+    // volta exatamente como estava e o aluno é avisado.
+    const previousCards = cards;
+    const previousAllCards = allCards;
+    setCards((previous) => previous.filter((card) => card.id !== cardId));
+    setAllCards((previous) => previous.map((card) => (
+      card.id === cardId ? { ...card, next_review: nextReviewIso, interval_days: daysToAdd } : card
+    )));
     try {
       const { error } = await supabase
         .from('flashcards')
@@ -107,15 +115,13 @@ export const useFlashcards = () => {
         .eq('user_id', userId);
 
       if (error) throw error;
-      setCards((previous) => previous.filter((card) => card.id !== cardId));
-      setAllCards((previous) => previous.map((card) => (
-        card.id === cardId ? { ...card, next_review: nextReviewIso, interval_days: daysToAdd } : card
-      )));
       toast.success(daysToAdd === 1 ? 'Card revisado! Volta amanhã.' : `Card revisado! Volta em ${daysToAdd} dias.`);
       return true;
     } catch (error) {
       console.error('Erro ao atualizar card:', error);
-      toast.error('Erro ao atualizar card');
+      setCards(previousCards);
+      setAllCards(previousAllCards);
+      toast.error('Não foi possível salvar a revisão. O cartão voltou para a fila.');
       return false;
     }
   };

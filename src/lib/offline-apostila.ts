@@ -72,3 +72,21 @@ export async function loadApostilaOffline(
     return null;
   }
 }
+
+export async function listOfflineApostilas(userId: string): Promise<OfflineApostilaSnapshot[]> {
+  try {
+    const db = await openDb();
+    const result = await new Promise<OfflineApostilaSnapshot[]>((resolve, reject) => {
+      const req = db.transaction(STORE, "readonly").objectStore(STORE).getAll();
+      req.onsuccess = () => resolve(
+        ((req.result as OfflineApostilaSnapshot[]) || [])
+          .filter((snapshot) => snapshot.key.startsWith(`${userId}:`)),
+      );
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return result;
+  } catch {
+    return [];
+  }
+}

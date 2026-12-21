@@ -9,6 +9,8 @@
  * Tudo roda client-side, sem dependências externas.
  */
 
+import { createTimeoutSignal } from './modernizacao';
+
 export type ResourceKind = 'image' | 'font' | 'stylesheet' | 'script' | 'icon' | 'other';
 
 export type ResourceCheck = {
@@ -138,20 +140,19 @@ export function collectTargets(): Target[] {
 /** Faz HEAD (com fallback para GET Range) e devolve o status HTTP. */
 async function probe(url: string): Promise<{ status: number; detalhe?: string }> {
   const attempt = async (method: 'HEAD' | 'GET'): Promise<{ status: number; detalhe?: string }> => {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 10000);
+    const timeout = createTimeoutSignal(10000);
     try {
       const res = await fetch(url, {
         method,
         cache: 'no-cache',
-        signal: ctrl.signal,
+        signal: timeout.signal,
         headers: method === 'GET' ? { Range: 'bytes=0-0' } : undefined,
       });
       return { status: res.status };
     } catch (err) {
       return { status: 0, detalhe: err instanceof Error ? err.message : 'Falha de rede/CORS' };
     } finally {
-      clearTimeout(timer);
+      timeout.cleanup();
     }
   };
 
