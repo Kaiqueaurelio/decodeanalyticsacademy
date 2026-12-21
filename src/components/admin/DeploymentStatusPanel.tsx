@@ -189,7 +189,7 @@ export function DeploymentStatusPanel() {
             <CardHeader className="pb-3">
               <CardTitle className="text-lg font-bold flex items-center gap-2 text-emerald-500">
                 <Database className="h-5 w-5" />
-                Infraestrutura Lovable Cloud
+                Infraestrutura Supabase
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">

@@ -1,4 +1,4 @@
-import { auth, defineMcp } from "@lovable.dev/mcp-js";
+import { auth, defineMcp } from "./define";
 import listApostilas from "./tools/list-apostilas";
 import getApostila from "./tools/get-apostila";
 import listUpcomingExams from "./tools/list-upcoming-exams";

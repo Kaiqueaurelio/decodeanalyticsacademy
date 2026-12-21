@@ -11,8 +11,9 @@ import { toast } from 'sonner';
 // Estado real dos provedores (13/12/2026):
 // - Ella (ella-chat): somente NVIDIA, chave no segredo NVIDIA_API_KEY do
 //   Supabase. Não há chave Google/Lovable no caminho da Ella.
-// - Demais funções de IA de texto: _shared/ai-provider.ts, NVIDIA primeiro;
-//   Google/Lovable só entram se as chaves deles existirem nos segredos.
+// - Demais funções de IA de texto: _shared/ai-provider.ts, somente NVIDIA;
+//   as reservas Google/Lovable foram removidas em 15/12/2026 e as chaves
+//   antigas não são lidas.
 // A antiga preferência "chave própria (Google)" não é mais lida por nenhuma
 // função, por isso não existe mais interruptor nesta tela: mostrar um
 // controle que não muda nada seria enganar quem administra.
@@ -143,8 +144,7 @@ export function AIProviderSettings() {
 
           <p className="text-xs text-muted-foreground">
             Exercícios gerados, resumos, plano de estudos e demais funções de texto usam o
-            provedor compartilhado: NVIDIA primeiro; Google ou Lovable só respondem se as
-            chaves deles estiverem configuradas e a NVIDIA falhar.
+            provedor compartilhado somente NVIDIA, com a mesma chave do Supabase.
           </p>
 
           <div className="space-y-3 p-4 rounded-lg border-2 border-primary/40 bg-primary/5">
