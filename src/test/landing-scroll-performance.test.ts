@@ -1,0 +1,68 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+/**
+ * Guardas de performance da landing ao rolar (21/12/2026):
+ * seção pré-carrega antes de entrar na tela, animação dispara cedo
+ * e termina rápido, e o pacote inicial não arrasta PDF/gráficos.
+ */
+function read(file: string) {
+  return readFileSync(resolve(process.cwd(), file), 'utf8');
+}
+
+describe('landing rápida ao rolar', () => {
+  it('seção preguiçosa começa a carregar bem antes do viewport', () => {
+    const deferred = read('src/components/DeferredSection.tsx');
+    expect(deferred).toContain("rootMargin = '1200px 0px'");
+  });
+
+  it('Reveal dispara antes de entrar e anima em 0.35s com delay limitado', () => {
+    const reveal = read('src/components/Reveal.tsx');
+    expect(reveal).toContain("rootMargin: '0px 0px 160px 0px'");
+    expect(reveal).toContain('opacity 0.25s');
+    expect(reveal).toContain('Math.min(delay, 120)');
+    expect(reveal).not.toContain('-40px');
+  });
+
+  it('landing usa logo leve e distância/delay curtos', () => {
+    const landing = read('src/pages/LandingPage.tsx');
+    expect(landing).toContain('owl-icon-144.webp');
+    expect(landing).not.toContain("from '@/assets/owl-icon.png'");
+    expect(landing).toContain('distance={24}');
+  });
+
+  it('seções da landing não esperam entrar fundo na tela para animar', () => {
+    for (const file of [
+      'src/components/landing/EllaFeatureSection.tsx',
+      'src/components/landing/AppShowcaseSection.tsx',
+    ]) {
+      const source = read(file);
+      expect(source).not.toMatch(/margin: '-\d+px'/);
+      expect(source).toContain("margin: '80px'");
+    }
+  });
+
+  it('tour do app prefere o vídeo leve e imagens têm dimensões', () => {
+    const showcase = read('src/components/landing/AppShowcaseSection.tsx');
+    expect(showcase.indexOf('decode-app-tour.webm')).toBeLessThan(
+      showcase.indexOf('decode-app-tour.mp4'),
+    );
+    const ella = read('src/components/landing/EllaFeatureSection.tsx');
+    expect(ella).toContain('decoding="async"');
+    expect(ella).toContain('width={384}');
+  });
+
+  it('visitante sem sessão não pré-carrega telas internas pesadas', () => {
+    const main = read('src/main.tsx');
+    expect(main).toContain('hasSession');
+    expect(main).toContain("key.includes('auth-token')");
+  });
+
+  it('utilitários compartilhados não arrastam gráficos/PDF para o pacote inicial', () => {
+    const vite = read('vite.config.ts');
+    expect(vite).toContain('vendor-utils');
+    expect(vite).toContain('clsx|tailwind-merge|class-variance-authority');
+    expect(vite).toContain('vite/preload-helper');
+  });
+});
