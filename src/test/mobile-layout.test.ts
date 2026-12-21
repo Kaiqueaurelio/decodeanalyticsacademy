@@ -138,7 +138,8 @@ describe('topbar desktop com sidebar expandida', () => {
   });
 
   it('permite que a busca encolha sem esmagar os controles laterais', () => {
-    expect(topbar).toContain('min-w-0 flex-1 basis-0 max-w-2xl');
+    expect(topbar).toContain('order-last min-w-0 basis-full max-w-2xl');
+    expect(topbar).toContain('sm:order-none sm:flex-1 sm:basis-0');
     expect(topbar).toContain('ml-auto flex shrink-0 items-center');
   });
 });

@@ -2232,7 +2232,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
             {!initialLoaded && ['apostilas', 'cc-apostilas', 'enem-apostilas', 'exercises', 'materials', 'users'].includes(tab) ? (
               <div className="space-y-3" role="status" aria-label="Carregando dados da administração">
                 <Skeleton className="h-10 w-64" />
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3 lg:grid-cols-4">
                   {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-24 w-full" />)}
                 </div>
                 {[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
@@ -3953,7 +3953,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
                 )}
 
                 {/* Stats */}
-                <div className="grid gap-3 grid-cols-3">
+                <div className="grid gap-3 grid-cols-1 min-[400px]:grid-cols-3">
                   <Card>
                     <CardContent className="p-4 text-center">
                       <p className="text-2xl font-bold text-foreground">{realUsers.length}</p>
@@ -4418,7 +4418,7 @@ function AdminPasswordResetMenu({ user }: { user: { user_id: string; email: stri
             <div className="text-xs text-muted-foreground">
               Usuário: <span className="font-medium text-foreground">{user.full_name || user.email}</span>
               <br />
-              <span className="font-mono">{user.email}</span>
+              <span className="font-mono break-all">{user.email}</span>
             </div>
             <div>
               <Label className="text-xs">Nova senha</Label>
@@ -4450,7 +4450,7 @@ function AdminPasswordResetMenu({ user }: { user: { user_id: string; email: stri
                 autoComplete="new-password"
               />
             </div>
-            <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <Button type="button" size="sm" variant="ghost" className="text-xs" onClick={generateSuggested}>
                 <PenTool className="h-3.5 w-3.5 mr-1.5" /> Gerar senha forte
               </Button>

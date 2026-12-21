@@ -674,8 +674,8 @@ export default function LandingPage() {
                     <span className="text-[10px] ml-2 uppercase tracking-wider" style={{ color: '#475569' }}>Decode Analytics Dashboard</span>
                   </div>
                 </div>
-                <div className="p-6 md:p-8">
-                  <div className="grid grid-cols-3 gap-4 mb-6">
+                <div className="p-4 sm:p-6 md:p-8">
+                  <div className="grid grid-cols-1 min-[400px]:grid-cols-3 gap-4 mb-6">
                     {[
                       { label: 'Apostilas Lidas', value: '12', change: '+3 esta semana' },
                       { label: 'XP Total', value: '2,450', change: 'Nível 8' },

@@ -371,7 +371,7 @@ export default function DashboardPage() {
           initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
           transition={prefersReducedMotion ? undefined : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto w-full max-w-[1440px] flex-1 animate-content-show space-y-6 px-4 py-6 pb-20 sm:px-6 lg:px-8 lg:py-8"
+          className="mx-auto w-full max-w-[1440px] flex-1 animate-content-show space-y-6 px-4 pt-6 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8 lg:py-8"
         >
           {profile && !profile.full_name?.trim() && (
             <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">

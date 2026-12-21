@@ -69,3 +69,38 @@ describe('responsividade total', () => {
     }
   });
 });
+
+describe('responsividade complementar', () => {
+  it('topbar põe a busca em segunda linha abaixo de sm', () => {
+    const topbar = read('src/components/dashboard/DashboardTopbar.tsx');
+    expect(topbar).toContain('order-last');
+    expect(topbar).toContain('basis-full');
+    expect(topbar).toContain('sm:basis-0');
+  });
+
+  it('popover, hover-card e sino têm teto de viewport', () => {
+    expect(read('src/components/ui/popover.tsx')).toContain('calc(100vw-1rem)');
+    expect(read('src/components/ui/hover-card.tsx')).toContain('calc(100vw-1rem)');
+    expect(read('src/components/NotificationBell.tsx')).toContain('w-[min(20rem,calc(100vw-1rem))]');
+  });
+
+  it('posição salva da Ella é limitada ao montar', () => {
+    const ella = read('src/components/ella/EllaSidebar.tsx');
+    expect(ella).toContain('limita ao montar');
+    expect(ella).toContain('Math.max(8, window.innerWidth');
+  });
+
+  it('login e landing não espremem em 240px', () => {
+    expect(read('src/pages/LoginPage.tsx')).toContain('min-[400px]:grid-cols-3');
+    expect(read('src/pages/LandingPage.tsx')).toContain('grid-cols-1 min-[400px]:grid-cols-3');
+  });
+
+  it('folha A4 e popup de novidades cabem em tablet e tela baixa', () => {
+    expect(read('src/index.css')).toContain('.editor-page-shell { max-width: 100%; }');
+    expect(read('src/components/NewUpdatePopup.tsx')).toContain('max-h-[calc(100dvh-2rem)]');
+  });
+
+  it('shell do aluno reserva espaço para os fixos no fim da rolagem', () => {
+    expect(read('src/components/dashboard/StudentAppShell.tsx')).toContain('safe-area-inset-bottom');
+  });
+});
