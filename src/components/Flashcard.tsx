@@ -56,28 +56,28 @@ export const Flashcard = ({ question, answer, onRate }: FlashcardProps) => {
               type="button"
               variant="outline" 
               size="sm" 
-              className="min-w-0 gap-1 border-destructive/35 bg-destructive/5 px-2 text-destructive hover:bg-destructive/10"
+              className="min-w-0 flex-col gap-0.5 px-1 py-2 border-destructive/35 bg-destructive/5 text-destructive hover:bg-destructive/10 min-[400px]:flex-row min-[400px]:gap-1 min-[400px]:px-2"
               onClick={(e) => { e.stopPropagation(); onRate('hard'); }}
             >
-              <X className="h-4 w-4 shrink-0" /> <span className="truncate">Difícil</span>
+              <X className="h-4 w-4 shrink-0" /> <span>Difícil</span>
             </Button>
             <Button 
               type="button"
               variant="outline" 
               size="sm" 
-              className="min-w-0 gap-1 border-amber-500/35 bg-amber-500/5 px-2 text-amber-500 hover:bg-amber-500/10"
+              className="min-w-0 flex-col gap-0.5 px-1 py-2 border-amber-500/35 bg-amber-500/5 text-amber-500 hover:bg-amber-500/10 min-[400px]:flex-row min-[400px]:gap-1 min-[400px]:px-2"
               onClick={(e) => { e.stopPropagation(); onRate('medium'); }}
             >
-              <RotateCcw className="h-4 w-4 shrink-0" /> <span className="truncate">Médio</span>
+              <RotateCcw className="h-4 w-4 shrink-0" /> <span>Médio</span>
             </Button>
             <Button 
               type="button"
               variant="outline" 
               size="sm" 
-              className="min-w-0 gap-1 border-emerald-500/35 bg-emerald-500/5 px-2 text-emerald-500 hover:bg-emerald-500/10"
+              className="min-w-0 flex-col gap-0.5 px-1 py-2 border-emerald-500/35 bg-emerald-500/5 text-emerald-500 hover:bg-emerald-500/10 min-[400px]:flex-row min-[400px]:gap-1 min-[400px]:px-2"
               onClick={(e) => { e.stopPropagation(); onRate('easy'); }}
             >
-              <Check className="h-4 w-4 shrink-0" /> <span className="truncate">Fácil</span>
+              <Check className="h-4 w-4 shrink-0" /> <span>Fácil</span>
             </Button>
           </div>
         </Card>

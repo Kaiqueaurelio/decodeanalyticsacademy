@@ -37,7 +37,7 @@ export function CategoryPerformanceChart({ data }: { data: CategoryData[] }) {
       <h3 className="text-xs font-semibold mb-4 flex items-center gap-2">
         <Target className="h-4 w-4 text-primary" /> Desempenho por Apostila
       </h3>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col items-center gap-4 min-[400px]:flex-row">
         <div className="relative">
           <ResponsiveContainer width={120} height={120}>
             <PieChart>
@@ -78,11 +78,11 @@ export function CategoryPerformanceChart({ data }: { data: CategoryData[] }) {
             </div>
           </div>
         </div>
-        <div className="flex-1 space-y-2 min-w-0">
+        <div className="w-full min-w-0 flex-1 space-y-2">
           {chartData.slice(0, 5).map((d, i) => (
             <div key={i} className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-              <span className="text-[11px] truncate flex-1">{d.name}</span>
+              <span className="min-w-0 flex-1 text-[11px]">{d.name}</span>
               <span className="text-[11px] font-bold">{d.pct}%</span>
             </div>
           ))}

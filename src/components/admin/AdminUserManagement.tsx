@@ -145,7 +145,7 @@ export function AdminUserManagement() {
                         value={u.role} 
                         onValueChange={(val) => updateRole(u.user_id, val)}
                       >
-                        <SelectTrigger className="w-[130px] ml-auto h-8 rounded-lg">
+                        <SelectTrigger className="w-full max-w-[130px] ml-auto h-8 rounded-lg">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

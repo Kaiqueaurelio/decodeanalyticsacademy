@@ -108,7 +108,7 @@ export function ApostilaHealthDashboard() {
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-muted-foreground" />
           <Select value={semesterFilter} onValueChange={setSemesterFilter}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-full max-w-[180px]">
               <SelectValue placeholder="Filtrar Semestre" />
             </SelectTrigger>
             <SelectContent>

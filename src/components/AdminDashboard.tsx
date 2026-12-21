@@ -1299,7 +1299,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                     value={filterSemester || 'all'} 
                     onValueChange={(v) => setFilterSemester?.(v)}
                   >
-                    <SelectTrigger className="w-[140px] h-9 bg-white/5 border-white/10 rounded-xl text-xs font-medium">
+                    <SelectTrigger className="w-full max-w-[140px] h-9 bg-white/5 border-white/10 rounded-xl text-xs font-medium">
                       <GraduationCap className="h-3 w-3 mr-2 text-primary" />
                       <SelectValue placeholder="Semestre" />
                     </SelectTrigger>
@@ -1313,7 +1313,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                 )}
 
                 <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                  <SelectTrigger className="w-[160px] h-9 bg-white/5 border-white/10 rounded-xl text-xs">
+                  <SelectTrigger className="w-full max-w-[160px] h-9 bg-white/5 border-white/10 rounded-xl text-xs">
                     <SelectValue placeholder="Categoria" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover/90 backdrop-blur-xl border-white/10 rounded-xl">
@@ -1325,7 +1325,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                 </Select>
 
                 <Select value={statusFilter} onValueChange={setStatusFilter as any}>
-                  <SelectTrigger className="w-[140px] h-9 bg-white/5 border-white/10 rounded-xl text-xs">
+                  <SelectTrigger className="w-full max-w-[140px] h-9 bg-white/5 border-white/10 rounded-xl text-xs">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover/90 backdrop-blur-xl border-white/10 rounded-xl">
@@ -1336,7 +1336,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                 </Select>
 
                 <Select value={sortKey} onValueChange={setSortKey as any}>
-                  <SelectTrigger className="w-[160px] h-9 bg-white/5 border-white/10 rounded-xl text-xs">
+                  <SelectTrigger className="w-full max-w-[160px] h-9 bg-white/5 border-white/10 rounded-xl text-xs">
                     <SelectValue placeholder="Ordenação" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover/90 backdrop-blur-xl border-white/10 rounded-xl">
@@ -1807,7 +1807,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                             value={historyApostilaFilter}
                             onValueChange={(v) => { setHistoryApostilaFilter(v); setHistoryPage(1); }}
                           >
-                            <SelectTrigger className="h-8 text-xs w-[180px]">
+                            <SelectTrigger className="h-8 text-xs w-full max-w-[180px]">
                               <SelectValue placeholder="Apostila" />
                             </SelectTrigger>
                             <SelectContent>
@@ -1821,7 +1821,7 @@ export function AdminDashboard({ onNavigate, isAdmin: isAdminProp, filterSemeste
                             value={historyStatusFilter}
                             onValueChange={(v: any) => { setHistoryStatusFilter(v); setHistoryPage(1); }}
                           >
-                            <SelectTrigger className="h-8 text-xs w-[140px]">
+                            <SelectTrigger className="h-8 text-xs w-full max-w-[140px]">
                               <SelectValue placeholder="Status" />
                             </SelectTrigger>
                             <SelectContent>

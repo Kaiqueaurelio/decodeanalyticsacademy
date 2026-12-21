@@ -131,7 +131,7 @@ export function AdDraftPreviewOverlay() {
         );
       default:
         return (
-          <div className="fixed bottom-5 right-5 z-[95] w-[270px] rounded-xl border border-border bg-card p-3 shadow-2xl">
+          <div className="fixed bottom-5 right-3 z-[95] w-[min(270px,calc(100vw-1.5rem))] rounded-xl sm:right-5 border border-border bg-card p-3 shadow-2xl">
             <span className="mb-2 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               Publicidade
             </span>

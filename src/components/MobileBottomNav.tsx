@@ -127,7 +127,7 @@ export function MobileBottomNav() {
     <>
       <div aria-hidden className="h-24 md:hidden" />
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 bg-[#0b0f0d]/92 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 bg-[#0b0f0d]/92 px-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl md:hidden"
         aria-label="Navegação principal mobile"
       >
         <div
@@ -145,7 +145,7 @@ export function MobileBottomNav() {
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-[-1px] h-[34px] w-[76px] rounded-[50%] bg-[#0b0f0d] shadow-[0_-12px_22px_rgba(201,255,45,0.13)] transition-[left] duration-300 ease-out"
+            className="pointer-events-none absolute bottom-[-1px] h-[34px] w-14 min-[400px]:w-[76px] rounded-[50%] bg-[#0b0f0d] shadow-[0_-12px_22px_rgba(201,255,45,0.13)] transition-[left] duration-300 ease-out"
             style={{ left: beadPosition, transform: 'translateX(-50%)' }}
           />
           <div
@@ -175,7 +175,7 @@ export function MobileBottomNav() {
                 onClick={() => announceSelection(item)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 className={cn(
-                  'relative z-10 flex min-h-[56px] w-1/5 flex-col items-center justify-end gap-1 rounded-2xl px-1 pb-1 text-[9px] font-semibold leading-none outline-none transition-colors touch-manipulation focus-visible:ring-2 focus-visible:ring-[#c9ff2d] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f0d]',
+                  'relative z-10 flex min-h-[56px] w-1/5 flex-col items-center justify-end gap-1 rounded-2xl px-1 pb-1 text-[8px] font-semibold leading-none min-[400px]:text-[9px] outline-none transition-colors touch-manipulation focus-visible:ring-2 focus-visible:ring-[#c9ff2d] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f0d]',
                   active ? 'text-[#c9ff2d]' : 'text-white/55 hover:text-white/90'
                 )}
               >
@@ -185,7 +185,7 @@ export function MobileBottomNav() {
             );
           })}
         </div>
-        <p className="mx-auto mt-2 max-w-[430px] text-center font-mono text-[9px] uppercase tracking-[0.16em] text-white/55">Toque numa aba ou arraste pela barra.</p>
+        <p className="mx-auto mt-2 max-w-[430px] text-center font-mono text-[8px] uppercase tracking-[0.08em] min-[400px]:text-[9px] min-[400px]:tracking-[0.16em] text-white/55">Toque numa aba ou arraste pela barra.</p>
       </nav>
     </>
   );

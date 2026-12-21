@@ -109,7 +109,7 @@ export function AdStudentPreview({ title, description, imageUrl, linkUrl, adType
         );
       case 'sidebar':
         return (
-          <div className="ml-auto w-[260px] rounded-xl border border-border bg-card p-3 shadow-lg">
+          <div className="ml-auto w-[min(260px,calc(100vw-2rem))] rounded-xl border border-border bg-card p-3 shadow-lg">
             <span className="mb-2 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               Publicidade
             </span>
