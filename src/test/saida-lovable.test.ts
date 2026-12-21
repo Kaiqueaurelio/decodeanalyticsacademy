@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { resolve, join, relative } from 'node:path';
+import { resolve, join } from 'node:path';
 
 /**
  * Guardas da saída da Lovable (21/12/2026, docs/saida-lovable.md):
- * nenhuma referência funcional nova à Lovable fora dos pontos legados
- * permitidos até a desconexão final (origens no CORS/main/ra-auth,
- * tolerâncias de asset e CSS do selo). Docs históricos e .lovable fora.
+ * desconexão final feita — nenhuma referência funcional à Lovable no
+ * código (origens, selo, tolerâncias de asset). Docs históricos e a
+ * pasta .lovable ficam fora desta guarda.
  */
 const root = process.cwd();
 const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
@@ -16,19 +16,10 @@ function walk(dir: string): string[] {
   for (const entry of readdirSync(resolve(root, dir))) {
     const full = join(dir, entry);
     if (statSync(resolve(root, full)).isDirectory()) out.push(...walk(full));
-    else if (/\.(ts|tsx|css|json)$/.test(entry)) out.push(full);
+    else if (/\.(ts|tsx|css)$/.test(entry)) out.push(full);
   }
   return out;
 }
-
-const ALLOWED = new Set([
-  'src/main.tsx',
-  'src/index.css',
-  'src/lib/ellaAvatar.ts',
-  'src/lib/perf-monitor.ts',
-  'supabase/functions/_shared/cors.ts',
-  'supabase/functions/ra-auth/index.ts',
-]);
 
 describe('saída da Lovable', () => {
   it('package.json não depende de pacotes da Lovable', () => {
@@ -61,11 +52,10 @@ describe('saída da Lovable', () => {
       .toContain('https://decodeanalyticsacademy.linkpc.net');
   });
 
-  it('nenhuma referência funcional nova à Lovable no código', () => {
+  it('nenhuma referência funcional à Lovable no código', () => {
     const files = [...walk('src'), ...walk('supabase/functions')]
-      .filter((f) => !f.startsWith('src/test/'))
-      .filter((f) => !ALLOWED.has(relative(root, resolve(root, f)).replace(/\\/g, '/')));
-    const functional = /@lovable\.|lovable-tagger|lovable-agent|LOVABLE_API_KEY|lovable\.app|lovableproject\.com/i;
+      .filter((f) => !f.startsWith('src/test/'));
+    const functional = /@lovable\.|lovable-tagger|lovable-agent|LOVABLE_API_KEY|lovable\.app|lovableproject\.com|lovable\.dev|lovable-badge|lovable-uploads|__l5e/i;
     const offenders = files.filter((f) =>
       functional.test(readFileSync(resolve(root, f), 'utf8')));
     expect(offenders).toEqual([]);

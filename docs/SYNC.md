@@ -10,8 +10,8 @@ O **GitHub é a fonte única** do código da Decode Analytics Academy:
   (Render, publicando da `main`)
 - Paralelo: https://decodeanalyticsacademy.vercel.app (Vercel, projeto
   `decodeanalyticsacademy`, publicando da mesma `main`)
-- Legado em saída: https://decodeanalyticsacademy.lovable.app (Lovable) —
-  não é fonte de nada; ver `docs/saida-lovable.md`
+- Lovable: saída concluída em 21/12/2026 (ver `docs/saida-lovable.md`);
+  não é fonte de nada nem hospeda produção.
 
 Nenhuma hospedagem deve receber correções exclusivas. Toda mudança entra
 primeiro no GitHub, pela `main`, e as hospedagens publicam esse mesmo commit.
@@ -45,34 +45,17 @@ O campo `commit` deve ser igual ao HEAD da `main` no GitHub. Se um endereço
 mostrar outro commit (ou não tiver o arquivo), ele está fora de sincronia e
 precisa republicar a partir da `main` — nunca o contrário.
 
-## Estado do Lovable (legado em saída — ver docs/saida-lovable.md)
+## Lovable (saída concluída em 21/12/2026)
 
-Registro histórico de 05/12/2026, mantido para contexto:
-
-- Publicado em `b8fc2460`, divergente da `main`.
-- O workspace do Lovable está sem créditos, então edições por mensagem
-  falham e são desfeitas. Não publique nada nele nesse estado: isso só
-  republicaria a versão antiga.
-- Commit alvo: o HEAD atual da `main` no GitHub (versão unificada a partir
-  de `8744581`, PR #18, que já incorporou o que só existia no Lovable:
-  admin de alunos, `/revisao`, fallback de provedores da Ella e remoção do
-  selo fictício de alunos online).
-
-Quando houver créditos ou a integração com o GitHub for reconectada no
-editor do Lovable:
-
-1. Sincronize o projeto do Lovable com o repositório
-   `Kaiqueaurelio/decodeanalyticsacademy`, branch `main`, no HEAD atual.
-2. Confira arquivos-chave (rota `/aulas-em-video`, redirect
-   `/apostila/:id`, admin de alunos) antes de publicar.
-3. Publique mantendo o nome `decodeanalyticsacademy`.
-4. Abra `/version.json` nos dois endereços e confirme o mesmo `commit`.
-5. Atualize esta seção com o novo estado.
+A Academy funciona sem a Lovable: site na Render (domínio oficial) e na
+Vercel em paralelo, banco/login/funções no Supabase, publicação das
+funções e migrações pela integração GitHub do Supabase a partir da
+`main`. Origens, selo e tolerâncias de asset da Lovable foram removidos
+do código na etapa final. Registro completo em `docs/saida-lovable.md`.
 
 ## Regras para não divergir de novo
 
-- Mudanças feitas dentro do Lovable precisam voltar para o GitHub via PR
-  antes de serem consideradas oficiais.
+- Nenhuma mudança entra fora do GitHub: a `main` é a única fonte.
 - Se os dois endereços divergirem, a `main` do GitHub vence.
-- Branches e PRs antigos (`lovable-sync`, PR #14, PR #10, PR #9) são
-  históricos; não os mergeie sem revisar contra a `main` atual.
+- Branches e PRs antigos da era Lovable são históricos; não os mergeie
+  sem revisar contra a `main` atual.

@@ -25,7 +25,7 @@ const LEGACY_KEYS = [
 
 const getBaseAvatarUrl = () => {
   // O avatar oficial precisa ser empacotado no build para funcionar igualmente
-  // no Lovable, na Vercel e em instalações offline/PWA.
+  // na Render, na Vercel e em instalações offline/PWA.
   return ellaAvatarBundled as string;
 };
 
@@ -45,16 +45,14 @@ const isValidHttp = (u: string) => {
 const isPortableUrl = (u: string) => {
   if (!u) return false;
   try {
-    // Se for URL de asset do Lovable/Vite, é válida
+    // Se for URL de asset do Vite, é válida
     if (u.startsWith('/src/assets/')) return true;
     if (u.startsWith('data:')) return true;
-    
-    const parsed = new URL(u, typeof window !== 'undefined' ? window.location.origin : undefined);
-    if (parsed.pathname.startsWith('/__l5e/')) return true; // Permitir assets do Lovable Cloud
-    if (/lovableproject\.com$|lovable\.app$/i.test(parsed.hostname)) {
-      return true;
-    }
-    return true; // Ser mais permissivo para resolver o erro de exibição
+
+    // Valida que é uma URL bem-formada; demais hosts são aceitos para
+    // não quebrar avatar personalizado já salvo.
+    new URL(u, typeof window !== 'undefined' ? window.location.origin : undefined);
+    return true;
   } catch {
     return u.startsWith('/') || u.startsWith('data:');
   }

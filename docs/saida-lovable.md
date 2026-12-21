@@ -1,4 +1,4 @@
-# Saída da Lovable — plano em etapas
+# Saída da Lovable — concluída em 21/12/2026
 
 Objetivo: a Decode Analytics Academy funcionar 100% sem a Lovable, sem perder
 aluno, apostila, progresso ou domínio, e sem quebrar nada no caminho.
@@ -86,22 +86,23 @@ Validação: prova logada item a item. Volta atrás: as funções anteriores
 continuam no ar até o deploy novo concluir; se algo falhar, o painel do
 Supabase mostra o erro e a versão anterior segue valendo.
 
-## Etapa 4 — desconexão final (confirmação separada do Kaique)
+## Etapa 4 — desconexão final (autorizada pelo Kaique em 21/12/2026)
 
-Só depois das etapas 1–3 validadas:
+Feito no código: origens da Lovable removidas do CORS, do `src/main.tsx`
+e do `ra-auth` (que ganhou o domínio oficial na allowlist de redirect),
+CSS do selo removido, tolerâncias de asset removidas e comentários
+obsoletos de fallback Google/Lovable corrigidos para NVIDIA-only. A
+guarda de teste exige zero referência funcional à Lovable no código.
 
-1. Remover as origens da Lovable do CORS e do `src/main.tsx`, o CSS que
-   esconde o selo, as tolerâncias de asset antigas e a pasta `.lovable/`
-   (o conteúdo útil já está no GitHub).
-2. No painel da Lovable, desconectar a integração com o GitHub.
-3. Só então apagar o projeto na Lovable.
-4. Prova final: visitante, aluno logado e Administração nos dois
-   endereços, com o domínio oficial na barra.
+Provas das etapas anteriores (21/12/2026): funções republicadas pela
+integração GitHub do Supabase após corrigir migration duplicada
+(`20261216220000`); Ella respondendo logada; simulado carregando;
+landing pública no domínio oficial; MCP próprio recusando chamada sem
+autenticação com 401.
 
-Validação: os dois endereços servindo a `main` e tudo funcionando sem a
-Lovable existir. Volta atrás até o passo 2: reconectar a integração;
-depois de apagar o projeto lá, a volta seria recriar — por isso esta etapa
-exige confirmação separada e prova das anteriores.
+Pendente fora do código: apagar a pasta `.lovable/`, desconectar a
+integração no painel da Lovable e apagar o projeto lá, com prova final
+de visitante, aluno logado e Administração nos dois endereços.
 
 ## O que não fazer
 

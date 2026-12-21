@@ -185,7 +185,6 @@ function isBenignAbort(err: unknown): boolean {
 
 function shouldSkipFetchTelemetry(url: string): boolean {
   return [
-    /\/lovable-uploads\//i,
     /\.(?:png|jpg|jpeg|webp|svg|gif|css|js|woff2?|mp4|webm|mov)(?:\?|$)/i,
     /\/rest\/v1\/ad_views/i,
     /\/rest\/v1\/ad_clicks/i,

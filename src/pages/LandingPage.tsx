@@ -11,9 +11,7 @@ import {
   BarChart3, PenLine, Flame, TrendingUp, CheckCircle, Play,
 } from 'lucide-react';
 import logoDark from '@/assets/owl-icon-144.webp';
-import heroPoster from '@/assets/hero-bg-poster.jpg.asset.json';
-import heroPosterWebp from '@/assets/hero-bg-poster.webp.asset.json';
-import heroPosterAvif from '@/assets/hero-bg-poster.avif.asset.json';
+import heroPoster from '@/assets/login-hero.jpg';
 import { Reveal } from '@/components/Reveal';
 
 /* ─── SEÇÕES ABAIXO DA DOBRA: carregadas sob demanda (menor bundle inicial / LCP) ─── */
@@ -329,7 +327,7 @@ export default function LandingPage() {
           <div
             className="absolute inset-0 opacity-60"
             style={{
-              backgroundImage: `image-set(url(${heroPosterAvif.url}) type("image/avif"), url(${heroPosterWebp.url}) type("image/webp"), url(${heroPoster.url}) type("image/jpeg"))`,
+              backgroundImage: `url(${heroPoster})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
             }}
@@ -347,7 +345,7 @@ export default function LandingPage() {
               controls={false}
               disablePictureInPicture
               preload="auto"
-              poster={heroPosterWebp.url}
+              poster={heroPoster}
               // atributos legados necessários no Safari iOS
               webkit-playsinline="true"
               x5-playsinline="true"

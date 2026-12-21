@@ -1754,23 +1754,6 @@ html {
   .apostila-heading-active { animation: none; }
 }
 
-/* Logo and Branding Protection */
-#lovable-badge,
-#lovable-badge-v2,
-[id^="lovable-badge"],
-a[href*="lovable.dev"][target="_blank"] {
-  display: none !important;
-}
-
-/* Remove Lovable badge as per user request */
-#lovable-badge {
-  display: none !important;
-}
-
-#lovable-badge {
-  display: none !important;
-}
-
 /* Referências de design aplicadas (vídeo 10/12/2026):
    Apple motion, Linear interface, Pentagram tipografia, Muji minimalismo,
    Airbnb busca, Notion dashboard, Stripe landing, Framer microinterações. */
