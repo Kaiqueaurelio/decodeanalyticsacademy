@@ -142,7 +142,14 @@ window.setTimeout(() => {
 }, 5000);
 
 // Pré-carrega telas principais em tempo ocioso para reduzir skeleton na navegação.
-if ('requestIdleCallback' in window) {
+const hasSession = (() => {
+  try {
+    return Object.keys(localStorage).some((key) => key.includes('auth-token'));
+  } catch {
+    return false;
+  }
+})();
+if (hasSession && 'requestIdleCallback' in window) {
   requestIdleCallback(() => {
     void import('./pages/DashboardPage');
     void import('./pages/BibliotecaPage');

@@ -63,6 +63,10 @@ export function CreatorSection() {
                   src={kaiqueAvatar}
                   alt="Kaique Aurélio, criador da Decode Analytics Academy"
                   className="h-24 w-24 rounded-full bg-background object-cover sm:h-28 sm:w-28"
+                  width={224}
+                  height={224}
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
             </div>

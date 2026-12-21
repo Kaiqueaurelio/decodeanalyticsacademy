@@ -20,7 +20,7 @@ export function AppShowcaseSection() {
       </div>
 
       <div className="relative max-w-6xl mx-auto px-6">
-        <Reveal from="bottom" distance={40}>
+        <Reveal from="bottom" distance={24}>
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-cyan-400/30 bg-cyan-400/5 mb-5">
               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
@@ -36,12 +36,12 @@ export function AppShowcaseSection() {
           </div>
         </Reveal>
 
-        <Reveal from="bottom" distance={60} delay={150}>
+        <Reveal from="bottom" distance={24} delay={60}>
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, margin: '-100px' }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, margin: '80px' }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="relative mx-auto max-w-5xl"
           >
             {/* glow */}
@@ -50,7 +50,6 @@ export function AppShowcaseSection() {
             {/* device frame */}
             <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#08080f] shadow-2xl">
               <video
-                src="/showcase/decode-app-tour.mp4"
                 poster="/showcase/decode-app-tour-poster.jpg"
                 autoPlay
                 loop
@@ -58,7 +57,10 @@ export function AppShowcaseSection() {
                 playsInline
                 preload="none"
                 className="block w-full h-auto"
-              />
+              >
+                <source src="/showcase/decode-app-tour.webm" type="video/webm" />
+                <source src="/showcase/decode-app-tour.mp4" type="video/mp4" />
+              </video>
 
             </div>
 
@@ -67,7 +69,7 @@ export function AppShowcaseSection() {
           </motion.div>
         </Reveal>
 
-        <Reveal from="bottom" distance={30} delay={350}>
+        <Reveal from="bottom" distance={20} delay={120}>
           <div className="mt-14 flex flex-wrap items-center justify-center gap-2.5">
             {chips.map(c => (
               <div

@@ -71,7 +71,9 @@ export default defineConfig(({ mode }) => {
         // (cache melhor entre deploys), sem mudar comportamento. Linguagens
         // do Shiki e telas lazy continuam divididas como já estavam.
         manualChunks(id: string) {
+          if (id.includes('vite/preload-helper')) return 'vendor-utils';
           if (!id.includes('node_modules')) return undefined;
+          if (/node_modules\/(clsx|tailwind-merge|class-variance-authority)\//.test(id)) return 'vendor-utils';
           if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return 'vendor-react';
           if (id.includes('node_modules/@supabase/')) return 'vendor-supabase';
           if (id.includes('node_modules/@tanstack/')) return 'vendor-query';

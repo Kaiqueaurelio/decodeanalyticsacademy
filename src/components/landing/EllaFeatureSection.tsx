@@ -108,7 +108,7 @@ function CapabilityCard({
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
+      viewport={{ once: true, margin: '80px' }}
       transition={{
         duration: 0.45,
         delay: 0.1 + index * 0.08,
@@ -160,8 +160,8 @@ export function EllaFeatureSection() {
           <motion.div
             initial={{ opacity: 0, x: -24 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, margin: '80px' }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-5"
           >
             <div
@@ -183,6 +183,9 @@ export function EllaFeatureSection() {
                     alt="Ella Ribeiro"
                     className="h-full w-full object-cover"
                     loading="lazy"
+                    decoding="async"
+                    width={384}
+                    height={384}
                   />
                 </div>
                 <div className="absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full border border-primary/30 bg-card shadow-sm">
@@ -220,7 +223,7 @@ export function EllaFeatureSection() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-80px' }}
+              viewport={{ once: true, margin: '80px' }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             >
               <p className="text-[11px] font-mono-label uppercase tracking-[0.22em] text-primary">
@@ -249,8 +252,8 @@ export function EllaFeatureSection() {
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              viewport={{ once: true, margin: '80px' }}
+              transition={{ duration: 0.35, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
               className="mt-8"
             >
               <p className="text-[11px] font-mono-label uppercase tracking-[0.22em] text-muted-foreground">
@@ -276,8 +279,8 @@ export function EllaFeatureSection() {
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.5, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              viewport={{ once: true, margin: '80px' }}
+              transition={{ duration: 0.35, delay: 0.055, ease: [0.22, 1, 0.36, 1] }}
               className="mt-8"
             >
               <p className="flex items-center gap-2 text-[11px] font-mono-label uppercase tracking-[0.22em] text-muted-foreground">
@@ -300,8 +303,8 @@ export function EllaFeatureSection() {
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.5, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              viewport={{ once: true, margin: '80px' }}
+              transition={{ duration: 0.35, delay: 0.11, ease: [0.22, 1, 0.36, 1] }}
               className="mt-8 grid gap-3 sm:grid-cols-3"
             >
               {TRUST_POINTS.map((t) => (
@@ -320,8 +323,8 @@ export function EllaFeatureSection() {
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.5, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              viewport={{ once: true, margin: '80px' }}
+              transition={{ duration: 0.35, delay: 0.115, ease: [0.22, 1, 0.36, 1] }}
               className="mt-8 rounded-xl border-l-2 border-primary bg-card/40 p-5"
             >
               <Quote className="h-4 w-4 text-primary/70" aria-hidden="true" />

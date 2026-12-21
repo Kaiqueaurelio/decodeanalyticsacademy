@@ -10,7 +10,7 @@ import {
   ChevronRight, Download, Smartphone, Layers, Rocket, Target,
   BarChart3, PenLine, Flame, TrendingUp, CheckCircle, Play,
 } from 'lucide-react';
-import logoDark from '@/assets/owl-icon.png';
+import logoDark from '@/assets/owl-icon-144.webp';
 import heroPoster from '@/assets/hero-bg-poster.jpg.asset.json';
 import heroPosterWebp from '@/assets/hero-bg-poster.webp.asset.json';
 import heroPosterAvif from '@/assets/hero-bg-poster.avif.asset.json';
@@ -41,7 +41,7 @@ function LazySection({ children }: { children: React.ReactNode }) {
 /* ─── SECTION WRAPPER: usa o Reveal compartilhado (IntersectionObserver + reduced-motion) ─── */
 function ScrollReveal({ children, className = '', delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
   return (
-    <Reveal from="bottom" distance={48} delay={delay * 1000} className={className}>
+    <Reveal from="bottom" distance={24} delay={Math.min(delay * 400, 80)} className={className}>
       {children}
     </Reveal>
   );
@@ -695,8 +695,8 @@ export default function LandingPage() {
                         key={i}
                         initial={{ height: 0 }}
                         whileInView={{ height: `${h}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.6, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                        viewport={{ once: true, margin: '80px' }}
+                        transition={{ duration: 0.35, delay: i * 0.03, ease: [0.22, 1, 0.36, 1] }}
                         className="flex-1 rounded-sm"
                         style={{ background: `linear-gradient(to top, rgba(0,240,255,0.3), rgba(0,240,255,0.8))` }}
                       />

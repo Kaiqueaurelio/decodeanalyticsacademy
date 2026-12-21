@@ -27,7 +27,7 @@ export function Reveal({
   delay = 0,
   from = 'bottom',
   distance = 18,
-  threshold = 0.12,
+  threshold = 0.05,
   once = true,
   as: Tag = 'div',
   className = '',
@@ -53,7 +53,7 @@ export function Reveal({
           }
         });
       },
-      { threshold, rootMargin: '0px 0px -40px 0px' },
+      { threshold, rootMargin: '0px 0px 160px 0px' },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -69,8 +69,8 @@ export function Reveal({
   const baseStyle: CSSProperties = {
     opacity: visible ? 1 : 0,
     transform: visible ? 'translate3d(0,0,0) scale(1)' : transforms[from],
-    transition: `opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`,
-    willChange: 'opacity, transform',
+    transition: `opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(delay, 120)}ms, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(delay, 120)}ms`,
+    willChange: visible ? 'auto' : 'opacity, transform',
     ...style,
   };
 

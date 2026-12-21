@@ -15,7 +15,7 @@ interface DeferredSectionProps {
 export function DeferredSection({
   children,
   minHeight = '60vh',
-  rootMargin = '400px 0px',
+  rootMargin = '1200px 0px',
 }: DeferredSectionProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [show, setShow] = useState(false);
