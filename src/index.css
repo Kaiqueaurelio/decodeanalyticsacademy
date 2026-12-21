@@ -1823,3 +1823,57 @@ button, a, [role="button"], input, select, textarea {
     animation: none;
   }
 }
+
+/* ============================================================
+ * RESPONSIVIDADE TOTAL — 21/12/2026
+ * De smartwatch (240px) a computador: nada vaza para fora da
+ * tela. A correção é na causa (min-w-0, quebra de linha,
+ * contenção própria de tabela/código/fórmula); o clip abaixo
+ * é só a última rede, nunca o conserto.
+ * ============================================================ */
+html, body, #root { max-width: 100%; overflow-x: clip; }
+img, video, iframe, canvas, svg, picture { max-width: 100%; }
+pre, code { max-width: 100%; }
+pre { overflow-x: auto; overscroll-behavior-x: contain; }
+:where(a, code) { overflow-wrap: anywhere; }
+/* Filhos de flex/grade podem encolher abaixo do conteúdo */
+:where(.flex, .grid) > * { min-width: 0; }
+/* Menus, popovers e seletores nunca passam da tela */
+:where([data-radix-popper-content-wrapper]) {
+  max-width: calc(100vw - 1rem);
+}
+:where([role="menu"], [role="listbox"], [data-radix-select-viewport]) {
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+}
+/* Diálogos: margem e rolagem interna em qualquer tela */
+:where([role="dialog"], [role="alertdialog"]) {
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem);
+}
+/* Gráficos fluidos */
+.recharts-wrapper, .recharts-surface { max-width: 100%; }
+/* Tabelas de conteúdo sem wrapper rolam dentro do próprio bloco */
+:where(.apostila-prose, .prose) table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+/* Fórmula inline longa rola contida, sem ser cortada */
+.apostila-prose .katex {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+  scrollbar-width: none;
+}
+.apostila-prose .katex::-webkit-scrollbar { display: none; }
+@media (max-width: 399px) {
+  /* Tela mínima (smartwatch/celular pequeno): uma coluna, respiro menor */
+  .apostila-prose { font-size: 0.95rem; }
+  .apostila-prose th, .apostila-prose td { min-width: 4.5rem; }
+}

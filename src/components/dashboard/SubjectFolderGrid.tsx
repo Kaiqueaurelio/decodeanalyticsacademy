@@ -91,7 +91,7 @@ export function SubjectFolderGrid({ apostilas, exerciseCounts, stats, query = ''
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               <button onClick={() => openSubject(category)} className="group relative flex flex-col rounded-3xl border border-border/40 bg-card/40 backdrop-blur-sm overflow-hidden transition-all duration-700 hover:border-primary/50 hover:shadow-[0_30px_60px_-15px_rgba(168,85,247,0.25)] hover:-translate-y-2 active:scale-[0.98] h-52 sm:h-56">
                 <div className="absolute inset-0">
                   {mainCover ? <img src={mainCover} alt={category} onError={(event) => { event.currentTarget.src = fallbackCoverFor(items[0]); }} className="h-full w-full object-cover opacity-30 group-hover:opacity-50 group-hover:scale-105 transition-all duration-700" /> : <div className="absolute inset-0 opacity-20 mix-blend-overlay group-hover:opacity-40 transition-opacity duration-700" style={{ backgroundColor: color }} />}

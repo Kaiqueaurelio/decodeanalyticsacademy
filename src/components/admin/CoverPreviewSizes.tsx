@@ -36,7 +36,7 @@ export function CoverPreviewSizes({ samples, theme }: { samples: CoverSubject[];
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[220px] flex-1 space-y-1.5">
+        <div className="min-w-0 flex-1 basis-52 space-y-1.5">
           <Label className="text-xs">Apostila de referência</Label>
           <Select value={String(sampleIdx)} onValueChange={(v) => setSampleIdx(Number(v))}>
             <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>

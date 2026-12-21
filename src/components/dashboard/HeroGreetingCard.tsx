@@ -271,13 +271,13 @@ export function HeroGreetingCard({
           </div>
         </div>
 
-        <div className="flex flex-row md:flex-col gap-4">
-          <Card className="flex flex-col items-center justify-center p-4 bg-muted/20 border-primary/20 min-w-[120px] rounded-lg shadow-none">
+        <div className="flex w-full flex-row gap-3 md:w-auto md:flex-col md:gap-4">
+          <Card className="flex flex-col items-center justify-center p-4 bg-muted/20 border-primary/20 min-w-0 flex-1 rounded-lg shadow-none md:min-w-[120px] md:flex-none">
             <Trophy className="h-6 w-6 text-primary mb-2" />
             <span className="text-2xl font-bold text-foreground">{loading ? '…' : `${overallProgress}%`}</span>
             <span className="text-[10px] font-bold text-muted-foreground uppercase">Concluído</span>
           </Card>
-          <Card className="flex flex-col items-center justify-center p-4 bg-muted/20 border-accent/20 min-w-[120px] rounded-lg shadow-none">
+          <Card className="flex flex-col items-center justify-center p-4 bg-muted/20 border-accent/20 min-w-0 flex-1 rounded-lg shadow-none md:min-w-[120px] md:flex-none">
             <PenLine className="h-6 w-6 text-accent mb-2" />
             <span className="text-2xl font-bold text-foreground">{loading ? '…' : totalAnswered}</span>
             <span className="text-[10px] font-bold text-muted-foreground uppercase">Exercícios</span>

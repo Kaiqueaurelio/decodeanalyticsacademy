@@ -352,7 +352,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
                 </Avatar>
               )}
               <div className={cn(
-                "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm",
+                "min-w-0 max-w-[88%] rounded-2xl px-3 py-2.5 text-sm min-[400px]:max-w-[85%] min-[400px]:px-4",
                 m.role === "user"
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted/50 text-foreground"
@@ -377,7 +377,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
                           variant="outline"
                           size="sm"
                           onClick={askStudyPlan}
-                          className="h-9 gap-2 text-xs rounded-full font-bold"
+                          className="min-h-9 max-w-full gap-2 rounded-full text-xs font-bold"
                         >
                           <ClipboardList className="h-3.5 w-3.5" strokeWidth={1.75} />
                            Virar plano de estudos
@@ -389,7 +389,7 @@ export function EllaChat({ contextHint, initialPrompt, compact, onAfterAction }:
                           variant="outline"
                           size="sm"
                           onClick={generateFlashcards}
-                          className="h-9 gap-2 text-xs rounded-full font-bold border-cyan-500/30 text-cyan-400"
+                          className="min-h-9 max-w-full gap-2 rounded-full border-cyan-500/30 text-xs font-bold text-cyan-400"
                         >
                           <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.75} />
                           Gerar Flashcards
