@@ -146,7 +146,8 @@ export function NotificationBell() {
             <span className="text-primary font-medium">
               Ativar notificações push
             </span>
-        </button>
+          </button>
+        )}
 
         <ScrollArea className="max-h-96">
           {items.length === 0 ? (
