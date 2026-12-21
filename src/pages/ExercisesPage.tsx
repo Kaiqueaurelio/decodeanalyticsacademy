@@ -284,9 +284,9 @@ export default function ExercisesPage() {
         </div>
       )}
 
-      <main className="container py-6 px-4 relative z-10 max-w-2xl mx-auto">
+      <main className="container relative z-10 mx-auto w-full min-w-0 max-w-2xl px-2 py-6 min-[400px]:px-4">
         {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
+        <div className="mb-6 flex flex-wrap items-center gap-3">
           <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -297,7 +297,7 @@ export default function ExercisesPage() {
             </div>
             <p className="text-muted-foreground text-xs mt-0.5">{title}</p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             {exercises.length > 0 && (
               <Badge variant="secondary" className="text-[10px] font-mono">
                 {mcExercises.length > 0 && `${mcExercises.length} obj`}
@@ -621,7 +621,7 @@ export default function ExercisesPage() {
                 <div className={`transition-all duration-200 ${animating ? (slideDirection === 'right' ? 'translate-x-4 opacity-0' : '-translate-x-4 opacity-0') : 'translate-x-0 opacity-100'}`}>
                   <Card className="bg-card border border-border/50 overflow-hidden">
                     {/* Card header */}
-                    <div className="px-5 py-3 border-b border-border/30 flex items-center justify-between bg-muted/30">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/30 bg-muted/30 px-3 py-3 sm:px-5">
                       <div className="flex items-center gap-2">
                         <Badge variant={type === 'essay' ? 'default' : 'secondary'} className="text-[10px] gap-1">
                           {type === 'essay' ? <><PenLine className="h-2.5 w-2.5" /> Dissertativa</> : <><BarChart3 className="h-2.5 w-2.5" /> Múltipla Escolha</>}
@@ -742,7 +742,7 @@ export default function ExercisesPage() {
                     </div>
 
                     {/* Navigation footer */}
-                    <div className="px-5 py-3 border-t border-border/30 flex items-center justify-between bg-muted/20">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/30 bg-muted/20 px-3 py-3 sm:px-5">
                       <Button size="sm" variant="ghost" disabled={currentIndex === 0}
                         onClick={() => navigateQuestion('prev')}
                         className="gap-1 text-xs h-8">

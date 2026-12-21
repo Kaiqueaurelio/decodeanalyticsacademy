@@ -201,7 +201,7 @@ export default function PerformancePage() {
 
         {/* KPIs */}
         <Reveal>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8 gap-3 mb-6">
             {kpiCards.map((k) => (
               <Card key={k.label} className="p-3 flex flex-col items-center text-center border-primary/10 bg-card/50 backdrop-blur-sm hover:border-primary/30 transition-all group">
                 <div className={`h-9 w-9 rounded-lg ${k.bg} ${k.color} flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform`}>

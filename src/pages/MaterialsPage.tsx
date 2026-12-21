@@ -161,7 +161,7 @@ function AudioPlayer({ url, title }: { url: string; title: string }) {
         <span>{fmt(duration)}</span>
       </div>
 
-      <div className="flex items-center justify-center gap-4">
+      <div className="flex flex-wrap items-center justify-center gap-2 min-[400px]:gap-4">
         <button onClick={() => skip(-15)} className="p-2 rounded-full hover:bg-primary/10 transition-colors">
           <SkipBack className="h-4 w-4 text-muted-foreground" />
         </button>
@@ -275,7 +275,7 @@ function VideoPlayer({ url, title, canDownload }: { url: string; title: string; 
           </video>
         </div>
       )}
-      <div className="p-3 bg-card flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-3">
         <div>
           <p className="font-medium text-sm">{title}</p>
           <p className="text-[10px] text-muted-foreground mt-0.5">Vídeo · Material de apoio</p>
@@ -346,7 +346,7 @@ function PdfViewer({ url, title, canDownload }: { url: string; title: string; ca
     <>
       <div className="rounded-2xl overflow-hidden border border-border/30">
         <iframe src={url} className="w-full h-[500px] sm:h-[600px]" title={title} />
-        <div className="p-3 bg-card flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-3">
           <div>
             <p className="font-medium text-sm">{title}</p>
             <p className="text-[10px] text-muted-foreground">PDF · Material de apoio</p>
@@ -466,7 +466,7 @@ function OfficeViewer({ url, title, typeLabel, canDownload }: { url: string; tit
             onError={() => setError(true)}
           />
         )}
-        <div className="p-3 bg-card flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-3">
           <div className="flex items-center gap-2 min-w-0">
             <Badge className={`text-[10px] shrink-0 ${badgeColor}`}>{typeLabel}</Badge>
             <p className="font-medium text-sm truncate">{title}</p>

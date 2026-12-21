@@ -418,7 +418,7 @@ export default function LandingPage() {
             <div className="mx-auto mt-4 h-px max-w-7xl bg-gradient-to-r from-transparent via-white/20 to-transparent" />
           </header>
 
-          <main className="flex flex-1 items-center justify-center px-5 pb-20 pt-10 text-center">
+          <main className="flex min-w-0 flex-1 items-center justify-center px-4 pb-20 pt-10 text-center sm:px-5">
             {/* Sem gate de JS/framer-motion: o texto do hero (elemento LCP) pinta
                 no primeiro frame e a entrada é feita só por CSS. */}
             <div className="hero-entrance mx-auto max-w-5xl">
@@ -433,7 +433,7 @@ export default function LandingPage() {
                   Assistente Ella Ribeiro
                 </div>
               </div>
-              <h1 className="max-w-4xl text-5xl font-bold leading-[0.94] tracking-[-0.05em] text-white sm:text-7xl md:text-8xl">
+              <h1 className="max-w-4xl text-[2rem] font-bold leading-[0.98] tracking-[-0.04em] text-white min-[400px]:text-5xl sm:text-7xl md:text-8xl">
                 Estude com
                 <TypewriterWords />
               </h1>
@@ -443,7 +443,7 @@ export default function LandingPage() {
               <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
                 <Button
                   onClick={() => navigate('/login')}
-                  className="group relative h-12 overflow-hidden rounded-full bg-[#7fb3b0] px-8 text-sm font-bold text-[#14181d] transition-all hover:bg-[#93c4c0] "
+                  className="group relative min-h-12 w-full max-w-full overflow-hidden rounded-full bg-[#7fb3b0] px-5 text-sm font-bold text-[#14181d] transition-all hover:bg-[#93c4c0] sm:w-auto sm:px-8"
                 >
                   <span className="flex items-center gap-2">
                     Começar a estudar 
@@ -453,7 +453,7 @@ export default function LandingPage() {
                 <Button
                   variant="outline"
                   asChild
-                  className="h-12 rounded-full border-white/20 bg-white/5 px-8 text-sm font-semibold text-white transition-all hover:border-white/40 hover:bg-white/10"
+                  className="min-h-12 w-full max-w-full rounded-full border-white/20 bg-white/5 px-5 text-sm font-semibold text-white transition-all hover:border-white/40 hover:bg-white/10 sm:w-auto sm:px-8"
                 >
                   <a href="#recursos">Ver recursos</a>
                 </Button>
@@ -836,14 +836,14 @@ export default function LandingPage() {
           <div className="flex items-center gap-3">
             <Button
               onClick={() => navigate('/login')}
-              className="h-11 flex-1 rounded-full bg-[#7fb3b0] text-sm font-bold text-[#14181d] hover:bg-[#93c4c0]"
+              className="min-h-11 min-w-0 flex-1 rounded-full bg-[#7fb3b0] px-3 text-sm font-bold text-[#14181d] hover:bg-[#93c4c0]"
             >
               Começar a estudar <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
             <button
               onClick={handleInstallPWA}
               aria-label="Instalar aplicativo"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white"
             >
               <Download className="h-4 w-4" />
             </button>

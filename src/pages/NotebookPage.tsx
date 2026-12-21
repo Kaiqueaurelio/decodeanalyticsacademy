@@ -133,9 +133,9 @@ export default function NotebookPage() {
 
   return (
     <div className="min-h-dvh bg-background pb-20">
-      <div className="max-w-6xl mx-auto flex gap-6 px-4 py-8">
+      <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 px-2 py-4 min-[400px]:px-4 sm:py-8 md:flex-row md:gap-6">
         {/* Sidebar */}
-        <aside className="w-64 shrink-0 space-y-6">
+        <aside className="w-full min-w-0 space-y-4 md:w-64 md:shrink-0 md:space-y-6">
           <Button 
             variant="ghost" 
             className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
@@ -167,12 +167,12 @@ export default function NotebookPage() {
         </aside>
 
         {/* Editor Area */}
-        <main className="flex-1 bg-card/20 rounded-3xl border border-border/40 backdrop-blur-md overflow-hidden min-h-[70vh]">
+        <main className="min-w-0 flex-1 overflow-hidden rounded-3xl border border-border/40 bg-card/20 backdrop-blur-md min-h-[70vh]">
           {activePage ? (
-            <div className="p-8 sm:p-12 space-y-8">
-              <header className="flex items-start justify-between border-b border-border/40 pb-6">
+            <div className="space-y-6 p-4 min-[400px]:p-6 sm:p-12 sm:space-y-8">
+              <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border/40 pb-6">
                 <div className="space-y-2">
-                  <h1 className="text-4xl font-display font-black tracking-tight">{activePage.title}</h1>
+                  <h1 className="font-display text-2xl font-black tracking-tight min-[400px]:text-4xl">{activePage.title}</h1>
                   <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Caderno: {notebookTitle}</p>
                 </div>
                 <div className="flex gap-2">
@@ -182,7 +182,7 @@ export default function NotebookPage() {
                 </div>
               </header>
 
-              <div className="prose prose-invert max-w-none">
+              <div className="prose prose-invert min-w-0 max-w-none">
                 <NotionBlockEditor 
                   blocks={pageBlocks} 
                   onChange={setPageBlocks} 

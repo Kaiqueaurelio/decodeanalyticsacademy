@@ -51,7 +51,7 @@ const GabaritosPage = () => {
               size="sm"
               variant={active?.code === subject.code ? 'default' : 'outline'}
               onClick={() => setSelected(subject.name)}
-              className="text-xs"
+              className="h-auto max-w-full whitespace-normal text-left text-xs"
             >
               {subject.name}
             </Button>

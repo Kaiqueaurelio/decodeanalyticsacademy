@@ -626,7 +626,7 @@ export default function LoginPage() {
             </div>
             <p className="mt-8 max-w-xl text-lg leading-relaxed text-white/55">Acesse suas apostilas, exercícios, simulados e o acompanhamento de desempenho em um ambiente feito para estudantes de tecnologia.</p>
 
-            <div className="mt-12 grid grid-cols-3 gap-3">
+            <div className="mt-12 grid grid-cols-1 gap-3 min-[400px]:grid-cols-3">
               {[
                 { icon: BookOpen, label: 'Conteúdo', value: 'Apostilas IA' },
                 { icon: BarChart3, label: 'Progresso', value: 'Painel' },
