@@ -1512,7 +1512,7 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
 
         {/* Sidebar Desktop/Mobile */}
         <div id="workbench-apostila-sidebar" className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 overflow-hidden transform transition-all duration-300 ease-in-out bg-background lg:relative shrink-0",
+          "fixed inset-y-0 left-0 z-50 w-[min(16rem,calc(100vw-1rem))] overflow-hidden transform transition-all duration-300 ease-in-out bg-background lg:relative shrink-0",
           sidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full",
           sidebarCollapsed ? "lg:w-0 lg:-translate-x-full" : "lg:translate-x-0"
         )}>
@@ -1592,7 +1592,7 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
                       className="w-full bg-transparent border-none text-xl sm:text-4xl font-black focus:ring-0 placeholder:text-muted-foreground/20 p-0"
                     />
                     
-                    <div className="hidden sm:flex flex-wrap items-center gap-x-8 gap-y-2 py-3 border-y border-border/10">
+                    <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-8 gap-y-2 py-3 border-y border-border/10">
                       <div className="flex items-center gap-3">
                         <div className="flex items-center gap-1.5 text-muted-foreground/50 text-[10px] font-black uppercase tracking-widest shrink-0">
                           <ListChecks className="h-3 w-3" />
@@ -1705,7 +1705,7 @@ export default function AdminApostilaWorkbench({ overrideId, onBack }: Workbench
 
         {/* Right Panel Desktop/Mobile Drawer */}
         <Sheet open={rightOpen} onOpenChange={setRightOpen}>
-          <SheetContent side="right" className="p-0 w-full sm:w-[400px] border-l-0 sm:border-l border-border">
+          <SheetContent side="right" className="p-0 w-[min(100vw,calc(100vw-0px))] max-w-[calc(100vw-0.5rem)] sm:w-[min(400px,calc(100vw-1rem))] border-l-0 sm:border-l border-border">
             {RightPanel}
           </SheetContent>
         </Sheet>

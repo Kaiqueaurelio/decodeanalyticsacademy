@@ -55,9 +55,10 @@ export function EllaSidebar() {
   const dragRef = useRef<{sx:number;sy:number;ox:number;oy:number;moved:boolean}|null>(null);
   const clamp = useCallback((x:number,y:number) => {
     const el = btnRef.current; const w = el?.offsetWidth ?? 56, h = el?.offsetHeight ?? 56;
-    return { x: Math.min(Math.max(8,x), window.innerWidth - w - 8), y: Math.min(Math.max(8,y), window.innerHeight - h - 8) };
+    return { x: Math.min(Math.max(8,x), Math.max(8, window.innerWidth - w - 8)), y: Math.min(Math.max(8,y), Math.max(8, window.innerHeight - h - 8)) };
   }, []);
-  useEffect(() => { // só recoloca dentro da tela se ficar fora (rotação), sem animação
+  useEffect(() => { // posição salva de outra tela nunca nasce fora: limita ao montar e ao girar/redimensionar, sem animação
+    setPos(prev => prev ? clamp(prev.x, prev.y) : prev);
     const onR = () => setPos(prev => prev ? clamp(prev.x, prev.y) : prev);
     window.addEventListener('resize', onR); return () => window.removeEventListener('resize', onR);
   }, [clamp]);

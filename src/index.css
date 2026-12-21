@@ -1877,3 +1877,18 @@ pre { overflow-x: auto; overscroll-behavior-x: contain; }
   .apostila-prose { font-size: 0.95rem; }
   .apostila-prose th, .apostila-prose td { min-width: 4.5rem; }
 }
+
+/* Rodada complementar 21/12/2026: folha A4 nunca corta em tablet/split,
+   foco não fica atrás de fixos e popovers respeitam a viewport. */
+html { scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px)); }
+.editor-page-shell { max-width: 100%; }
+.editor-page { max-width: 100%; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  :root { --editor-page-pad-x: 40px; }
+  .editor-page-shell { width: min(var(--editor-page-w), 100%); }
+  .editor-page { width: 100%; }
+}
+:where([data-radix-popper-content-wrapper]) > * {
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem);
+}

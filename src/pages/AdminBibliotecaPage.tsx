@@ -339,7 +339,7 @@ export default function AdminBibliotecaPage() {
         )}
         <div className="space-y-2">
           {visibleBooks.map(({ book: b, copies }) => (
-            <Card key={b.id} className="p-3 flex items-center gap-3">
+            <Card key={b.id} className="p-3 flex flex-wrap items-center gap-3">
               <div className="w-10 h-14 bg-muted rounded flex-shrink-0 overflow-hidden flex items-center justify-center" aria-hidden="true">
                 {b.cover_url && !brokenCovers.has(b.id) ? (
                   <img
@@ -357,8 +357,8 @@ export default function AdminBibliotecaPage() {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-medium text-sm truncate">{b.title}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium text-sm min-w-0 break-words">{b.title}</p>
                   <Badge variant={b.published ? 'default' : 'secondary'} className="text-[10px] flex-shrink-0">
                     {b.published ? <><Eye className="h-3 w-3 mr-1" />Publicado</> : <><EyeOff className="h-3 w-3 mr-1" />Rascunho</>}
                   </Badge>
@@ -370,7 +370,7 @@ export default function AdminBibliotecaPage() {
                 </div>
                 <p className="text-xs text-muted-foreground truncate">{b.author || '—'} · {b.file_type.toUpperCase()}</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-1.5" title={b.published ? 'Despublicar' : 'Publicar'}>
                   <Switch checked={!!b.published} onCheckedChange={() => togglePublished(b)} />
                 </div>
