@@ -178,7 +178,7 @@ export const SlashMenuList = forwardRef<MenuRef, MenuProps>(({ items, command },
   }), [items, index, command]);
 
   return (
-    <div className="z-50 max-h-72 w-72 overflow-auto rounded-lg border border-border bg-popover shadow-xl p-1">
+    <div className="z-50 max-h-[min(18rem,calc(100dvh-1rem))] w-[min(18rem,calc(100vw-1rem))] overflow-auto rounded-lg border border-border bg-popover shadow-xl p-1">
       {items.length === 0 ? (
         <div className="px-3 py-2 text-xs text-muted-foreground">Nenhum bloco encontrado</div>
       ) : (

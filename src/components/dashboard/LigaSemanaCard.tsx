@@ -151,7 +151,7 @@ export function LigaSemanaCard() {
                 return (
                   <li
                     key={entry.user_id}
-                    className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-sm ${
+                    className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm ${
                       mine ? 'border-primary/40 bg-primary/5' : 'border-border'
                     }`}
                   >

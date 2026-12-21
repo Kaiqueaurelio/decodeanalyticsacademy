@@ -32,7 +32,7 @@ export function StudentAppShell({ children }: StudentAppShellProps) {
         }`}
       >
         <DashboardTopbar />
-        <main className="min-w-0 flex-1 bg-background/95 px-2 py-4 min-[400px]:px-3 sm:px-5 sm:py-6 lg:px-8 lg:py-8">
+        <main className="min-w-0 flex-1 bg-background/95 px-2 pt-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] min-[400px]:px-3 sm:px-5 sm:pt-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full min-w-0 max-w-[1440px]">{children}</div>
         </main>
       </div>

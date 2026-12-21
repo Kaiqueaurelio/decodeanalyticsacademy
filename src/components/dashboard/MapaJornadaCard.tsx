@@ -61,12 +61,12 @@ export function MapaJornadaCard({ apostilas, readingProgress }: Props) {
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <MapIcon className="h-4 w-4 text-primary" /> Mapa de jornada
         </h2>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <label className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
           Disciplina
           <select
             value={activeCategory}
             onChange={(e) => setSelected(e.target.value)}
-            className="max-w-[220px] rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="min-w-0 w-full max-w-[min(220px,calc(100vw-7rem))] rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Escolher disciplina do mapa de jornada"
           >
             {disciplines.map(({ category }) => (

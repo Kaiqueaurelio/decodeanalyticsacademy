@@ -63,7 +63,7 @@ export function LinkBubbleMenu({ editor }: Props) {
     <div
       ref={ref}
       contentEditable={false}
-      className="absolute z-30 -translate-x-1/2 flex items-center gap-1 rounded-md border border-border bg-popover shadow-lg px-1.5 py-1 text-xs"
+      className="absolute z-30 -translate-x-1/2 flex max-w-[calc(100vw-1rem)] flex-wrap items-center justify-center gap-1 rounded-md border border-border bg-popover shadow-lg px-1.5 py-1 text-xs"
       style={{ top: pos.top, left: pos.left }}
       onMouseDown={(e) => e.preventDefault()}
     >
@@ -107,7 +107,7 @@ export function LinkBubbleMenu({ editor }: Props) {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-2 max-w-[220px] truncate text-primary hover:underline"
+            className="px-2 min-w-0 max-w-[min(220px,calc(100vw-8rem))] truncate text-primary hover:underline"
             title={href}
           >
             {href || '(sem URL)'}

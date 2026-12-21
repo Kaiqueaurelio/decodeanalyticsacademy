@@ -35,7 +35,7 @@ export function WeeklyChallengeCard() {
 
   return (
     <section className="rounded-xl border border-border bg-card p-4" aria-label="Desafio da semana">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Target className="h-4 w-4 text-primary" /> Desafio da semana
         </h2>

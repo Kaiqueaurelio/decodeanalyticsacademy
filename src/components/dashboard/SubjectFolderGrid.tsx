@@ -97,7 +97,7 @@ export function SubjectFolderGrid({ apostilas, exerciseCounts, stats, query = ''
                   {mainCover ? <img src={mainCover} alt={category} onError={(event) => { event.currentTarget.src = fallbackCoverFor(items[0]); }} className="h-full w-full object-cover opacity-30 group-hover:opacity-50 group-hover:scale-105 transition-all duration-700" /> : <div className="absolute inset-0 opacity-20 mix-blend-overlay group-hover:opacity-40 transition-opacity duration-700" style={{ backgroundColor: color }} />}
                   <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
                 </div>
-                <div className="relative z-10 h-full w-full flex flex-col p-6">
+                <div className="relative z-10 h-full w-full flex flex-col p-4 sm:p-6">
                   <div className="flex items-start justify-between">
                     <div className="p-3 rounded-2xl bg-background/80 backdrop-blur-xl border border-white/10 shadow-xl group-hover:scale-110 group-hover:rotate-3 transition-all duration-500"><LayoutGrid className="h-6 w-6 text-primary" strokeWidth={2.5} /></div>
                     <div className="flex -space-x-2 overflow-hidden">
@@ -106,10 +106,10 @@ export function SubjectFolderGrid({ apostilas, exerciseCounts, stats, query = ''
                   </div>
                   <div className="mt-auto">
                     <h4 className="font-display font-black text-lg sm:text-xl leading-tight group-hover:text-primary transition-colors tracking-tight">{fixKnownAccents(category)}</h4>
-                    <div className="flex items-center gap-3 mt-2">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2">
                       <span className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest bg-muted/50 px-2 py-0.5 rounded-md border border-border/40">{items.length} {items.length === 1 ? 'Caderno' : 'Cadernos'}</span>
                       <div className="h-1 w-1 rounded-full bg-primary/40" />
-                      <span className="text-[10px] font-black text-primary uppercase tracking-widest group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">Explorar Disciplina <ChevronRight className="h-3 w-3" /></span>
+                      <span className="text-[10px] font-black text-primary uppercase tracking-wide sm:tracking-widest group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">Explorar Disciplina <ChevronRight className="h-3 w-3" /></span>
                     </div>
                   </div>
                 </div>

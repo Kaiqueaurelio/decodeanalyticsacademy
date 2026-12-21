@@ -40,7 +40,7 @@ export function MilestonesCard({ answered, completed, started }: { answered: num
         {items.map((item) => (
           <li key={item.id} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${item.unlocked ? 'border-primary/30 bg-primary/5' : 'border-border text-muted-foreground'}`}>
             {item.unlocked ? <Award className="h-4 w-4 shrink-0 text-primary" /> : <Lock className="h-4 w-4 shrink-0" />}
-            <span className="flex-1">{item.label}</span>
+            <span className="min-w-0 flex-1 break-words">{item.label}</span>
             <span className="text-xs">{Math.min(item.value, item.goal)}/{item.goal}</span>
             {item.unlocked && (
               <ShareAchievementButton
