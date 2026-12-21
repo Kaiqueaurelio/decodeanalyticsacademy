@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 
 import { toast } from 'sonner';
@@ -62,6 +62,7 @@ const EMPTY_FIXED_APOSTILAS: Record<string, string> = {};
 export default function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const dashboardSearch = searchParams.get('search') || '';
   const prefersReducedMotion = useReducedMotion();
@@ -75,6 +76,18 @@ export default function DashboardPage() {
     return null; 
   });
   const [sortOrder, setSortOrder] = useState<'category' | 'date'>('category');
+
+  // Âncoras do Dashboard (#minhas-disciplinas, #apostilas): rolar até
+  // a seção mesmo quando o aluno já está no Dashboard — sem isso,
+  // "Abrir uma apostila" do Comece por aqui não fazia nada visível.
+  useEffect(() => {
+    if (!location.hash) return;
+    const id = location.hash.slice(1);
+    const timer = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [location.hash]);
 
   // Leitor pré-carregado no idle: clicar numa apostila troca de tela
   // na hora, sem a URL mudar e a tela ficar no Dashboard.
@@ -375,23 +388,60 @@ export default function DashboardPage() {
           )}
 
           <StartHereCard apostilasIniciadas={apostilasIniciadas} answeredExercises={answeredExercises} />
-          <WeeklyChallengeCard />
-          <RitmoEstudoCard apostilas={apostilas} readingProgress={readingProgress} />
-          <MapaJornadaCard apostilas={apostilas} readingProgress={readingProgress} />
-          <LigaSemanaCard />
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <ExamPlanCard total={apostilas.length} completed={apostilasConcluidas} />
-            <Leaderboard />
-          </div>
-          <MilestonesCard answered={answeredExercises} completed={apostilasConcluidas} started={apostilasIniciadas} />
-          <CertificatesCard studentName={profile?.full_name} apostilas={apostilas} readingProgress={readingProgress} />
 
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
-            <ContinueWhereLeftCard />
-            <div className="flex justify-end">
-              <McpSyncButton />
+          {/* Dashboard por prioridade: hoje → caminho → conquistas.
+              Nenhum card foi removido; só agrupado com hierarquia. */}
+          <section aria-label="Hoje" className="space-y-4">
+            <div>
+              <h2 className="text-base font-semibold">Hoje</h2>
+              <p className="text-sm text-muted-foreground">Continue de onde parou e acompanhe sua semana.</p>
             </div>
-          </div>
+            <Reveal from="bottom" delay={10}>
+              <HeroGreetingCard
+                name={profile?.full_name || ''}
+                overallProgress={overallProgress}
+                totalApostilas={Array.isArray(apostilas) ? apostilas.length : 0}
+                totalAnswered={answeredExercises}
+                loading={loading || loadingProfile}
+                level={gamification.xp.level}
+                completedDisciplines={completedDisciplines}
+              />
+            </Reveal>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <div className="space-y-3">
+                <ContinueWhereLeftCard />
+                <div className="flex justify-end">
+                  <McpSyncButton />
+                </div>
+              </div>
+              <LigaSemanaCard />
+            </div>
+          </section>
+
+          <section aria-label="Seu caminho de estudos" className="space-y-4">
+            <div>
+              <h2 className="text-base font-semibold">Seu caminho de estudos</h2>
+              <p className="text-sm text-muted-foreground">Ritmo, mapa da disciplina e o desafio da semana.</p>
+            </div>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <RitmoEstudoCard apostilas={apostilas} readingProgress={readingProgress} />
+              <WeeklyChallengeCard />
+            </div>
+            <MapaJornadaCard apostilas={apostilas} readingProgress={readingProgress} />
+          </section>
+
+          <section aria-label="Conquistas, plano e ranking" className="space-y-4">
+            <div>
+              <h2 className="text-base font-semibold">Conquistas, plano e ranking</h2>
+              <p className="text-sm text-muted-foreground">O que você já conquistou e o plano até a prova.</p>
+            </div>
+            <MilestonesCard answered={answeredExercises} completed={apostilasConcluidas} started={apostilasIniciadas} />
+            <CertificatesCard studentName={profile?.full_name} apostilas={apostilas} readingProgress={readingProgress} />
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <ExamPlanCard total={apostilas.length} completed={apostilasConcluidas} />
+              <Leaderboard />
+            </div>
+          </section>
 
           {/* Dashboard Summary Bar */}
           <div className="flex flex-wrap items-center gap-4 pb-2 border-b border-border/10 overflow-x-auto scrollbar-none">
@@ -445,18 +495,6 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
-
-          <Reveal from="bottom" delay={10}>
-            <HeroGreetingCard
-              name={profile?.full_name || ''}
-              overallProgress={overallProgress}
-              totalApostilas={Array.isArray(apostilas) ? apostilas.length : 0}
-              totalAnswered={answeredExercises}
-              loading={loading || loadingProfile}
-              level={gamification.xp.level}
-              completedDisciplines={completedDisciplines}
-            />
-          </Reveal>
 
           <Reveal from="bottom" delay={15}>
             <OverallProgressCard

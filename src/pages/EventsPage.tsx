@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Calendar, MapPin, Clock, Users, ExternalLink, ShieldCheck } from 'lucide-react';
+import { Calendar, MapPin, Clock, Users, ExternalLink } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { reviewDueCounts, studyAgendaItems, todayIsoInSaoPaulo, addDaysIso } from '@/lib/agenda-estudos';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +21,9 @@ interface Event {
 }
 
 export default function EventsPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [reviews, setReviews] = useState<{ today: number; tomorrow: number }>({ today: 0, tomorrow: 0 });
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -49,6 +56,34 @@ export default function EventsPage() {
     loadEvents();
   }, []);
 
+  // Revisões reais de flashcards para a agenda automática.
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    supabase
+      .from('flashcards')
+      .select('next_review')
+      .eq('user_id', user.id)
+      .not('front', 'ilike', '[Teste%')
+      .then(({ data, error }) => {
+        if (!active || error) return;
+        setReviews(reviewDueCounts((data || []).map((c) => c.next_review)));
+      });
+    return () => { active = false; };
+  }, [user]);
+
+  const agendaItems = studyAgendaItems({
+    reviewsDueToday: reviews.today,
+    reviewsDueTomorrow: reviews.tomorrow,
+  });
+  const todayIso = todayIsoInSaoPaulo();
+  const tomorrowIso = addDaysIso(todayIso, 1);
+  const agendaDayLabel = (iso: string) => {
+    if (iso === todayIso) return 'Hoje';
+    if (iso === tomorrowIso) return 'Amanhã';
+    return format(new Date(iso + 'T12:00:00'), "EEEE, dd 'de' MMMM", { locale: ptBR });
+  };
+
   const getTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
       prova: 'Prova',
@@ -79,17 +114,31 @@ export default function EventsPage() {
           <div className="space-y-2">
             <h1 className="text-4xl font-bold tracking-tight text-foreground flex items-center gap-3">
               <Calendar className="h-10 w-10 text-primary" />
-              Eventos & Acadêmico
+              Agenda de estudos
             </h1>
             <p className="text-muted-foreground text-lg max-w-2xl">
-              Fique por dentro de palestras, hackathons, provas e atividades da Decode Analytics Academy.
+              Seus compromissos de estudo da semana e os eventos e prazos cadastrados pela Academy.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono text-emerald-500/80 bg-emerald-500/5 px-3 py-1.5 rounded-full border border-emerald-500/10">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            CALENDÁRIO OFICIAL v1.0
-          </div>
         </header>
+
+        <section aria-label="Compromissos de estudo" className="mb-10">
+          <h2 className="text-lg font-semibold mb-3">Sua semana</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {agendaItems.map((item) => (
+              <div key={item.id} className="rounded-xl border border-border bg-card p-4">
+                <p className="text-xs font-medium text-primary">{agendaDayLabel(item.date)}</p>
+                <h3 className="mt-1 font-semibold">{item.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+                <Button size="sm" variant="outline" className="mt-3" onClick={() => navigate(item.actionHref)}>
+                  {item.actionLabel}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <h2 className="text-lg font-semibold mb-3">Eventos e prazos cadastrados</h2>
 
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -106,8 +155,8 @@ export default function EventsPage() {
         ) : events.length === 0 ? (
           <div className="text-center py-24 rounded-[2.5rem] border-2 border-dashed border-border/50 bg-card/10">
             <Calendar className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-foreground">Nenhum evento programado</h3>
-            <p className="text-muted-foreground mt-2">Não há eventos futuros cadastrados. Fique atento às notificações para novas palestras e hackathons.</p>
+            <h3 className="text-xl font-bold text-foreground">Nenhum evento cadastrado</h3>
+            <p className="text-muted-foreground mt-2">Quando houver prova, palestra ou prazo cadastrado, ele aparece aqui. Sua agenda de estudos acima continua valendo.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

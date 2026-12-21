@@ -89,7 +89,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/dashboard': 'Início', '/exercicios': 'Exercícios', '/gabaritos': 'Gabaritos',
   '/simulado': 'Simulado', '/aulas-em-video': 'Aulas em vídeo', '/biblioteca': 'Biblioteca',
   '/comunidade': 'Comunidade', '/profile': 'Perfil', '/vagas': 'Vagas e estágios',
-  '/plano-de-estudos': 'Plano de estudos', '/noticias': 'News Tech', '/eventos': 'Eventos',
+  '/plano-de-estudos': 'Plano de estudos', '/noticias': 'News Tech', '/eventos': 'Agenda',
   '/carreira': 'Central de Carreira', '/empregabilidade': 'Empregabilidade',
 };
 function routeTitle(pathname: string): string | undefined {

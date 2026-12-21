@@ -18,6 +18,8 @@ import { cn } from '@/lib/utils';
 import { MentionTextarea, MentionContent } from '@/components/MentionTextarea';
 import { notifyMentions } from '@/lib/mentions';
 import { useLongPress } from '@/hooks/useLongPress';
+import { weeklyCommunityPrompt } from '@/lib/agenda-estudos';
+import { getEllaAvatarUrl } from '@/lib/ellaAvatar';
 
 interface Channel {
   id: string;
@@ -316,6 +318,39 @@ export default function CommunityPage() {
                 {channelsError
                   ? 'Não foi possível carregar os canais agora. Recarregue a página para tentar de novo.'
                   : 'Nenhum canal de comunidade disponível no momento. Volte mais tarde para participar.'}
+              </Card>
+            )}
+            {/* Pergunta da semana da Ella: motivo semanal pra voltar.
+                Nada é publicado automaticamente — o botão só preenche
+                o compositor para o aluno revisar. */}
+            {user && activeChannel && (
+              <Card className="p-4 mb-4">
+                <div className="flex items-start gap-3">
+                  <img
+                    src={getEllaAvatarUrl()}
+                    alt="Ella Ribeiro"
+                    className="h-10 w-10 shrink-0 rounded-full object-cover"
+                    loading="lazy"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-primary">Pergunta da semana da Ella</p>
+                    <p className="mt-1 text-sm font-medium">{weeklyCommunityPrompt().question}</p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-3 gap-1.5"
+                      onClick={() => {
+                        const starter = weeklyCommunityPrompt().starter;
+                        if (!newPost.trim()) setNewPost(starter);
+                        else toast.info('Seu texto foi mantido — é só completar e publicar.');
+                        document.getElementById('community-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        document.querySelector<HTMLTextAreaElement>('#community-composer textarea')?.focus();
+                      }}
+                    >
+                      <PenLine className="h-3.5 w-3.5" /> Responder
+                    </Button>
+                  </div>
+                </div>
               </Card>
             )}
             {/* New post */}

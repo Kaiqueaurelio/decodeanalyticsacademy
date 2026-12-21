@@ -33,7 +33,7 @@ export function StartHereCard({ apostilasIniciadas, answeredExercises }: Props) 
       hint: 'Escolha uma matéria e comece a ler',
       done: apostilasIniciadas > 0,
       icon: BookOpen,
-      action: () => navigate('/apostilas'),
+      action: () => navigate('/dashboard#minhas-disciplinas'),
     },
     {
       label: 'Fazer 5 exercícios',

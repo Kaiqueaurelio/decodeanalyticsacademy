@@ -67,7 +67,7 @@ const menuGroups = [
       { to: '/carreira', icon: Target, label: 'Central de Carreira' },
       { to: '/empregabilidade', icon: BriefcaseBusiness, label: 'Inteligência da Empregabilidade' },
       { to: '/noticias', icon: Newspaper, label: 'News Tech' },
-      { to: '/eventos', icon: CalendarRange, label: 'Eventos' },
+      { to: '/eventos', icon: CalendarRange, label: 'Agenda' },
       { to: '/comunidade', icon: Users, label: 'Comunidade' },
       { to: '/apoio', icon: HeartHandshake, label: 'Apoie o projeto' },
     ],

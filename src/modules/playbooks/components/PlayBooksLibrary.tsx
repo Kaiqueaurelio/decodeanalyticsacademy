@@ -394,7 +394,12 @@ function BookCard({ group, progress, isDownloaded, isFavorite, onOpen, availabil
         {book.author && <p className="text-[10px] sm:text-[11px] text-muted-foreground line-clamp-1">{book.author}</p>}
         {pct > 0 && <p className="text-[10px] text-primary font-medium">{pct}% lido</p>}
         {unavailable && <p className="text-[10px] font-medium text-muted-foreground">Arquivo indisponível no momento</p>}
-        {!anyAvailable && validated && <p className="text-[10px] text-muted-foreground">Edição gratuita: {validated.realTitle} · {validated.source}</p>}
+        {!anyAvailable && validated && (
+          <p className="text-[10px] leading-snug text-muted-foreground">
+            {validated.equivalent ? 'Edição gratuita equivalente' : 'Edição gratuita'}: {validated.realTitle} · {validated.source}
+            {validated.language === 'en' ? ' · em inglês' : ''}
+          </p>
+        )}
         {formats.length > 1 && (
           <div className="mt-1 flex flex-wrap gap-1" aria-label="Formatos disponíveis">
             {formats.map((v) => (
