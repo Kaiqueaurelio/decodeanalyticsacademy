@@ -1,8 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
-import { componentTagger } from "lovable-tagger";
-import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/supabase/vite";
 
 export default defineConfig(({ mode }) => {
   const buildVersion = process.env.VERCEL_GIT_COMMIT_SHA || process.env.COMMIT_SHA || process.env.VITE_BUILD_VERSION || `local-${Date.now()}`;
@@ -43,10 +41,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     react(),
-    // The MCP bundler treats Windows drive paths as npm packages (npm:C:\\...).
-    // Preserve the checked-in function locally; Linux deployments generate it.
-    process.platform !== "win32" && mcpPlugin(),
-    mode === "development" && componentTagger(),
+    // MCP: implementação própria em supabase/functions/mcp (sem plugin de build).
     // Service worker de app-shell desativado de propósito: instalações antigas
     // serviam HTML/JS em cache e exibiam versões antigas do app. O arquivo
     // público /sw.js agora é um kill switch que limpa caches e se desregistra.

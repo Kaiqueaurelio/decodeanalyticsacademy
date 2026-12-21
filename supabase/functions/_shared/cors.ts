@@ -16,7 +16,8 @@ const ALLOWED_ORIGINS = new Set([
   'https://decodeanalyticsacademy-decode-analytics-s-projects.vercel.app',
   'https://decodeanalyticsacademy-git-main-decode-analytics-s-projects.vercel.app',
 
-  // Custom production domain
+  // Custom production domains
+  'https://decodeanalyticsacademy.linkpc.net',
   'https://decodeanalyticsacademy.com.br',
   'https://www.decodeanalyticsacademy.com.br',
 

@@ -81,7 +81,7 @@ verify_jwt = true
 [functions.list-ads]
 verify_jwt = true
 
-# mcp: o handler (@lovable.dev/mcp-js) faz o OAuth próprio e cada tool exige
+# mcp: o handler próprio faz o OAuth do Supabase e cada tool exige
 # usuário autenticado (RLS com o token dele). verify_jwt=true no gateway
 # bloqueava o discovery OAuth de clientes MCP externos com 401 genérico.
 # O header apikey continua obrigatório no gateway.

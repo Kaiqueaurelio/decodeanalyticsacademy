@@ -55,6 +55,7 @@ window.addEventListener("unhandledrejection", (event) => {
   const TRUSTED_ORIGINS = new Set([
     "https://decodeanalyticsacademy.lovable.app",
     "https://decodeanalyticsacademy.vercel.app",
+    "https://decodeanalyticsacademy.linkpc.net",
     "https://id-preview--4dd1aec2-9175-4ae9-9401-8637f1ffe1a2.lovable.app",
     "https://decodeanalyticsacademy.com.br",
     "https://www.decodeanalyticsacademy.com.br",
