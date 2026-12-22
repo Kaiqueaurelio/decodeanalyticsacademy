@@ -80,25 +80,42 @@ export default function CommunityPage() {
   // "já denunciado" vem do insert confirmado ou do conflito de unicidade.
   const [reportedPostIds, setReportedPostIds] = useState<ReadonlySet<string>>(new Set());
   const [reportingPostIds, setReportingPostIds] = useState<ReadonlySet<string>>(new Set());
+  const [loadingChannels, setLoadingChannels] = useState(true);
   const [channelsError, setChannelsError] = useState(false);
   // Erro ao carregar posts nao pode virar "nenhuma publicacao" (vazio falso).
   const [postsError, setPostsError] = useState(false);
 
   // Load channels: somente canais reais do banco. Canal inventado no cliente
   // (id que nao e UUID) nao aceita post e deixava a comunidade vazia.
-  useEffect(() => {
-    supabase.from('community_channels' as any).select('*').order('sort_order')
-      .then(({ data, error }) => {
-        if (error) { setChannelsError(true); return; }
-        const list = ((data as any[]) || []) as Channel[];
-        setChannels(list);
-        const searchParams = new URLSearchParams(window.location.search);
-        const subjectParam = searchParams.get('subject');
-        const target = subjectParam ? list.find(c => c.name === subjectParam || c.slug === subjectParam) : undefined;
-        if (target) setActiveChannel(target);
-        else if (list.length) setActiveChannel(prev => prev ?? list[0]);
-      });
+  const loadChannels = useCallback(async () => {
+    setLoadingChannels(true);
+    setChannelsError(false);
+    try {
+      const { data, error } = await supabase
+        .from('community_channels' as any)
+        .select('*')
+        .order('sort_order');
+      if (error) {
+        setChannelsError(true);
+        return;
+      }
+      const list = ((data as any[]) || []) as Channel[];
+      setChannels(list);
+      const searchParams = new URLSearchParams(window.location.search);
+      const subjectParam = searchParams.get('subject');
+      const target = subjectParam ? list.find(c => c.name === subjectParam || c.slug === subjectParam) : undefined;
+      if (target) setActiveChannel(target);
+      else if (list.length) setActiveChannel(prev => prev ?? list[0]);
+    } catch {
+      setChannelsError(true);
+    } finally {
+      setLoadingChannels(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadChannels();
+  }, [loadChannels]);
 
   // Load posts whenever channel changes
   const loadPosts = useCallback(async (channelId: string) => {
@@ -333,6 +350,12 @@ export default function CommunityPage() {
                 Canais
               </p>
               <div className="space-y-1">
+                {loadingChannels && channels.length === 0 && (
+                  <p className="flex items-center gap-2 px-2 py-2 text-sm text-muted-foreground">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Carregando canais…
+                  </p>
+                )}
                 {channels.map(ch => (
                   <button
                     key={ch.id}
@@ -363,6 +386,12 @@ export default function CommunityPage() {
             {/* Mobile: chip bar de canais (sempre visível) */}
             <div className="lg:hidden mb-3 -mx-1 overflow-x-auto scrollbar-none">
               <div className="flex gap-1.5 px-1 pb-1 min-w-max">
+                {loadingChannels && channels.length === 0 && (
+                  <span className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-muted-foreground">
+                    <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+                    Carregando canais…
+                  </span>
+                )}
                 {channels.map(ch => (
                   <button
                     key={ch.id}
@@ -398,9 +427,27 @@ export default function CommunityPage() {
 
             {!activeChannel && (
               <Card className="p-6 mb-4 text-center text-sm text-muted-foreground">
-                {channelsError
-                  ? 'Não foi possível carregar os canais agora. Recarregue a página para tentar de novo.'
-                  : 'Nenhum canal de comunidade disponível no momento. Volte mais tarde para participar.'}
+                {loadingChannels ? (
+                  <p role="status" aria-live="polite" className="flex items-center justify-center gap-2">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Carregando canais…
+                  </p>
+                ) : channelsError ? (
+                  <>
+                    <p>Não foi possível carregar os canais agora.</p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-4"
+                      disabled={loadingChannels}
+                      onClick={() => void loadChannels()}
+                    >
+                      Tentar novamente
+                    </Button>
+                  </>
+                ) : (
+                  <p>Nenhum canal de comunidade disponível no momento. Volte mais tarde para participar.</p>
+                )}
               </Card>
             )}
             {/* Pergunta da semana da Ella: motivo semanal pra voltar.
@@ -471,9 +518,9 @@ export default function CommunityPage() {
               <Card className="p-8 text-center">
                 <MessageCircle className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
                 <p className="text-sm font-medium">Não foi possível carregar as publicações deste canal agora.</p>
-                <p className="mt-1 text-sm text-muted-foreground">Isso não quer dizer que o canal esteja vazio — tente de novo.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Isso não quer dizer que o canal esteja vazio — tente novamente.</p>
                 <Button size="sm" variant="outline" className="mt-4" onClick={() => loadPosts(activeChannel.id)}>
-                  Tentar de novo
+                  Tentar novamente
                 </Button>
               </Card>
             ) : posts.length === 0 && activeChannel ? (
