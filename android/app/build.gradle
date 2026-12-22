@@ -1,5 +1,17 @@
 apply plugin: 'com.android.application'
 
+// Assinatura release: a chave mora FORA do repositório, em
+// ~/workspace/academy-android-signing/ (ou no caminho da variável
+// ACADEMY_KEYSTORE_PROPERTIES). Nunca commitar chave nem senha:
+// perder a chave = nenhum APK novo instala por cima do app instalado.
+def keystorePropsFile = file(System.getenv('ACADEMY_KEYSTORE_PROPERTIES')
+        ?: "${rootDir}/../../academy-android-signing/keystore.properties")
+def keystoreProps = new Properties()
+def hasReleaseKey = keystorePropsFile.exists()
+if (hasReleaseKey) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+
 android {
     namespace = "com.decodeanalytics.academy"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +19,8 @@ android {
         applicationId "com.decodeanalytics.academy"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.0.1"
+        versionCode 3
+        versionName "1.0.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,11 +28,37 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasReleaseKey) {
+                signingConfig signingConfigs.release
+            }
         }
+    }
+}
+
+// Release sem a chave oficial sai quebrado (não instala por cima):
+// melhor falhar o build do que entregar APK com assinatura divergente.
+gradle.taskGraph.whenReady { graph ->
+    def wantsRelease = graph.allTasks.any {
+        it.name in ['assembleRelease', 'bundleRelease', 'packageRelease']
+    }
+    if (wantsRelease && !hasReleaseKey) {
+        throw new GradleException(
+            "Chave de assinatura release nao encontrada em ${keystorePropsFile}. " +
+            "Veja docs/ANDROID_BUILD.md (pasta academy-android-signing).")
     }
 }
 

@@ -20,6 +20,7 @@
     "test:watch": "vitest",
     "test:security": "vitest run src/test/security",
     "android:apk": "bash scripts/android-apk.sh",
+    "android:apk:release": "bash scripts/android-apk-release.sh",
     "android:sync": "npm run build && npx cap sync android"
   },
   "dependencies": {

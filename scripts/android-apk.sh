@@ -14,9 +14,16 @@ cp android/app/src/main/res/drawable-port-xhdpi/splash.png \
    android/app/src/main/res/drawable/splash.png
 
 cd android
-if [ -x ./gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
-  ./gradlew assembleDebug --console=plain
+# IPv4 nas duas JVMs: sem isso o daemon do Gradle pode morrer com
+# "Could not receive a message from the daemon" (localhost -> ::1).
+export GRADLE_OPTS="${GRADLE_OPTS:-} -Djava.net.preferIPv4Stack=true"
+GRADLE_ARGS=(assembleDebug --console=plain
+  -Dorg.gradle.jvmargs="-Xmx2048m -Djava.net.preferIPv4Stack=true")
+# Gradle instalado primeiro: o wrapper tenta baixar a distribuicao e pode
+# falhar sem rede/proxy; o Gradle do sistema ja resolve.
+if command -v gradle >/dev/null 2>&1; then
+  gradle "${GRADLE_ARGS[@]}"
 else
-  gradle assembleDebug --console=plain
+  ./gradlew "${GRADLE_ARGS[@]}"
 fi
 echo "APK: android/app/build/outputs/apk/debug/app-debug.apk"

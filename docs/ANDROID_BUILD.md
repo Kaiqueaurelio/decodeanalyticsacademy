@@ -5,6 +5,47 @@ O app Android é o mesmo código do site, empacotado com Capacitor
 O conteúdo vai **dentro** do APK (build do Vite), não é o site carregado
 numa moldura. Site e PWA não mudam.
 
+## Gerar o APK oficial assinado (um comando)
+
+```bash
+npm run android:apk:release
+```
+
+Isso roda: build do Vite → `cap sync android` → ícone/splash → Gradle
+`assembleRelease` **assinado com a chave oficial**. O APK sai em
+`android/app/build/outputs/apk/release/app-release.apk`. É esse o arquivo
+para distribuir (Drive/loja alternativa): como a assinatura é sempre a
+mesma, versão nova instala **por cima** da anterior, sem desinstalar e sem
+perder login/dados.
+
+## Assinatura (a chave oficial) — coração das atualizações
+
+A chave de assinatura mora **fora do repositório**, em
+`~/workspace/academy-android-signing/`:
+
+- `decode-analytics-academy-release.jks` — a chave;
+- `SENHA-DA-CHAVE.txt` — a senha dela;
+- `keystore.properties` — o que o build lê (caminho, senha, alias);
+- `LEIA-ME-BACKUP.txt` — o aviso de backup.
+
+O `android/app/build.gradle` lê esse arquivo (ou o caminho da variável
+`ACADEMY_KEYSTORE_PROPERTIES`) e assina o release com ele. Se a chave não
+for encontrada, o build release **falha de propósito** — melhor falhar do
+que entregar APK com assinatura divergente, que não instala por cima.
+
+**Perder essa pasta = não atualizar o app instalado.** Sem a chave, nenhum
+APK novo instala por cima do que já está nos celulares; todo mundo teria
+que desinstalar e instalar de novo. Não há como recuperar a chave.
+**Backup é responsabilidade do Kaique**: guardar cópia dos arquivos num
+lugar seguro dele (Drive privado, pen drive, cofre de senhas). Nunca
+subir no GitHub nem compartilhar publicamente — quem tem a chave assina
+app como se fosse a Decode.
+
+Histórico: os APKs de teste 1.0.0/1.0.1 saíram com assinatura debug
+diferente a cada build, por isso um não instalava por cima do outro. A
+partir da 1.0.2 vale só a chave oficial: quem instalou teste desinstala
+uma vez, instala a 1.0.2 e daí em diante atualiza por cima.
+
 ## Gerar o APK de teste (um comando)
 
 Pré-requisitos gratuitos: Node 22+, JDK 21, Android SDK (platform 36 +
@@ -31,11 +72,9 @@ instalado/`cap add android`. Se a pasta `android/` não existir, rode antes
 2. No celular, baixar o arquivo e tocar para instalar. O Android pede para
    permitir “instalar apps desconhecidos” para o navegador/Drive — é o
    fluxo normal fora da Play Store.
-3. Este APK é **de teste, assinado com chave debug**: serve para instalar e
-   provar. Para distribuição séria, gerar uma chave de assinatura própria,
-   guardar fora do repositório (perder a chave = não conseguir atualizar o
-   app instalado) e gerar `assembleRelease` assinado. Nunca commitar chave
-   nem senha.
+3. Distribua o APK **release assinado** (`npm run android:apk:release`),
+   nunca o debug: o debug muda de assinatura a cada build e não instala
+   por cima. Nunca commitar chave nem senha.
 
 ## Atualização automática (sem Play Store)
 
@@ -76,10 +115,16 @@ instalado/`cap add android`. Se a pasta `android/` não existir, rode antes
 
 ## Limitações honestas
 
-- APK debug: qualquer pessoa com o arquivo instala; não é assinatura de
-  loja. Atualização nativa é manual assistida (aviso + botão), nunca
-  silenciosa.
+- APK release fora da Play Store: qualquer pessoa com o arquivo instala;
+  a assinatura é a oficial da Decode, mas não há vitrine nem atualização
+  silenciosa — atualização nativa é manual assistida (aviso + botão).
 - O bundle OTA troca só a interface; plugin/permissão nova exige APK novo.
 - Offline: o que já foi aberto no aparelho segue as regras do app
   (apostilas abertas disponíveis); login, Ella e simulado precisam de
   internet, igual ao site.
+
+> Ambiente Muse (22/12/2026): se o Gradle morrer com "Could not receive a
+> message from the daemon", force IPv4 nas duas JVMs —
+> `-Djava.net.preferIPv4Stack=true` no `GRADLE_OPTS` (cliente) e no
+> `-Dorg.gradle.jvmargs` (daemon). Nesse ambiente `localhost` resolve
+> primeiro para `::1` e o daemon escuta só em `127.0.0.1`.
