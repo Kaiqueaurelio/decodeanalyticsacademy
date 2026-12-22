@@ -15,6 +15,7 @@ import {
   CalendarDays,
   Cpu,
   BarChart3,
+  Flag,
 } from 'lucide-react';
 
 export type AdminTabId = 
@@ -54,7 +55,8 @@ export type AdminTabId =
   | 'academic-audit'
   | 'apostila-validation'
   | 'apostila-history'
-  | 'relatorio';
+  | 'relatorio'
+  | 'community-reports';
 
 
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
@@ -92,6 +94,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { id: 'apostila-validation', label: 'Verificar Apostilas', icon: ShieldCheck, desc: 'Pendências e conteúdo inconsistente' },
       { id: 'academic-audit', label: 'Qualidade Acadêmica', icon: ListCheck, desc: SECURITY_COPY.academicAuditDescription },
       { id: 'security-alerts', label: 'Segurança e Alertas', icon: AlertTriangle, desc: SECURITY_COPY.navigationDescription, countKey: 'securityAlerts' },
+      { id: 'community-reports', label: 'Denúncias da Comunidade', icon: Flag, desc: 'Publicações denunciadas pelos alunos' },
     ]
   },
   {

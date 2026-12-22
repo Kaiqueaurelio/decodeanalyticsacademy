@@ -75,6 +75,11 @@ export default function CommunityPage() {
   const [showChannels, setShowChannels] = useState(false); // mobile drawer (start on feed)
   const channelRef = useRef<any>(null);
 
+  // Denúncias já confirmadas pelo banco nesta sessão e envios em andamento.
+  // A leitura das denúncias é só da Administração (RLS), então o estado
+  // "já denunciado" vem do insert confirmado ou do conflito de unicidade.
+  const [reportedPostIds, setReportedPostIds] = useState<ReadonlySet<string>>(new Set());
+  const [reportingPostIds, setReportingPostIds] = useState<ReadonlySet<string>>(new Set());
   const [channelsError, setChannelsError] = useState(false);
   // Erro ao carregar posts nao pode virar "nenhuma publicacao" (vazio falso).
   const [postsError, setPostsError] = useState(false);
@@ -209,6 +214,44 @@ export default function CommunityPage() {
     if (error) return toast.error('Erro ao excluir');
     setPosts(prev => prev.filter(p => p.id !== id));
     toast.success('Post excluído');
+  };
+
+  // Denunciar grava de verdade em community_post_reports: o sucesso só é
+  // anunciado depois do insert confirmado. Sem .select() no retorno,
+  // porque a leitura da tabela é só da Administração (RLS).
+  const handleReport = async (post: Post) => {
+    if (!user) {
+      toast.error('Faça login para denunciar esta publicação.');
+      return;
+    }
+    if (reportedPostIds.has(post.id)) {
+      toast.info('Você já denunciou esta publicação. A moderação vai analisar.');
+      return;
+    }
+    if (reportingPostIds.has(post.id)) return;
+    setReportingPostIds(prev => new Set(prev).add(post.id));
+    const { error } = await supabase.from('community_post_reports' as any).insert({
+      post_id: post.id,
+      reporter_id: user.id,
+    } as any);
+    setReportingPostIds(prev => {
+      const next = new Set(prev);
+      next.delete(post.id);
+      return next;
+    });
+    if (error) {
+      // 23505 = já existe denúncia deste aluno nesta publicação (índice
+      // único post+denunciante): estado real, não erro para tentar de novo.
+      if ((error as any).code === '23505') {
+        setReportedPostIds(prev => new Set(prev).add(post.id));
+        toast.info('Você já denunciou esta publicação. A moderação vai analisar.');
+        return;
+      }
+      toast.error('Não foi possível enviar a denúncia agora. Toque em Denunciar para tentar novamente.');
+      return;
+    }
+    setReportedPostIds(prev => new Set(prev).add(post.id));
+    toast.success('Denúncia enviada à moderação');
   };
 
   const handleLike = async (post: Post) => {
@@ -468,6 +511,9 @@ export default function CommunityPage() {
                     isOwner={user?.id === post.user_id}
                     isAdmin={false}
                     onLike={() => handleLike(post)}
+                    reported={reportedPostIds.has(post.id)}
+                    reporting={reportingPostIds.has(post.id)}
+                    onReport={() => handleReport(post)}
                     onToggleReplies={() => toggleReplies(post.id)}
                     onDelete={() => handleDeletePost(post.id)}
                     repliesOpen={openReplies[post.id] !== undefined}
@@ -536,13 +582,16 @@ interface PostCardProps {
   isOwner: boolean;
   isAdmin: boolean;
   onLike: () => void;
+  reported: boolean;
+  reporting: boolean;
+  onReport: () => void;
   onToggleReplies: () => void;
   onDelete: () => void;
   repliesOpen: boolean;
   repliesNode: React.ReactNode;
 }
 
-function PostCard({ post, isOwner, isAdmin, onLike, onToggleReplies, onDelete, repliesOpen, repliesNode }: PostCardProps) {
+function PostCard({ post, isOwner, isAdmin, onLike, reported, reporting, onReport, onToggleReplies, onDelete, repliesOpen, repliesNode }: PostCardProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const longPress = useLongPress(() => setSheetOpen(true));
 
@@ -588,10 +637,12 @@ function PostCard({ post, isOwner, isAdmin, onLike, onToggleReplies, onDelete, r
     },
     ...(!isOwner ? [{
       id: 'report',
-      label: 'Denunciar',
-      description: 'Avisar moderação sobre conteúdo impróprio',
+      label: reported ? 'Denúncia enviada' : reporting ? 'Enviando denúncia…' : 'Denunciar',
+      description: reported
+        ? 'A moderação já recebeu sua denúncia'
+        : 'Avisar moderação sobre conteúdo impróprio',
       icon: Flag,
-      onSelect: () => toast.success('Denúncia enviada à moderação'),
+      onSelect: onReport,
     } as ActionItem] : []),
     ...((isOwner || isAdmin) ? [{
       id: 'delete',

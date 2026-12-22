@@ -60,6 +60,7 @@ import { AppendLinkDialog } from '@/components/AppendLinkDialog';
 import { autoLinkAll, autoLinkApostila } from '@/lib/auto-link-materials';
 import { MergeApostilasDialog } from '@/components/MergeApostilasDialog';
 import { TestimonialsAdmin } from '@/components/TestimonialsAdmin';
+import { CommunityReportsPanel } from '@/components/admin/CommunityReportsPanel';
 import { AIProviderSettings } from '@/components/AIProviderSettings';
 import { ShareLinkSettings } from '@/components/ShareLinkSettings';
 import { SplashDownloader } from '@/components/admin/SplashDownloader';
@@ -112,7 +113,7 @@ const TABS_WITH_OWN_SEARCH_AND_REFRESH = new Set<Tab>([
   'security-alerts', 'academic-audit', 'changelog', 'apostila-validation', 'ella-audit', 'leads',
 ]);
 // Abas com Atualizar próprio (sem busca própria): esconder só o do topo.
-const TABS_WITH_OWN_REFRESH = new Set<Tab>(['overview', 'diagnostics']);
+const TABS_WITH_OWN_REFRESH = new Set<Tab>(['overview', 'diagnostics', 'community-reports']);
 
 
 
@@ -283,7 +284,7 @@ function PhotoroomStudio() {
   );
 }
 
-type Tab = 'overview' | 'apostilas' | 'exercises' | 'materials' | 'users' | 'announcements' | 'calendar' | 'testimonials' | 'ai' | 'ella-settings' | 'performance' | 'smoke' | 'diagnostics' | 'ads' | 'ads-chat' | 'social' | 'rss' | 'courses' | 'changelog' | 'leads' | 'ella-audit' | 'security-alerts' | 'sponsors' | 'tasks' | 'photoroom' | 'edit' | 'review' | 'enem-apostilas' | 'cc-apostilas' | 'health-dashboard' | 'cloning-dashboard' | 'mcp-settings' | 'jobs' | 'academic-audit' | 'apostila-validation' | 'apostila-history' | 'relatorio';
+type Tab = 'overview' | 'apostilas' | 'exercises' | 'materials' | 'users' | 'announcements' | 'calendar' | 'testimonials' | 'ai' | 'ella-settings' | 'performance' | 'smoke' | 'diagnostics' | 'ads' | 'ads-chat' | 'social' | 'rss' | 'courses' | 'changelog' | 'leads' | 'ella-audit' | 'security-alerts' | 'sponsors' | 'tasks' | 'photoroom' | 'edit' | 'review' | 'enem-apostilas' | 'cc-apostilas' | 'health-dashboard' | 'cloning-dashboard' | 'mcp-settings' | 'jobs' | 'academic-audit' | 'apostila-validation' | 'apostila-history' | 'relatorio' | 'community-reports';
 
 const ADMIN_TAB_IDS = new Set<Tab>([
   'overview', 'apostilas', 'exercises', 'materials', 'users', 'announcements', 'calendar',
@@ -291,7 +292,7 @@ const ADMIN_TAB_IDS = new Set<Tab>([
   'ads-chat', 'social', 'rss', 'courses', 'changelog', 'leads', 'ella-audit',
   'security-alerts', 'sponsors', 'tasks', 'photoroom', 'edit', 'review', 'enem-apostilas',
   'cc-apostilas', 'health-dashboard', 'cloning-dashboard', 'mcp-settings', 'jobs', 'academic-audit', 'apostila-validation', 'apostila-history'
-, 'relatorio']);
+, 'relatorio', 'community-reports']);
 
 function isAdminTab(value: string | null | undefined): value is Tab {
   return !!value && ADMIN_TAB_IDS.has(value as Tab);
@@ -2064,6 +2065,7 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
     announcements: { title: 'Mural de Avisos', desc: 'Gerencie avisos para os alunos' },
     calendar: { title: 'Calendário Acadêmico', desc: 'Importe cronogramas e gerencie provas/trabalhos' },
     testimonials: { title: 'Depoimentos', desc: 'Aprove ou rejeite depoimentos dos alunos' },
+    'community-reports': { title: 'Denúncias da Comunidade', desc: 'Publicações denunciadas pelos alunos, aguardando moderação' },
     ai: { title: 'Provedor do Assistente', desc: 'NVIDIA é o provedor da Ella e das funções de IA' },
     'ella-settings': { title: 'Identidade da Ella', desc: 'Gerencie o avatar e visual da assistente' },
     performance: { title: 'Performance', desc: 'Métricas de carregamento e erros de rede' },
@@ -4124,6 +4126,11 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
             {/* TESTIMONIALS */}
             {tab === 'testimonials' && (
               <TestimonialsAdmin />
+            )}
+
+            {/* DENÚNCIAS DA COMUNIDADE */}
+            {tab === 'community-reports' && (
+              <CommunityReportsPanel />
             )}
 
             {/* AI PROVIDER */}
