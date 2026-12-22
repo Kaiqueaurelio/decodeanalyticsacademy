@@ -22,6 +22,9 @@ describe("app Android (APK) e atualização fora da Play Store", () => {
     expect(native).toContain("skipBrowserRedirect: true");
     expect(native).toContain("Browser.open");
     expect(native).toContain("exchangeCodeForSession");
+    // App morto durante o login: retorno frio vem por getLaunchUrl.
+    expect(native).toContain("getLaunchUrl");
+    expect(native).toContain("appUrlOpen");
     const login = read("src/pages/LoginPage.tsx");
     expect(login).toContain("isNativeApp()");
     expect(login).toContain("signInWithGoogleNative");

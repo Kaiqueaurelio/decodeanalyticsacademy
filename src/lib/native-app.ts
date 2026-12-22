@@ -72,6 +72,8 @@ function showUpdateBanner(message: string, actionLabel?: string, onAction?: () =
   document.body.appendChild(el);
 }
 
+let downloadedWebVersion: string | null = null;
+
 async function checkForUpdates() {
   try {
     const res = await fetch(UPDATE_MANIFEST_URL, { cache: "no-store" });
@@ -98,7 +100,11 @@ async function checkForUpdates() {
     const current = await CapacitorUpdater.current();
     const currentVersion = current.bundle?.version || info.version;
     if (compareVersions(webVersion, currentVersion) <= 0) return;
+    // Já baixado nesta sessão: não baixar de novo a cada retorno ao
+    // primeiro plano enquanto o app não reinicia para aplicar.
+    if (downloadedWebVersion === webVersion) return;
     const bundle = await CapacitorUpdater.download({ url: bundleUrl, version: webVersion });
+    downloadedWebVersion = webVersion;
     await CapacitorUpdater.next({ id: bundle.id });
     showUpdateBanner("Atualização baixada. Ela entra na próxima vez que você abrir o aplicativo.");
   } catch {
@@ -126,19 +132,34 @@ export function initNativeApp() {
   // Confirma que este bundle abriu bem; sem isso o OTA faz rollback.
   void CapacitorUpdater.notifyAppReady().catch(() => undefined);
 
-  // Retorno do login Google (deep link com código PKCE).
-  void App.addListener("appUrlOpen", async ({ url }) => {
+  // Retorno do login Google (deep link com código PKCE). Dois caminhos:
+  // app já aberto (appUrlOpen) e app morto pelo Android enquanto o
+  // navegador estava aberto — aí o deep link abre o app do zero e o
+  // código só aparece em getLaunchUrl; sem ler, o login se perdia.
+  const handledCodes = new Set<string>();
+  const handleOAuthReturn = async (url: string) => {
     try {
       const parsed = new URL(url);
       const code = parsed.searchParams.get("code");
-      if (!code) return;
+      if (!code || handledCodes.has(code)) return;
+      handledCodes.add(code);
       await Browser.close().catch(() => undefined);
       const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (!error) window.location.assign("/dashboard");
+      if (!error) {
+        window.location.assign("/dashboard");
+      } else {
+        showUpdateBanner("Não foi possível concluir o login com Google. Tente de novo.");
+      }
     } catch {
       // Link inválido: ignora e mantém o app onde está.
     }
-  });
+  };
+  void App.addListener("appUrlOpen", ({ url }) => void handleOAuthReturn(url));
+  void App.getLaunchUrl()
+    .then((launch) => {
+      if (launch?.url) void handleOAuthReturn(launch.url);
+    })
+    .catch(() => undefined);
 
   // Checa atualização ao abrir e ao voltar para o primeiro plano.
   void checkForUpdates();
