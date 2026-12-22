@@ -7,6 +7,7 @@ import { installPerfMonitor } from "./lib/perf-monitor";
 import { installRuntimeLogger } from "./lib/runtime-logs";
 import { checkAndCleanOldCaches } from "./lib/cacheBuster";
 import { registerServiceWorker } from "./lib/pwa";
+import { initNativeApp } from "./lib/native-app";
 
 // Remove credenciais antigas que foram salvas em base64 pelo fluxo "lembrar-me".
 // O app pode lembrar apenas o identificador; senha deve ficar com o navegador/gerenciador de senhas.
@@ -133,6 +134,10 @@ root.render(
     <App />
   </ErrorBoundary>,
 );
+
+// App Android (Capacitor): confirma bundle OTA, deep link do login Google e
+// checagem de atualização. No site/PWA é no-op.
+initNativeApp();
 
 // A limpeza de cache/service worker nunca participa do boot crítico.
 // O app já está visível antes de qualquer operação de recuperação de PWA.

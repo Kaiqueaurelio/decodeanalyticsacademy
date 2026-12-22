@@ -1,13 +1,15 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-// Hot-reload no servidor local de dev (Vite na porta 8080).
-// Para gerar o .aab de produção, mantenha CAPACITOR_ENV != 'dev' (padrão).
-// Veja ANDROID_BUILD.md para o passo-a-passo completo.
+// App Android instalável (APK) da Decode Analytics Academy.
+// Produção: conteúdo empacotado do build do Vite (webDir dist), sem depender
+// de carregar o site dentro do app. Atualização da interface é OTA
+// auto-hospedado (ver src/lib/native-app.ts e docs/ANDROID_BUILD.md).
+// Hot-reload de dev: CAPACITOR_ENV=dev usa o servidor local do Vite (8080).
 const isDev = process.env.CAPACITOR_ENV === 'dev';
 
 const config: CapacitorConfig = {
   appId: 'com.decodeanalytics.academy',
-  appName: 'Decode Academy',
+  appName: 'Decode Analytics Academy',
   webDir: 'dist',
   ...(isDev
     ? {
@@ -18,10 +20,11 @@ const config: CapacitorConfig = {
       }
     : {}),
   plugins: {
-    PrivacyScreen: {
-      enable: true,
-      imageName: 'PrivacyScreen',
-      preventScreenshots: true,
+    // OTA manual e auto-hospedado: nada de serviço pago. O app consulta o
+    // manifesto no domínio oficial e baixa o bundle novo (native-app.ts).
+    CapacitorUpdater: {
+      autoUpdate: 'off',
+      appReadyTimeout: 10000,
     },
   },
   android: {
