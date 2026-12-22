@@ -200,7 +200,7 @@ export default function EventsPage() {
             <h3 className="text-xl font-bold text-foreground">Não foi possível carregar os eventos</h3>
             <p className="text-muted-foreground mt-2">Sua agenda de estudos acima continua valendo.</p>
             <Button variant="outline" className="mt-5" onClick={() => window.location.reload()}>
-              Tentar de novo
+              Tentar novamente
             </Button>
           </div>
         ) : events.length === 0 ? (
