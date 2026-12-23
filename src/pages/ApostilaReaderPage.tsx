@@ -50,7 +50,7 @@ import { exportApostilaToPDF } from "@/lib/apostila-pdf";
 import { parseApostilaContent } from "@/lib/apostila-parser";
 import { FlashcardsFromPart, QuickCheck, type QuickExercise } from "@/components/reader/PartExtras";
 import { saveApostilaOffline, loadApostilaOffline } from "@/lib/offline-apostila";
-import { searchReaderParts } from "@/lib/reader-search";
+import { normalizeForSearch, searchReaderParts } from "@/lib/reader-search";
 import { prefersReducedMotion } from "@/lib/modernizacao";
 import "@/styles/reader.css";
 import {
@@ -1048,18 +1048,21 @@ export default function ApostilaReaderPage() {
     const timer = setTimeout(() => {
       const container = contentRef.current;
       if (!container) return;
-      const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const q = norm(searchHighlight.trim());
+      // Mesma normalização da busca (sem acento, símbolo literal, espaço
+      // ao redor de símbolo ignorado); o mapa devolve os índices reais
+      // do nó para o destaque cair no trecho certo ("A*", "x<y").
+      const q = normalizeForSearch(searchHighlight.trim()).norm;
       if (q.length < 2) return;
       const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
       let node: Node | null;
       while ((node = walker.nextNode())) {
         const text = node.textContent || '';
-        const idx = norm(text).indexOf(q);
+        const { norm, map } = normalizeForSearch(text);
+        const idx = norm.indexOf(q);
         if (idx === -1) continue;
         const range = document.createRange();
-        range.setStart(node, idx);
-        range.setEnd(node, idx + q.length);
+        range.setStart(node, map[idx]);
+        range.setEnd(node, map[idx + q.length - 1] + 1);
         const mark = document.createElement('mark');
         mark.className = 'reader-search-hit';
         try {

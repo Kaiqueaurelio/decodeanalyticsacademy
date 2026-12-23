@@ -66,6 +66,38 @@ function SimpleFallback({ content }: { content: string }) {
   );
 }
 
+/**
+ * Skeleton enquanto o chunk do renderer rico baixa. Antes o fallback do
+ * Suspense era o SimpleFallback: toda abertura piscava "modo de leitura
+ * simplificado" com markdown cru até o chunk chegar. O aviso honesto
+ * continua existindo — mas só quando o render rico falha de verdade
+ * (ErrorBoundary abaixo), não durante o carregamento normal.
+ */
+function ReaderSkeleton() {
+  const bars = ['w-2/5', 'w-full', 'w-11/12', 'w-full', 'w-4/5', 'w-full', 'w-3/5'];
+  return (
+    <div
+      className="mx-auto w-full min-w-0 max-w-[68ch] px-1 sm:px-0"
+      role="status"
+      aria-busy="true"
+      aria-label="Carregando conteúdo da apostila"
+      data-apostila-reader-skeleton="true"
+    >
+      <span className="sr-only">Carregando conteúdo da apostila…</span>
+      <div aria-hidden="true" className="space-y-3">
+        {bars.map((width, i) => (
+          <div
+            key={i}
+            className={`h-4 max-w-full rounded-md bg-muted motion-safe:animate-pulse ${width} ${
+              i === 0 ? 'mb-6 h-7' : ''
+            } ${i === 4 ? 'mt-8' : ''}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 class ApostilaErrorBoundary extends Component<Props & { children: ReactNode }, State> {
   state: State = { hasError: false };
 
@@ -93,14 +125,15 @@ class ApostilaErrorBoundary extends Component<Props & { children: ReactNode }, S
 
 /**
  * Wrapper resiliente do renderer da apostila:
- * - Suspense para o lazy load do módulo
+ * - Suspense com skeleton para o lazy load do módulo (sem flash de
+ *   markdown cru nem aviso de "modo simplificado" no carregamento normal)
  * - ErrorBoundary para qualquer erro de runtime / chunk não carregado
- * - Fallback de texto simples preserva a leitura mesmo em falha total
+ * - Fallback de texto simples, com aviso honesto, só em falha real
  */
 export function ApostilaContentBoundary({ content, lessonTitle, apostilaTitle, idPrefix }: Props) {
   return (
     <ApostilaErrorBoundary content={content}>
-      <Suspense fallback={<SimpleFallback content={content} />}>
+      <Suspense fallback={<ReaderSkeleton />}>
         <LazyRenderer content={content} lessonTitle={lessonTitle} apostilaTitle={apostilaTitle} idPrefix={idPrefix} />
       </Suspense>
     </ApostilaErrorBoundary>
