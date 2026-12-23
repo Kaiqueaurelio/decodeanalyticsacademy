@@ -68,6 +68,7 @@ function normalizeHeadingText(value: string): string {
   return normalizePlainMathExpressions(normalizeSectionTitle(cleanInlineText(normalizeRichContent(value))))
     .replace(/\uFFFD/g, '')
     // Alguns headings legados chegaram como `8Resolução`; separar só o prefixo numérico.
+    .replace(/\s+#{1,6}\s*$/, '')
     .replace(/^(\d+)(?=[A-Za-zÀ-ÖØ-öø-ÿ])/u, '$1 ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -107,7 +108,7 @@ function sanitizeHtml(html: string): string {
       'table', 'thead', 'tbody', 'tr', 'th', 'td', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
       'code', 'pre', 'blockquote', 'img', 'hr', 'math', 'mi', 'mo', 'mn', 'msup', 'msub', 'msubsup', 'mfrac', 'msqrt', 'mroot', 'mrow', 'mtext', 'mspace', 'semantics'
     ],
-    ALLOWED_ATTR: ['style', 'class', 'href', 'target', 'rel', 'src', 'alt', 'width', 'height', 'align', 'data-float', 'data-mx', 'data-my', 'data-align', 'border', 'cellpadding', 'cellspacing'],
+    ALLOWED_ATTR: ['style', 'class', 'href', 'target', 'rel', 'src', 'alt', 'width', 'height', 'align', 'data-float', 'data-mx', 'data-my', 'data-align', 'border', 'cellpadding', 'cellspacing', 'colspan', 'rowspan'],
     ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
     FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur', 'formaction'],
   });
@@ -143,13 +144,25 @@ function removeEditorialPlaceholders(value: string): string {
  * caminhos onde o chip vazava na tela.
  */
 function cleanLegacyChips(value: string): string {
+  // Math delimitado não é chip: matriz dentro de $$…$$/\(…\) fica intacta
+  // para o KaTeX (antes \begin{bmatrix} virava colchete e quebrava).
+  const mathChunks: string[] = [];
+  value = value.replace(/\$\$[\s\S]*?\$\$|\\\([\s\S]*?\\\)/g, (m) => {
+    mathChunks.push(m);
+    return `\u0005${mathChunks.length - 1}\u0006`;
+  });
   // Abertura órfã sem fechamento no fragmento ('**endereços MAC',
   // '**roteamento', '**máquinas não determinísticas'): protege pares
   // válidos da mesma linha e remove qualquer ** restante.
   value = (() => {
     // Não toca em cerca de código (ex.: ** de potência em Python).
     const fences: string[] = [];
-    const withoutFences = value.replace(/(```|~~~)[\s\S]*?\1/g, (m) => {
+    const withoutFences = value
+      .replace(/\$\$[\s\S]*?\$\$|\\\([\s\S]*?\\\)/g, (m) => {
+        fences.push(m);
+        return `\u0003${fences.length - 1}\u0004`;
+      })
+      .replace(/(```|~~~)[\s\S]*?\1/g, (m) => {
       fences.push(m);
       return `\u0003${fences.length - 1}\u0004`;
     });
@@ -163,7 +176,7 @@ function cleanLegacyChips(value: string): string {
       .replace(/\u0001(\d+)\u0002/g, (_m, i: string) => valid[Number(i)] ?? '')
       .replace(/\u0003(\d+)\u0004/g, (_m, i: string) => fences[Number(i)] ?? '');
   })();
-  return normalizeExoticChars(value)
+  const cleaned = normalizeExoticChars(value)
     .replace(/&#(?:92|x5c);/gi, '\\')
     // Lixo de importação (varredura 42/56): nunca vai para o aluno.
     .replace(/%%writefile[^\n<]*/gi, '')
@@ -208,6 +221,8 @@ function cleanLegacyChips(value: string): string {
     .replace(/\\(cdot|times|div|pm|mp|leq|geq|neq|approx|infty|to|rightarrow|leftarrow|in|subseteq|subset|alpha|beta|gamma|delta|theta|lambda|mu|pi|sigma|phi|omega|Delta|Sigma|Gamma|Omega)\\(?!\))/g,
       (_m, name: string) => ({ cdot:'·',times:'×',div:'÷',pm:'±',mp:'∓',leq:'≤',geq:'≥',neq:'≠',approx:'≈',infty:'∞',to:'→',rightarrow:'→',leftarrow:'←',in:'∈',subseteq:'⊆',subset:'⊂',alpha:'α',beta:'β',gamma:'γ',delta:'δ',theta:'θ',lambda:'λ',mu:'μ',pi:'π',sigma:'σ',phi:'φ',omega:'ω',Delta:'Δ',Sigma:'Σ',Gamma:'Γ',Omega:'Ω' } as Record<string,string>)[name] || name)
     .replace(/(?<!\\\()\\([A-Za-z]\w*)\\(?!\))/g, '$1');
+  return cleaned.replace(/\u0005(\d+)\u0006/g,
+    (_m, i: string) => mathChunks[Number(i)] ?? '');
 }
 
 /**
@@ -343,6 +358,22 @@ function cutRepeatedNpRestart(raw: string): string {
 function renderInline(input: string): { __html: string } {
   if (!input) return { __html: '' };
 
+  // Auditoria de formatação 23/12/2026 — perdas silenciosas corrigidas:
+  // autolink <https://…>/<email> vira link (antes o sanitize comia);
+  // '<' que não abre tag conhecida é texto (x<y e y>z não some o meio);
+  // caminho Windows C:\Users\… não perde as barras para o limpador de chips;
+  // LaTeX solto \frac{a}{b}/\textbf{x}/\emph{x} vira texto formatado.
+  const protectedPaths: string[] = [];
+  input = input
+    .replace(/\b[A-Za-z]:\\[^\s<>"']+/g, (m) => {
+      protectedPaths.push(m);
+      return `__DECODE_PATH_${protectedPaths.length - 1}__`;
+    })
+    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '$1/$2')
+    .replace(/\\textbf\{([^{}]+)\}/g, '**$1**')
+    .replace(/\\(?:emph|textit)\{([^{}]+)\}/g, '*$1*')
+    .replace(/\\sqrt\{([^{}]+)\}/g, '√$1');
+
   // Alguns conteúdos antigos foram salvos com tags/entidades literais, por exemplo
   // `&lt;u&gt;Título&lt;/u&gt;`. Decodificamos antes do markdown e sanitizamos no final.
   input = removeEditorialPlaceholders(fixKnownAccents(cleanStrayAsterisks(cleanLegacyChips(normalizePlainMathExpressions(normalizeRichContent(input))
@@ -354,7 +385,15 @@ function renderInline(input: string): { __html: string } {
     // Math colado em tag inline (de<span>$x$</span>recebe) ganha os espaços
     // que o HTML salvo perdeu, senão a frase cola em volta da fórmula.
     .replace(/([A-Za-zÀ-ÿ])(<(?:span|em|strong|code|i|b)\b[^>]*>)(\$|\\\()/g, '$1 $2$3')
-    .replace(/(\$|\\\))(<\/(?:span|em|strong|code|i|b)>)([A-Za-zÀ-ÿ])/g, '$1$2 $3');
+    .replace(/(\$|\\\))(<\/(?:span|em|strong|code|i|b)>)([A-Za-zÀ-ÿ])/g, '$1$2 $3')
+    // Depois da decodificação de entidades: autolink vira link e '<' que
+    // não abre tag conhecida é texto (x<y e y>z não perde o meio).
+    .replace(/<(https?:\/\/[^\s<>]+)>/g, '[$1]($1)')
+    .replace(/<([\w.+-]+@[\w-]+\.[\w.-]+)>/g, '[$1](mailto:$1)')
+    .replace(/<(?=\/?[A-Za-z])\/?([A-Za-z][A-Za-z0-9-]*)/g, (full, tag: string) =>
+      /^(?:u|mark|sub|sup|span|div|strong|em|b|i|s|small|br|a|p|table|thead|tbody|tr|th|td|ul|ol|li|h[1-6]|code|pre|blockquote|img|hr|math|mi|mo|mn|msup|msub|msubsup|mfrac|msqrt|mroot|mrow|mtext|mspace|semantics|details|summary)$/i.test(tag)
+        ? full
+        : full.replace('<', '&lt;'));
 
   // Code span / <code> que contém SÓ math (`\(S_0\)`, `\S0\`, <code>$x$</code>)
   // não é código: tira o chip e deixa a extração de math renderizar a fórmula.
@@ -441,17 +480,29 @@ function renderInline(input: string): { __html: string } {
 
   // 1. Markdown inline → HTML
   safe = safe
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt: string, src: string) =>
+    .replace(/!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g, (_m, alt: string, src: string) =>
       `<img src="${safeUrl(src).replace(/"/g, '&quot;')}" alt="${String(alt).replace(/"/g, '&quot;')}" loading="lazy" style="max-width:100%;height:auto;border-radius:10px" />`)
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, text: string, href: string) =>
+    .replace(/\[([^\]]+)\]\(\s*((?:[^()\s]+|\([^()]*\))+)(?:\s+"[^"]*")?\s*\)/g, (_m, text: string, href: string) =>
       `<a href="${safeUrl(href).replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="text-primary underline">${text}</a>`)
+    .replace(/\[([^\]]+)\]\(\s*\)/g, '$1')
     .replace(/\*{3}([^*\n]+)\*{3}/g, '<strong><em>$1</em></strong>')
-    .replace(/\*{2}([^*\n]+)\*{2}/g, '<strong>$1</strong>')
+    .replace(/\*{2}([^*\n]+?)\*{2}(\*)?/g, (_m, inner: string, extra?: string) =>
+      `<strong>${inner}${extra || ''}</strong>`)
+    .replace(/(?<![\w_])__([^_\n]+)__(?![\w_])/g, '<strong>$1</strong>')
+    .replace(/(?<![\w_])_([^_\n]+)_(?![\w_])/g, '<em>$1</em>')
     .replace(/(?<![*\w])\*(?!\s)([^*\n]+?)\*(?!\w)/g, '<em>$1</em>')
     .replace(/~~([^~\n]+)~~/g, '<s>$1</s>')
     .replace(/==([^=\n]+)==/g, '<mark>$1</mark>')
     .replace(/`([^`\n]+)`/g, '<code class="px-1 py-0.5 rounded-md bg-muted text-primary text-[0.92em] font-mono border border-border/20 shadow-sm">$1</code>')
     .replace(/^\s*#{1,6}\s+/gm, '');
+
+  // URL solta no texto vira link clicável (fora de tag/atributo).
+  safe = safe.split(/(<[^>]+>)/g).map((part) =>
+    part.startsWith('<')
+      ? part
+      : part.replace(/(?<![\w/"'=])((?:https?:\/\/|www\.)[^\s<>"']*[\w\/#-])/g, (url: string) =>
+          `<a href="${safeUrl(url.startsWith('www.') ? `https://${url}` : url).replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="text-primary underline">${url}</a>`),
+  ).join('');
 
   // 2. Sanitização final do HTML gerado (markdown + tags HTML cruas no input)
   safe = sanitizeHtml(safe)
@@ -472,6 +523,8 @@ function renderInline(input: string): { __html: string } {
   safe = safe.replace(/([A-Za-zÀ-ÿ])__DECODE_MATH_(\d+)__/g, '$1 __DECODE_MATH_$2__')
     .replace(/__DECODE_MATH_(\d+)__([A-Za-zÀ-ÿ])/g, '__DECODE_MATH_$1__ $2')
     .replace(/__DECODE_MATH_(\d+)__/g, (_m, i) => mathPlaceholders[Number(i)] || '');
+
+  safe = safe.replace(/__DECODE_PATH_(\d+)__/g, (_m, i) => protectedPaths[Number(i)] || '');
 
   return { __html: safe };
 }
@@ -785,6 +838,7 @@ const MATH_SYMBOL_TO_COMMAND: Record<string, string> = {
 /** Normaliza o TeX interno: barra duplicada e símbolo com barra viram comando. */
 function normalizeTex(tex: string): string {
   return tex
+    .replace(/\\(?:left|right)(?![A-Za-z])/g, '')
     .replace(/\\([δΔλΣσΓ⊆⊂∈αβγθμπ≈≤≥≠∞→×·±√])/g, (_m, sym: string) => MATH_SYMBOL_TO_COMMAND[sym] || sym)
     .replace(/\\\\([a-zA-Z]+)/g, '\\$1')
     .replace(/\s+/g, ' ')
@@ -905,7 +959,9 @@ function unwrapHtmlBlocks(text: string): string {
 function parseBlocks(rawInput: string, depth = 0): Block[] {
   const blocks: Block[] = [];
   if (!rawInput) return blocks;
-  let pre = removeEditorialPlaceholders(normalizeExoticChars(normalizeMarkdownEscapes(depth === 0 ? cutRepeatedNpRestart(rawInput) : rawInput)));
+  let pre = removeEditorialPlaceholders(normalizeExoticChars(normalizeMarkdownEscapes(depth === 0 ? cutRepeatedNpRestart(rawInput) : rawInput)))
+    .replace(/<(https?:\/\/[^\s<>]+)>/g, '[$1]($1)')
+    .replace(/<([\w.+-]+@[\w-]+\.[\w.-]+)>/g, '[$1](mailto:$1)');
   // Conteúdo salvo com quebras literais (\n) em vez de quebras reais.
   const literalBreaks = (pre.match(/\\n/g) || []).length;
   const realBreaks = (pre.match(/\n/g) || []).length;
@@ -921,6 +977,43 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
   pre = pre.split(/(^```[\s\S]*?^```|^~~~[\s\S]*?^~~~)/gm)
     .map((part) => (/^(```|~~~)/.test(part) ? part : normalizeMathBlocks(part)))
     .join('');
+  // Auditoria 23/12/2026: glossário salvo sem linha em branco entre termos
+  // (29/56 apostilas) virava um parágrafo corrido — cada **Termo** — abre
+  // parágrafo próprio. Setext (Título/===) vira heading; definição de
+  // footnote some e a marca [^n] não vaza; link de referência resolve.
+  {
+    const refDefs = new Map<string, string>();
+    pre = pre.replace(/^\[([^\]]+)\]:\s*(\S+)\s*$/gm, (_m, id: string, url: string) => {
+      refDefs.set(id.toLowerCase(), url);
+      return '';
+    });
+    if (refDefs.size) {
+      pre = pre.replace(/\[([^\]]+)\]\[([^\]]+)\]/g, (full, text: string, id: string) => {
+        const url = refDefs.get(id.toLowerCase());
+        return url ? `[${text}](${url})` : full;
+      });
+    }
+    pre = pre
+      .replace(/^\[\^[^\]]+\]:.*$/gm, '')
+      .replace(/\[\^[^\]]+\]/g, '');
+    const outLines: string[] = [];
+    let inFence = false;
+    for (const line of pre.split('\n')) {
+      if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
+      const prev = outLines[outLines.length - 1] ?? '';
+      if (!inFence && /^\*\*[^*\n]{1,80}\*\*\s*[—–-]\s/.test(line.trim())
+        && prev.trim() && !/^#{1,6}\s/.test(prev.trim())) {
+        outLines.push('');
+      }
+      if (!inFence && /^={3,}\s*$/.test(line.trim()) && prev.trim()
+        && !/^#{1,6}\s/.test(prev.trim())) {
+        outLines[outLines.length - 1] = `## ${prev.trim()}`;
+        continue;
+      }
+      outLines.push(line);
+    }
+    pre = outLines.join('\n');
+  }
   const raw = wrapInferredCodeBlocks(pre);
   const htmlTables: string[] = [];
   const tableToken = (index: number) => `${HTML_TABLE_TOKEN_PREFIX}${index}__`;
@@ -1048,16 +1141,20 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       if (htmlTableMatch) {
         flushParagraph();
         const html = htmlTables[Number(htmlTableMatch[1])];
-        if (html) blocks.push({ type: 'html-table', html: normalizeHtmlTableMarkup(html) });
+        if (html) blocks.push({ type: 'html-table', html });
         i++;
         continue;
       }
 
       // vídeo incorporado (iframe do YouTube/Vimeo ou <video>) em linha própria
-      const embedMatch = trimmed.match(/<(?:iframe|video)\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/i);
+      const embedMatch = trimmed.match(/<(?:iframe|video)\b[^>]*\bsrc=["']([^"']+)["'][^>]*>(?:\s*<\/(?:iframe|video)\s*>)?/i);
       if (embedMatch && /^https:\/\//i.test(embedMatch[1])) {
         flushParagraph();
+        const before = trimmed.slice(0, embedMatch.index).trim();
+        const after = trimmed.slice((embedMatch.index ?? 0) + embedMatch[0].length).trim();
+        if (before) blocks.push({ type: 'paragraph', content: before });
         blocks.push({ type: 'embed', url: embedMatch[1] });
+        if (after) paragraph.push(after);
         i++; continue;
       }
 
@@ -1319,7 +1416,8 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
             if (words.length > 4) return false;
             return words.every((w) => !/^[a-zà-ÿ]{3,}$/.test(w) || /^(de|da|do|das|dos|e|a|o|em|para|por)$/.test(w));
           });
-          if (collected.length >= 2 && (sepAfter.length > 0 || collected.length >= 3)) {
+          if (collected.length >= 2 && (sepAfter.length > 0 || collected.length >= 3
+            || (collected.length === 2 && /^\|.*\|$/.test(lines[i].trim()) && /^\|.*\|$/.test((lines[i + 1] || '').trim())))) {
             flushParagraph();
             // Separadora logo após a 1ª linha só confirma cabeçalho se a
             // linha não tiver cara de dado (célula longa/frase completa):
@@ -1419,6 +1517,14 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
           const o = t.match(/^\d+[.)]\s+(.+)$/);
           if (ordered && o) { const it = cleanItem(o[1]); if (it && !/^[*•]$/.test(it)) items.push(it); i++; }
           else if (!ordered && u) { const it = cleanItem(u[1]); if (it && !/^[*•]$/.test(it)) items.push(it); i++; }
+          else if (items.length && t && !/^#{1,6}\s/.test(t) && !isTableRow(t)
+            && (/^\s{2,}\S/.test(lines[i])
+              || (ordered
+                ? /^\d+[.)]\s+/.test((lines[i + 1] || '').trim())
+                : /^(?:[*+\-•]\s+|\*(?![*\s<])\s*)/.test((lines[i + 1] || '').trim())))) {
+            items[items.length - 1] = `${items[items.length - 1]} ${t}`;
+            i++;
+          }
           else break;
         }
         if (items.length) blocks.push({ type: 'list', items, ordered });
@@ -1836,7 +1942,16 @@ function ListBlock({ items, ordered }: { items: string[]; ordered: boolean }) {
 }
 
 function HtmlTableBlock({ html }: { html: string }) {
-  const safeHtml = cleanFinalHtml(sanitizeHtml(normalizeHtmlTableMarkup(html)));
+  // Célula com markdown/math/link cru (**TCP**, $x^2$, [link](url)) passa
+  // pelo mesmo inline do texto — antes vazava cru na tela.
+  const withInlineCells = html.replace(
+    /<(td|th)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi,
+    (full, tag: string, attrs: string, inner: string) =>
+      /\*\*|\$[^$]+\$|\[[^\]]+\]\([^)]+\)|__[^_]+__/.test(inner)
+        ? `<${tag}${attrs}>${renderInline(inner).__html}</${tag}>`
+        : full,
+  );
+  const safeHtml = cleanFinalHtml(sanitizeHtml(normalizeHtmlTableMarkup(withInlineCells)));
   const hasCells = /<(?:th|td)\b/i.test(safeHtml);
 
   if (!hasCells) {
