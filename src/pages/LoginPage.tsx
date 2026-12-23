@@ -9,14 +9,13 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ArrowLeft, BookOpen, BarChart3, Shield, AlertTriangle, Lock, Mail, KeyRound, Terminal, Code2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, BarChart3, Shield, AlertTriangle, Lock, Mail, KeyRound } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import logoDark from '@/assets/owl-icon.png';
-import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motion';
+import logoDark from '@/assets/owl-icon-144.webp';
+import { motion, AnimatePresence, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 import { motionTokens, type AsyncStatus } from '@/lib/motion';
 import { SECURITY_COPY } from '@/lib/security-copy';
-import { GlitchText } from '@/components/login/GlitchText';
 import { LoginSlingshot } from '@/components/login/LoginSlingshot';
 import { LoginErrorDominoes } from '@/components/login/LoginErrorDominoes';
 import { AuthRequestTimeout, fetchAuthResponse } from '@/lib/auth-request';
@@ -277,7 +276,7 @@ export default function LoginPage() {
         : fallbackMessage;
         
       toast.error(safeServerMessage, {
-        icon: <AlertTriangle className="h-4 w-4 text-[#d7ff4f]" />,
+        icon: <AlertTriangle className="h-4 w-4 text-[#8fd0e8]" />,
         duration: 5000,
       });
     }
@@ -290,7 +289,7 @@ export default function LoginPage() {
     triggerShake();
     
     toast.error(message, {
-      icon: <AlertTriangle className="h-4 w-4 text-[#d7ff4f]" />,
+      icon: <AlertTriangle className="h-4 w-4 text-[#8fd0e8]" />,
       duration: 6000,
     });
   };
@@ -591,80 +590,110 @@ export default function LoginPage() {
     }
   }, [runawayStrength, runawayX, runawayY]);
 
+  // Login líquido: alternar Entrar/Criar conta desliza os painéis e leva o
+  // foco ao título do formulário (teclado e leitor de tela acompanham a troca).
+  const formTitleRef = useRef<HTMLHeadingElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const focusFormTitle = () => {
+    window.requestAnimationFrame(() => {
+      formTitleRef.current?.focus({ preventScroll: true });
+    });
+  };
+  const toggleAuthMode = (nextIsSignUp: boolean) => {
+    setIsSignUp(nextIsSignUp);
+    setUnverifiedEmail(false);
+    setLoginAttempts(0);
+    focusFormTitle();
+  };
+  const backToLogin = () => {
+    setIsReset(false);
+    setIsForgotRa(false);
+    focusFormTitle();
+  };
+
+  // Painel de boas-vindas: convida para o outro modo (Entrar ↔ Criar conta).
+  // Em recuperação ele vira o caminho de volta, sem esconder o formulário.
+  const welcome = isForgotRa
+    ? {
+        title: 'Encontrar meu RA',
+        phrase: 'Seu Registro Acadêmico está no comprovante de matrícula. Se não encontrar, o suporte da Academy ajuda você a recuperar.',
+        actionLabel: 'Voltar ao login',
+        actionAriaLabel: 'Voltar para a tela de entrar',
+        onAction: () => backToLogin(),
+      }
+    : isReset
+      ? {
+          title: 'Recuperar acesso',
+          phrase: 'Informe seu RA ou e-mail ao lado e enviamos as instruções para você voltar a estudar.',
+          actionLabel: 'Voltar ao login',
+          actionAriaLabel: 'Voltar para a tela de entrar',
+          onAction: () => backToLogin(),
+        }
+      : isSignUp
+        ? {
+            title: 'Bem-vindo de volta',
+            phrase: 'Suas apostilas, seu progresso e seus simulados continuam aqui, do ponto onde você parou.',
+            actionLabel: 'Entrar',
+            actionAriaLabel: 'Alternar para entrar na sua conta',
+            onAction: () => toggleAuthMode(false),
+          }
+        : {
+            title: 'Olá, novo aluno',
+            phrase: 'Crie sua conta e comece a estudar com apostilas, exercícios e simulados da Decode Analytics Academy.',
+            actionLabel: 'Criar conta',
+            actionAriaLabel: 'Alternar para criar uma conta',
+            onAction: () => toggleAuthMode(true),
+          };
+  const welcomeKey = isForgotRa ? 'forgot-ra' : isReset ? 'reset' : isSignUp ? 'sign-up' : 'sign-in';
+
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-[#0b0f0d] text-[#effff2] selection:bg-[#d7ff4f]/30">
+    <div className="relative min-h-dvh overflow-hidden bg-[#081426] text-[#eef4fb] selection:bg-[#5fb6d9]/30">
       {submitStatus === 'error' && <LoginErrorDominoes />}
       <div role="status" aria-live="polite" className="sr-only">
         {submitStatus === 'success' ? 'Login realizado.' : submitStatus === 'error' ? 'Não foi possível entrar. Verifique os dados e tente novamente.' : ''}
       </div>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(215,255,79,0.12),transparent_30%),radial-gradient(circle_at_85%_80%,rgba(79,255,177,0.09),transparent_28%)]" />
-      <div className="pointer-events-none absolute inset-0 opacity-[0.055] [background-image:linear-gradient(rgba(255,255,255,0.22)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.22)_1px,transparent_1px)] [background-size:36px_36px]" />
+      {/* Formas abstratas sólidas na paleta azul-marinho da Academy */}
+      <div aria-hidden="true" className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-[#0d2142]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -right-32 h-[28rem] w-[28rem] rounded-full bg-[#0b1c38]" />
+      <div aria-hidden="true" className="pointer-events-none absolute right-[12%] top-16 hidden h-24 w-24 rounded-full border-[14px] border-[#123058] lg:block" />
 
-      <main className="relative mx-auto flex min-h-dvh w-full max-w-[1480px] flex-col px-4 py-4 sm:px-6 lg:px-10">
-        <header className="flex items-center justify-between border-b border-white/10 pb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-white/45">
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={() => navigate('/')} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-white/70 transition hover:border-[#d7ff4f]/50 hover:text-[#d7ff4f]">
+      <main className="relative mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col px-4 py-4 sm:px-6 lg:px-8">
+        <header className="flex items-center justify-between gap-3 border-b border-white/10 pb-4 text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
+          <div className="flex min-w-0 items-center gap-3">
+            <button type="button" onClick={() => navigate('/')} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-white/70 transition hover:border-[#5fb6d9]/60 hover:text-[#8fd0e8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5fb6d9]/60 active:scale-[0.98]">
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Voltar
             </button>
             <span className="hidden truncate sm:inline">DECODE ANALYTICS ACADEMY / ACESSO</span>
           </div>
-          <span className="hidden shrink-0 items-center gap-2 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#d7ff4f] shadow-[0_0_10px_#d7ff4f]" /> ACESSO SEGURO</span>
+          <span className="hidden shrink-0 items-center gap-2 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#5fb6d9]" /> ACESSO SEGURO</span>
         </header>
 
-        <div className="grid flex-1 items-center gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(380px,470px)] lg:gap-16 lg:py-12">
-          <section className="hidden max-w-2xl lg:block">
-            <div className="mb-8 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[#d7ff4f]">
-              <span className="animate-pulse text-[#d7ff4f]">DECODE</span>
-              / PLATAFORMA
-            </div>
-            <div className="flex items-start gap-5">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#d7ff4f]/30 bg-[#d7ff4f]/10 shadow-[0_0_35px_rgba(215,255,79,0.12)]">
-                <img src={logoDark} alt="Logo Decode Analytics Academy" className="h-11 w-11 object-contain" />
-              </div>
-              <div>
-                <GlitchText text="Decode Analytics Academy" className="mb-2 block text-xs uppercase tracking-[0.28em] text-white/45" />
-                <h1 className="text-5xl font-black leading-[0.98] tracking-[-0.05em] text-white xl:text-7xl">
-                  Continue<br />
-                  <span className="text-[#d7ff4f] [text-shadow:0_0_26px_rgba(215,255,79,0.25)] relative">
-                    estudando.
-                    <span className="absolute -bottom-1 left-0 h-[2px] w-full bg-[#d7ff4f]/30 animate-pulse" />
-                  </span>
-                </h1>
-              </div>
-            </div>
-            <p className="mt-8 max-w-xl text-lg leading-relaxed text-white/55">Acesse suas apostilas, exercícios, simulados e o acompanhamento de desempenho em um ambiente feito para estudantes de tecnologia.</p>
-
-            <div className="mt-12 grid grid-cols-1 gap-3 min-[400px]:grid-cols-3">
-              {[
-                { icon: BookOpen, label: 'Conteúdo', value: 'Apostilas IA' },
-                { icon: BarChart3, label: 'Progresso', value: 'Painel' },
-                { icon: Shield, label: 'Acesso', value: 'Protegido' },
-              ].map(({ icon: Icon, label, value }) => (
-                <div key={label} className="rounded-xl border border-white/10 bg-white/[0.035] p-4">
-                  <Icon className="mb-6 h-4 w-4 text-[#d7ff4f]" aria-hidden="true" />
-                  <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">{label}</p>
-                  <p className="mt-1 text-sm font-semibold text-white/80">{value}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }} className="w-full">
-            <div className="overflow-hidden rounded-[26px] border border-white/12 bg-[#121815]/95 shadow-[0_24px_100px_rgba(0,0,0,0.45),0_0_70px_rgba(215,255,79,0.06)]">
-              <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-7">
-                <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-[#d7ff4f]">
-                  <span>ACESSO DECODE</span>
-                </div>
-                <div className="flex gap-1.5" aria-hidden="true"><span className="h-2 w-2 rounded-full bg-white/15" /><span className="h-2 w-2 rounded-full bg-white/15" /><span className="h-2 w-2 rounded-full bg-[#d7ff4f]/80" /></div>
-              </div>
-
-              <div className="space-y-6 p-5 sm:p-8">
+        <div className="flex flex-1 flex-col justify-center py-6 lg:py-10">
+          {/*
+            Login líquido: no desktop o painel de boas-vindas desliza para o
+            outro lado (transform + raio da borda interna, 620ms) e o
+            formulário desliza em sentido contrário, trocando de metade.
+            No celular os painéis empilham (boas-vindas em cima) e só o
+            conteúdo troca com deslize vertical curto. Com
+            prefers-reduced-motion não há deslize: troca direta.
+          */}
+          <div className="relative flex flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#0d1f3c] shadow-[0_24px_80px_rgba(0,0,0,0.45)] lg:grid lg:grid-cols-2">
+            <section
+              aria-labelledby="login-form-title"
+              className={`relative order-2 min-w-0 transition-transform duration-[620ms] ease-[cubic-bezier(0.65,0,0.25,1)] motion-reduce:transition-none lg:order-none ${isSignUp && !isReset && !isForgotRa ? 'lg:translate-x-full' : 'lg:translate-x-0'}`}
+            >
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.4 }}
+                className="space-y-6 p-5 sm:p-8 lg:p-10"
+              >
                 <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#d7ff4f]/25 bg-[#d7ff4f]/10"><img src={logoDark} alt="" className="h-8 w-8 object-contain" /></div>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#d7ff4f]">Área segura</p>
-                    <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">{isReset ? 'Recuperar acesso' : isForgotRa ? 'Encontrar meu RA' : isSignUp ? 'Criar conta' : isLocked ? 'Conta bloqueada' : 'Entrar'}</h2>
-                    <p className="mt-1 text-sm leading-relaxed text-white/45">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl ring-1 ring-white/15"><img src={logoDark} alt="" className="h-full w-full object-cover" /></div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8fd0e8]">Área do aluno</p>
+                    <h2 id="login-form-title" ref={formTitleRef} tabIndex={-1} className="mt-1 text-2xl font-bold tracking-tight text-white outline-none">{isReset ? 'Recuperar acesso' : isForgotRa ? 'Encontrar meu RA' : isSignUp ? 'Criar conta' : isLocked ? 'Conta bloqueada' : 'Entrar'}</h2>
+                    <p className="mt-1 text-sm leading-relaxed text-white/50">
                       {isReset ? 'Informe seu RA ou e-mail para receber as instruções.' : isForgotRa ? 'Fale com o suporte da plataforma para recuperar seu RA.' : isSignUp ? 'Crie seu acesso para começar a estudar.' : isLocked ? 'Redefina sua senha para desbloquear o acesso.' : 'Bem-vindo(a) de volta. Seus estudos continuam aqui.'}
                     </p>
                   </div>
@@ -672,13 +701,13 @@ export default function LoginPage() {
 
                 {isForgotRa ? (
                   <div className="space-y-4">
-                    <div className="rounded-2xl border border-[#d7ff4f]/20 bg-[#d7ff4f]/[0.06] p-4 text-sm leading-relaxed text-white/65">Caso tenha esquecido seu Registro Acadêmico (RA), consulte seu comprovante de matrícula ou fale com o suporte.</div>
-                    <Button className="min-h-11 w-full gap-2 bg-[#d7ff4f] text-[#10150f] hover:bg-[#e5ff8b]" onClick={() => window.location.href = 'mailto:decodeanalytics@outlook.com.br?subject=Recuperação de RA - Decode Academy'}><Shield className="h-4 w-4" aria-hidden="true" /> Falar com Suporte Decode</Button>
-                    <button type="button" onClick={() => setIsForgotRa(false)} className="min-h-11 w-full text-center text-sm text-white/45 transition hover:text-[#d7ff4f]">Voltar ao login</button>
+                    <div className="rounded-2xl border border-[#5fb6d9]/25 bg-[#5fb6d9]/[0.07] p-4 text-sm leading-relaxed text-white/70">Caso tenha esquecido seu Registro Acadêmico (RA), consulte seu comprovante de matrícula ou fale com o suporte.</div>
+                    <Button className="min-h-11 w-full gap-2 whitespace-normal bg-[#1f7ea6] text-white transition hover:bg-[#278fb8] active:scale-[0.98]" onClick={() => window.location.href = 'mailto:decodeanalytics@outlook.com.br?subject=Recuperação de RA - Decode Academy'}><Shield className="h-4 w-4 shrink-0" aria-hidden="true" /> Falar com Suporte Decode</Button>
+                    <button type="button" onClick={() => setIsForgotRa(false)} className="min-h-11 w-full text-center text-sm text-white/50 transition hover:text-[#8fd0e8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5fb6d9]/60">Voltar ao login</button>
                   </div>
                 ) : isReset ? (
                   <form onSubmit={handleResetPassword} className="space-y-5">
-                    <div className="space-y-2"><Label htmlFor="resetEmail" className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">RA ou e-mail</Label><div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" aria-hidden="true" /><Input id="resetEmail" name="resetEmail" type="text" autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Seu RA ou seu e-mail" className="min-h-12 border-white/10 bg-black/20 pl-11 text-white placeholder:text-white/25 focus-visible:border-[#d7ff4f] focus-visible:ring-[#d7ff4f]/25" /></div></div>
+                    <div className="space-y-2"><Label htmlFor="resetEmail" className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">RA ou e-mail</Label><div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" aria-hidden="true" /><Input id="resetEmail" name="resetEmail" type="text" autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Seu RA ou seu e-mail" className="min-h-12 border-white/12 bg-[#0a1830] pl-11 text-white transition-colors placeholder:text-white/25 hover:border-white/25 focus-visible:border-[#5fb6d9] focus-visible:ring-[#5fb6d9]/25" /></div></div>
                     <AsyncButton
                       type="submit"
                       status={submitStatus}
@@ -686,57 +715,117 @@ export default function LoginPage() {
                       loadingLabel="Enviando…"
                       successLabel="Enviado"
                       errorLabel="Tentar novamente"
-                      className="min-h-12 w-full rounded-full bg-[#d7ff4f] font-semibold text-[#10150f] hover:bg-[#e5ff8b]"
+                      className="min-h-12 w-full rounded-full bg-[#1f7ea6] font-semibold text-white transition hover:bg-[#278fb8] active:scale-[0.98]"
                     />
-                    <button type="button" onClick={() => setIsReset(false)} className="min-h-10 w-full text-center text-sm text-white/45 transition hover:text-[#d7ff4f]">Voltar ao login</button>
+                    <button type="button" onClick={() => setIsReset(false)} className="min-h-10 w-full text-center text-sm text-white/50 transition hover:text-[#8fd0e8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5fb6d9]/60">Voltar ao login</button>
                   </form>
                 ) : (
                   <>
                     <form onSubmit={handleSubmit} className="space-y-5">
-                      <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="identifier" className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">RA ou e-mail</Label>{!isSignUp && <button type="button" onClick={() => setIsForgotRa(true)} className="min-h-9 text-[10px] font-medium text-[#d7ff4f] transition hover:text-white">Esqueci meu RA</button>}</div><div className="relative"><Mail className={`pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 ${usingEmail ? 'text-[#d7ff4f]' : 'text-white/35'}`} aria-hidden="true" /><Input id="identifier" name="identifier" type="text" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" required value={identifier} onChange={(e) => { setIdentifier(normalizeIdentifier(e.target.value)); setUnverifiedEmail(false); }} placeholder="Seu RA ou seu e-mail" maxLength={120} className="min-h-12 border-white/10 bg-black/20 pl-11 text-white placeholder:text-white/25 focus-visible:border-[#d7ff4f] focus-visible:ring-[#d7ff4f]/25" /></div><p className="text-[10px] text-white/35">{usingEmail ? 'E-mail detectado. Login com verificação por e-mail.' : identifier.length > 0 ? 'RA detectado. Login direto.' : 'Digite seu RA ou seu e-mail cadastrado.'}</p></div>
-                      <div className="space-y-2"><Label htmlFor="password" className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">Senha</Label><div className={`relative ${shaking ? 'animate-shake' : ''}`}><KeyRound className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-white/35" aria-hidden="true" /><PasswordInput ref={passwordRef} id="password" name="password" autoComplete={isSignUp ? "new-password" : "current-password"} enterKeyHint={isSignUp ? "next" : "go"} required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className={`min-h-12 border-white/10 bg-black/20 pl-11 pr-12 text-white placeholder:text-white/25 focus-visible:border-[#d7ff4f] focus-visible:ring-[#d7ff4f]/25 ${loginAttempts > 0 ? 'border-red-400/70 focus-visible:ring-red-400/25' : ''}`} toggleClassName="text-white/35 hover:text-[#d7ff4f]" /></div><AnimatePresence>{loginAttempts > 0 && !isLocked && <motion.p key="login-attempts" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex items-center gap-1 text-[11px] text-red-300"><AlertTriangle className="h-3 w-3" aria-hidden="true" /> Tentativa {loginAttempts} de {MAX_LOGIN_ATTEMPTS}</motion.p>}</AnimatePresence></div>
+                      <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label htmlFor="identifier" className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">RA ou e-mail</Label>{!isSignUp && <button type="button" onClick={() => setIsForgotRa(true)} className="min-h-9 shrink-0 text-[11px] font-medium text-[#8fd0e8] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5fb6d9]/60">Esqueci meu RA</button>}</div><div className="relative"><Mail className={`pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 ${usingEmail ? 'text-[#8fd0e8]' : 'text-white/35'}`} aria-hidden="true" /><Input id="identifier" name="identifier" type="text" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" required value={identifier} onChange={(e) => { setIdentifier(normalizeIdentifier(e.target.value)); setUnverifiedEmail(false); }} placeholder="Seu RA ou seu e-mail" maxLength={120} className="min-h-12 border-white/12 bg-[#0a1830] pl-11 text-white transition-colors placeholder:text-white/25 hover:border-white/25 focus-visible:border-[#5fb6d9] focus-visible:ring-[#5fb6d9]/25" /></div><p className="text-[11px] text-white/40">{usingEmail ? 'E-mail detectado. Login com verificação por e-mail.' : identifier.length > 0 ? 'RA detectado. Login direto.' : 'Digite seu RA ou seu e-mail cadastrado.'}</p></div>
+                      <div className="space-y-2"><Label htmlFor="password" className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">Senha</Label><div className={`relative ${shaking ? 'animate-shake' : ''}`}><KeyRound className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-white/35" aria-hidden="true" /><PasswordInput ref={passwordRef} id="password" name="password" autoComplete={isSignUp ? "new-password" : "current-password"} enterKeyHint={isSignUp ? "next" : "go"} required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className={`min-h-12 border-white/12 bg-[#0a1830] pl-11 pr-12 text-white transition-colors placeholder:text-white/25 hover:border-white/25 focus-visible:border-[#5fb6d9] focus-visible:ring-[#5fb6d9]/25 ${loginAttempts > 0 ? 'border-red-400/70 focus-visible:ring-red-400/25' : ''}`} toggleClassName="text-white/35 transition hover:text-[#8fd0e8]" /></div><AnimatePresence>{loginAttempts > 0 && !isLocked && <motion.p key="login-attempts" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex items-center gap-1 text-[11px] text-red-300"><AlertTriangle className="h-3 w-3" aria-hidden="true" /> Tentativa {loginAttempts} de {MAX_LOGIN_ATTEMPTS}</motion.p>}</AnimatePresence></div>
 
-                      {isSignUp && <div className="space-y-2"><Label htmlFor="confirmPassword" className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">Confirmar senha</Label><PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" enterKeyHint="go" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="••••••••" className="min-h-12 border-white/10 bg-black/20 text-white placeholder:text-white/25 focus-visible:border-[#d7ff4f] focus-visible:ring-[#d7ff4f]/25" toggleClassName="text-white/35 hover:text-[#d7ff4f]" /></div>}
-                      <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-3"><Checkbox id="terms" aria-label="Aceitar os Termos de Uso e a Política de Privacidade" checked={agreedToTerms} onCheckedChange={(v) => { const accepted = !!v; setAgreedToTerms(accepted); if (accepted) localStorage.setItem(`decode_terms_accepted_${TERMS_VERSION}`, 'true'); else localStorage.removeItem(`decode_terms_accepted_${TERMS_VERSION}`); }} className="mt-0.5 border-white/60 bg-black/40 data-[state=unchecked]:bg-black/40 data-[state=checked]:border-[#d7ff4f] data-[state=checked]:bg-[#d7ff4f] data-[state=checked]:text-[#10150f]" /><Label htmlFor="terms" className="cursor-pointer select-none text-[11px] leading-relaxed text-white/45">Eu li e concordo com os <button type="button" onClick={() => navigate('/terms')} className="text-[#d7ff4f] hover:underline">Termos de Uso</button> e a <button type="button" onClick={() => navigate('/transparency')} className="text-[#d7ff4f] hover:underline">Política de Privacidade</button>.</Label></div>
+                      {isSignUp && <div className="space-y-2"><Label htmlFor="confirmPassword" className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">Confirmar senha</Label><PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" enterKeyHint="go" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="••••••••" className="min-h-12 border-white/12 bg-[#0a1830] text-white transition-colors placeholder:text-white/25 hover:border-white/25 focus-visible:border-[#5fb6d9] focus-visible:ring-[#5fb6d9]/25" toggleClassName="text-white/35 transition hover:text-[#8fd0e8]" /></div>}
+                      <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3"><Checkbox id="terms" aria-label="Aceitar os Termos de Uso e a Política de Privacidade" checked={agreedToTerms} onCheckedChange={(v) => { const accepted = !!v; setAgreedToTerms(accepted); if (accepted) localStorage.setItem(`decode_terms_accepted_${TERMS_VERSION}`, 'true'); else localStorage.removeItem(`decode_terms_accepted_${TERMS_VERSION}`); }} className="mt-0.5 h-4 w-4 shrink-0 !min-h-4 border-white/50 bg-[#0a1830] data-[state=unchecked]:bg-[#0a1830] data-[state=checked]:border-[#1f7ea6] data-[state=checked]:bg-[#1f7ea6] data-[state=checked]:text-white" /><Label htmlFor="terms" className="cursor-pointer select-none text-[11px] leading-relaxed text-white/50">Eu li e concordo com os <button type="button" onClick={() => navigate('/terms')} className="text-[#8fd0e8] underline-offset-2 transition hover:text-white hover:underline">Termos de Uso</button> e a <button type="button" onClick={() => navigate('/transparency')} className="text-[#8fd0e8] underline-offset-2 transition hover:text-white hover:underline">Política de Privacidade</button>.</Label></div>
 
-                      <div className="space-y-3"><div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-white/35"><span>{loginHint}</span><span className="text-[#d7ff4f]">{filledLoginFields}/2</span></div><div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#d7ff4f] shadow-[0_0_14px_#d7ff4f] transition-all duration-500" style={{ width: `${filledLoginFields * 50}%` }} /></div></div>
+                      <div className="space-y-3"><div className="flex items-center justify-between gap-2 text-[11px] text-white/40"><span>{loginHint}</span><span className="shrink-0 font-semibold text-[#8fd0e8]">{filledLoginFields}/2</span></div><div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#5fb6d9] transition-all duration-500 motion-reduce:transition-none" style={{ width: `${filledLoginFields * 50}%` }} /></div></div>
 
                       <LoginSlingshot status={submitStatus} pullLevel={filledLoginFields} />
 
-                      {unverifiedEmail && !isSignUp ? <AsyncButton type="submit" status={loginButtonStatus} idleLabel="Entrar" loadingLabel="Entrando…" successLabel="Sucesso" errorLabel="Tentar novamente" className="min-h-12 w-full rounded-full bg-[#d7ff4f] font-semibold text-[#10150f] hover:bg-[#e5ff8b]" /> : (
-                        <div ref={runawayDockRef} onPointerMove={handleRunawayPointerMove} onPointerLeave={resetRunawayOffset} className="relative flex min-h-[84px] items-center justify-center overflow-hidden rounded-full border border-white/[0.06] bg-black/[0.22] px-3">
-                          <div className="pointer-events-none absolute inset-x-8 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-[#d7ff4f]/20 to-transparent" />
-                          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-[7.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#d7ff4f]/25" />
+                      {unverifiedEmail && !isSignUp ? <AsyncButton type="submit" status={loginButtonStatus} idleLabel="Entrar" loadingLabel="Entrando…" successLabel="Sucesso" errorLabel="Tentar novamente" className="min-h-12 w-full rounded-full bg-[#1f7ea6] font-semibold text-white transition hover:bg-[#278fb8] active:scale-[0.98]" /> : (
+                        <div ref={runawayDockRef} onPointerMove={handleRunawayPointerMove} onPointerLeave={resetRunawayOffset} className="relative flex min-h-[84px] items-center justify-center overflow-hidden rounded-full border border-white/[0.07] bg-[#0a1830]/70 px-3">
+                          <div className="pointer-events-none absolute inset-x-8 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-[#5fb6d9]/25 to-transparent" />
+                          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-[7.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#5fb6d9]/30" />
                           <motion.div style={{ x: runawaySpringX, y: runawaySpringY }} className="flex w-full justify-center">
-                                                      <AsyncButton ref={runawayButtonRef} type="submit" disabled={authSettling || loading} onPointerEnter={handleRunawayPointerEnter} status={loginButtonStatus} idleLabel={isLocked ? <><Lock className="mr-1 h-4 w-4" /> Bloqueada</> : isSignUp ? 'Criar conta' : 'Entrar'} loadingLabel={isSignUp ? 'Criando…' : 'Entrando…'} successLabel={isSignUp ? 'Conta criada' : 'Sucesso'} errorLabel="Tentar novamente" className="relative z-10 min-h-12 w-full max-w-full rounded-full border border-[#d7ff4f]/70 bg-[#d7ff4f] px-4 font-semibold text-[#10150f] hover:bg-[#e5ff8b] disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Entrar no Decode Analytics Academy" />
+                                                      <AsyncButton ref={runawayButtonRef} type="submit" disabled={authSettling || loading} onPointerEnter={handleRunawayPointerEnter} status={loginButtonStatus} idleLabel={isLocked ? <><Lock className="mr-1 h-4 w-4" /> Bloqueada</> : isSignUp ? 'Criar conta' : 'Entrar'} loadingLabel={isSignUp ? 'Criando…' : 'Entrando…'} successLabel={isSignUp ? 'Conta criada' : 'Sucesso'} errorLabel="Tentar novamente" className="relative z-10 min-h-12 w-full max-w-full rounded-full border border-[#278fb8] bg-[#1f7ea6] px-4 font-semibold text-white transition hover:bg-[#278fb8] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Entrar no Decode Analytics Academy" />
 
                           </motion.div>
                         </div>
                       )}
 
-                      {!isSignUp && <div className="flex flex-wrap items-center justify-between gap-2"><label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs text-white/45"><Checkbox aria-label="Permanecer conectado" checked={rememberMe} onCheckedChange={(v) => { setRememberMe(!!v); if (v) localStorage.setItem('decode_stay_logged_in', 'true'); else localStorage.removeItem('decode_stay_logged_in'); }} className="h-4 w-4 border-white/60 bg-black/40 data-[state=unchecked]:bg-black/40 data-[state=checked]:border-[#d7ff4f] data-[state=checked]:bg-[#d7ff4f]" /> Permanecer conectado</label><button type="button" onClick={() => navigate('/esqueci-senha')} className="min-h-10 px-1 text-xs text-white/45 transition hover:text-[#d7ff4f]">{isLocked ? 'Redefinir senha' : 'Esqueceu a senha?'}</button></div>}
+                      <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-white/40"><Shield className="h-3.5 w-3.5 shrink-0 text-[#8fd0e8]" aria-hidden="true" /> Você continua conectado neste aparelho.</p>
+
+                      {!isSignUp && <div className="flex flex-wrap items-center justify-between gap-2"><label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs text-white/50"><Checkbox aria-label="Lembrar meu RA ou e-mail neste aparelho" checked={rememberMe} onCheckedChange={(v) => { setRememberMe(!!v); if (v) localStorage.setItem('decode_stay_logged_in', 'true'); else localStorage.removeItem('decode_stay_logged_in'); }} className="h-4 w-4 shrink-0 !min-h-4 border-white/50 bg-[#0a1830] data-[state=unchecked]:bg-[#0a1830] data-[state=checked]:border-[#1f7ea6] data-[state=checked]:bg-[#1f7ea6] data-[state=checked]:text-white" /> Lembrar meu RA/e-mail</label><button type="button" onClick={() => navigate('/esqueci-senha')} className="min-h-10 px-1 text-xs text-white/50 transition hover:text-[#8fd0e8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5fb6d9]/60">{isLocked ? 'Redefinir senha' : 'Esqueceu a senha?'}</button></div>}
                     </form>
 
-                    <Button type="button" variant="outline" className="mt-5 min-h-11 h-auto w-full whitespace-normal py-2.5 rounded-full border-white/15 bg-white/[0.025] text-white/80 hover:border-[#d7ff4f]/50 hover:bg-[#d7ff4f]/10" onClick={async () => { localStorage.setItem('decode_last_login_method', 'google'); if (isNativeApp()) { const { error } = await signInWithGoogleNative(); if (error) toast.error(error); return; } const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/dashboard' } }); if (error) toast.error('Não foi possível entrar com Google.'); }}>Continuar com Google{localStorage.getItem('decode_last_login_method') === 'google' ? ' · último usado' : ''}</Button>
-                    <div className="relative my-5"><div className="absolute inset-0 flex items-center"><span className="w-full border-t border-white/10" /></div><div className="relative flex justify-center"><span className="bg-[#121815] px-3 font-mono text-[9px] uppercase tracking-[0.22em] text-white/30">ou</span></div></div>
-                    <Button type="button" variant="outline" className="min-h-11 w-full rounded-full border-white/15 bg-white/[0.025] font-mono text-[10px] uppercase tracking-[0.16em] text-white/65 hover:border-[#d7ff4f]/50 hover:bg-[#d7ff4f]/10 hover:text-[#d7ff4f]" onClick={() => { setIsSignUp(!isSignUp); setUnverifiedEmail(false); setLoginAttempts(0); }}>{isSignUp ? 'Já tenho conta' : 'Criar conta'}</Button>
+                    <Button type="button" variant="outline" className="mt-5 min-h-11 h-auto w-full whitespace-normal py-2.5 rounded-full border-white/15 bg-white/[0.03] text-white/85 transition hover:border-[#5fb6d9]/60 hover:bg-[#5fb6d9]/10 hover:text-white active:scale-[0.98]" onClick={async () => { localStorage.setItem('decode_last_login_method', 'google'); if (isNativeApp()) { const { error } = await signInWithGoogleNative(); if (error) toast.error(error); return; } const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/dashboard' } }); if (error) toast.error('Não foi possível entrar com Google.'); }}>Continuar com Google{localStorage.getItem('decode_last_login_method') === 'google' ? ' · último usado' : ''}</Button>
+                    <div className="relative my-5"><div className="absolute inset-0 flex items-center"><span className="w-full border-t border-white/10" /></div><div className="relative flex justify-center"><span className="bg-[#0d1f3c] px-3 text-[10px] uppercase tracking-[0.22em] text-white/35">ou</span></div></div>
+                    <p className="text-center text-sm text-white/50">
+                      {isSignUp ? 'Já tem conta? ' : 'Ainda não tem conta? '}
+                      <button type="button" onClick={() => toggleAuthMode(!isSignUp)} aria-label={isSignUp ? 'Alternar para entrar na sua conta' : 'Alternar para criar uma conta'} className="min-h-10 font-semibold text-[#8fd0e8] underline-offset-4 transition hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5fb6d9]/60">{isSignUp ? 'Entrar' : 'Criar conta'}</button>
+                    </p>
                   </>
                 )}
-              </div>
-            </div>
+              </motion.div>
+            </section>
 
-            <div className="mt-4 grid grid-cols-1 min-[400px]:grid-cols-3 gap-2 font-mono text-[8px] uppercase tracking-[0.12em] text-white/30"><div className="rounded-lg border border-white/10 bg-white/[0.025] p-2"><span className="text-[#d7ff4f]/70">01</span> identificação</div><div className="rounded-lg border border-white/10 bg-white/[0.025] p-2"><span className="text-[#d7ff4f]/70">02</span> acesso</div><div className="rounded-lg border border-white/10 bg-white/[0.025] p-2"><span className="text-[#d7ff4f]/70">03</span> sessão</div></div>
-            <div className="mt-8 flex flex-col items-center gap-2">
-              <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/25">TAB · ENTER · RA / E-MAIL · ACESSO SEGURO</p>
-              <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[#d7ff4f]/40">
-                Desenvolvido por: Kaique Aurelio & Decode Analytics
-              </p>
-            </div>
-          </motion.section>
+            <section
+              aria-label="Boas-vindas à Decode Analytics Academy"
+              className={`relative order-1 overflow-hidden rounded-b-[2.5rem] bg-[#14335e] transition-[transform,border-radius] duration-[620ms] ease-[cubic-bezier(0.65,0,0.25,1)] motion-reduce:transition-none lg:absolute lg:inset-y-0 lg:left-0 lg:z-10 lg:order-none lg:w-1/2 lg:rounded-b-none ${isSignUp && !isReset && !isForgotRa ? 'lg:translate-x-0 lg:rounded-r-[7rem]' : 'lg:translate-x-full lg:rounded-l-[7rem]'}`}
+            >
+              {/* Formas abstratas sólidas; deslizam em parallax contrário ao painel */}
+              <div aria-hidden="true" className={`pointer-events-none absolute inset-0 transition-transform duration-[620ms] ease-[cubic-bezier(0.65,0,0.25,1)] motion-reduce:transition-none ${isSignUp ? 'lg:translate-x-8' : 'lg:-translate-x-8'}`}>
+                <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#1b4479]" />
+                <div className="absolute -bottom-24 -left-14 h-64 w-64 rounded-full bg-[#10294e]" />
+                <div className="absolute bottom-[18%] right-[10%] hidden h-20 w-20 rounded-full border-[12px] border-[#1f6f8b] lg:block" />
+                <div className="absolute left-[12%] top-[14%] h-4 w-4 rounded-full bg-[#5fb6d9]" />
+                <div className="absolute left-[20%] top-[22%] h-2.5 w-2.5 rounded-full bg-[#8fd0e8]/70" />
+                <div className="absolute bottom-[10%] left-[16%] hidden h-3 w-24 -rotate-12 rounded-full bg-[#1f6f8b] lg:block" />
+              </div>
+
+              <div className="relative flex h-full flex-col items-center justify-center px-5 py-7 text-center sm:px-8 lg:px-14 lg:py-12">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={welcomeKey}
+                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.32, ease: 'easeOut' }}
+                    className="flex w-full max-w-sm flex-col items-center"
+                  >
+                    <img src={logoDark} alt="Coruja da Decode Analytics Academy" className="h-20 w-20 rounded-[1.4rem] object-cover ring-1 ring-white/20 sm:h-24 sm:w-24 lg:h-32 lg:w-32 lg:rounded-[2rem]" />
+                    <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8fd0e8]">Decode Analytics Academy</p>
+                    <h2 className="mt-2 text-3xl font-bold tracking-tight text-white lg:text-4xl">{welcome.title}</h2>
+                    <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/65">{welcome.phrase}</p>
+                    <button
+                      type="button"
+                      onClick={welcome.onAction}
+                      aria-label={welcome.actionAriaLabel}
+                      className="mt-6 min-h-11 w-full max-w-[220px] rounded-full border border-white/50 px-6 text-sm font-semibold text-white transition hover:border-white hover:bg-white hover:text-[#14335e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#14335e] active:scale-[0.98]"
+                    >
+                      {welcome.actionLabel}
+                    </button>
+                  </motion.div>
+                </AnimatePresence>
+
+                <ul className="mt-10 hidden w-full max-w-sm grid-cols-3 gap-3 text-left lg:grid">
+                  {[
+                    { icon: BookOpen, label: 'Conteúdo', value: 'Apostilas' },
+                    { icon: BarChart3, label: 'Progresso', value: 'Painel' },
+                    { icon: Shield, label: 'Acesso', value: 'Protegido' },
+                  ].map(({ icon: Icon, label, value }) => (
+                    <li key={label} className="rounded-xl bg-[#10294e] p-3.5">
+                      <Icon className="mb-4 h-4 w-4 text-[#8fd0e8]" aria-hidden="true" />
+                      <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/40">{label}</p>
+                      <p className="mt-0.5 text-sm font-semibold text-white/85">{value}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          </div>
+
+          <div className="mx-auto mt-4 grid w-full max-w-[1120px] grid-cols-1 min-[400px]:grid-cols-3 gap-2 text-[10px] uppercase tracking-[0.14em] text-white/35"><div className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5"><span className="font-semibold text-[#8fd0e8]/80">01</span> identificação</div><div className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5"><span className="font-semibold text-[#8fd0e8]/80">02</span> acesso</div><div className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5"><span className="font-semibold text-[#8fd0e8]/80">03</span> sessão</div></div>
+          <div className="mt-8 flex flex-col items-center gap-2 text-center">
+            <p className="text-[9px] uppercase tracking-[0.18em] text-white/30">TAB · ENTER · RA / E-MAIL · ACESSO SEGURO</p>
+            <p className="text-[9px] uppercase tracking-[0.2em] text-[#8fd0e8]/50">
+              Desenvolvido por: Kaique Aurelio & Decode Analytics
+            </p>
+          </div>
         </div>
       </main>
 
-      <Dialog open={showLockModal} onOpenChange={setShowLockModal}><DialogContent className="max-w-sm border-white/10 bg-[#121815] text-white"><DialogHeader><DialogTitle className="flex items-center gap-2 text-base text-red-300"><Lock className="h-5 w-5" /> Conta bloqueada</DialogTitle></DialogHeader><div className="space-y-4"><p className="text-sm text-white/55">Para desbloquear, redefina sua senha por e-mail.</p><Button onClick={() => { setShowLockModal(false); setIsReset(true); }} className="w-full bg-[#d7ff4f] text-[#10150f] hover:bg-[#e5ff8b]">Redefinir senha por e-mail</Button><button type="button" onClick={() => setShowLockModal(false)} className="min-h-10 w-full text-center text-sm text-white/45 hover:text-white">Fechar</button></div></DialogContent></Dialog>
+      <Dialog open={showLockModal} onOpenChange={setShowLockModal}><DialogContent className="max-w-sm border-white/10 bg-[#0d1f3c] text-white"><DialogHeader><DialogTitle className="flex items-center gap-2 text-base text-red-300"><Lock className="h-5 w-5" /> Conta bloqueada</DialogTitle></DialogHeader><div className="space-y-4"><p className="text-sm text-white/60">Para desbloquear, redefina sua senha por e-mail.</p><Button onClick={() => { setShowLockModal(false); setIsReset(true); }} className="w-full bg-[#1f7ea6] text-white transition hover:bg-[#278fb8] active:scale-[0.98]">Redefinir senha por e-mail</Button><button type="button" onClick={() => setShowLockModal(false)} className="min-h-10 w-full text-center text-sm text-white/50 transition hover:text-white">Fechar</button></div></DialogContent></Dialog>
     </div>
   );
 }

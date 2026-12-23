@@ -83,7 +83,7 @@ export function LoginSlingshot({
       aria-hidden="true"
       data-testid="login-slingshot"
       data-status={status}
-      className="relative h-[84px] w-full overflow-hidden rounded-2xl border border-white/10 bg-black/20"
+      className="relative h-[84px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0a1830]/70"
     >
       <svg viewBox="0 0 320 84" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
         {/* Trilha pontilhada até o cartão */}
@@ -96,8 +96,8 @@ export function LoginSlingshot({
           width="58"
           height="50"
           rx="12"
-          fill={isSuccess ? "rgba(215,255,79,0.12)" : "rgba(255,255,255,0.04)"}
-          stroke={isSuccess ? "#d7ff4f" : isError ? "rgba(248,113,113,0.55)" : "rgba(255,255,255,0.22)"}
+          fill={isSuccess ? "rgba(124,199,221,0.14)" : "rgba(255,255,255,0.04)"}
+          stroke={isSuccess ? "#7cc7dd" : isError ? "rgba(248,113,113,0.55)" : "rgba(255,255,255,0.22)"}
           strokeWidth="1.5"
         />
         {/* Linhas do cartão, como um perfil */}
@@ -128,12 +128,12 @@ export function LoginSlingshot({
           strokeLinecap="round"
         />
         {/* Elásticos até a corujinha */}
-        <motion.line x1="54" y1="18" x2={bandEndX} y2="36" stroke="#d7ff4f" strokeWidth="2.5" strokeLinecap="round" initial={false} animate={{ opacity: isSuccess ? 0 : 0.85 }} transition={{ duration: 0.2, delay: isSuccess && !prefersReducedMotion ? 0.3 : 0 }} />
-        <motion.line x1="54" y1="66" x2={bandEndX} y2="48" stroke="#d7ff4f" strokeWidth="2.5" strokeLinecap="round" initial={false} animate={{ opacity: isSuccess ? 0 : 0.85 }} transition={{ duration: 0.2, delay: isSuccess && !prefersReducedMotion ? 0.3 : 0 }} />
+        <motion.line x1="54" y1="18" x2={bandEndX} y2="36" stroke="#7cc7dd" strokeWidth="2.5" strokeLinecap="round" initial={false} animate={{ opacity: isSuccess ? 0 : 0.85 }} transition={{ duration: 0.2, delay: isSuccess && !prefersReducedMotion ? 0.3 : 0 }} />
+        <motion.line x1="54" y1="66" x2={bandEndX} y2="48" stroke="#7cc7dd" strokeWidth="2.5" strokeLinecap="round" initial={false} animate={{ opacity: isSuccess ? 0 : 0.85 }} transition={{ duration: 0.2, delay: isSuccess && !prefersReducedMotion ? 0.3 : 0 }} />
 
         {/* Corujinha lançada */}
         <motion.g style={{ x }}>
-          <circle cx={AVATAR_BASE_X} cy="42" r="19" fill="#1c2620" stroke={isError ? "rgba(248,113,113,0.8)" : "#d7ff4f"} strokeWidth="2" />
+          <circle cx={AVATAR_BASE_X} cy="42" r="19" fill="#10233f" stroke={isError ? "rgba(248,113,113,0.8)" : "#7cc7dd"} strokeWidth="2" />
           <image href={owlIcon} x={AVATAR_BASE_X - 16} y="26" width="32" height="32" preserveAspectRatio="xMidYMid meet" />
         </motion.g>
 
@@ -153,8 +153,8 @@ export function LoginSlingshot({
           }}
           style={{ originX: "292px", originY: "20px" }}
         >
-          <circle cx="292" cy="20" r="11" fill="#d7ff4f" />
-          <path d="M286.5 20.5 l4 4 l7-8" fill="none" stroke="#10150f" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="292" cy="20" r="11" fill="#7cc7dd" />
+          <path d="M286.5 20.5 l4 4 l7-8" fill="none" stroke="#0d1f3c" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         </motion.g>
       </svg>
     </div>
