@@ -1,11 +1,37 @@
-import { AlertTriangle, ClipboardCheck, GraduationCap } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck, FileQuestion, GraduationCap, ImageOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { findGabaritoSubject } from '@/data/gabaritos';
+import { findGabaritoSubject, gabaritoQuestionFlags, type GabaritoQuestionFlag } from '@/data/gabaritos';
 
 type Props = {
   subject: string;
 };
+
+const FLAG_LABEL: Record<Exclude<GabaritoQuestionFlag, 'sem-letra'>, string> = {
+  'sem-enunciado': 'Sem enunciado',
+  'depende-imagem': 'Depende de imagem',
+  'conferir-ava': 'Conferir no AVA',
+};
+
+/** Aviso honesto por questão: sinaliza a lacuna sem inventar letra/enunciado/imagem. */
+function questionWarning(flags: GabaritoQuestionFlag[]): string | null {
+  if (flags.includes('sem-letra')) {
+    return 'Questão dependente de imagem/enunciado não preservado na fonte: a letra não foi inventada — confira no AVA atual.';
+  }
+  const parts: string[] = [];
+  if (flags.includes('sem-enunciado')) {
+    parts.push('enunciado não preservado na fonte (letra e resposta são as registradas)');
+  }
+  if (flags.includes('depende-imagem')) {
+    parts.push('a questão depende de imagem não exibida aqui');
+  }
+  if (!parts.length && flags.includes('conferir-ava')) {
+    return 'Confira esta questão no AVA atual antes de marcar (ver nota da unidade abaixo).';
+  }
+  if (!parts.length) return null;
+  const joined = parts.join(' e ');
+  return `${joined.charAt(0).toUpperCase()}${joined.slice(1)} — confira no AVA atual antes de marcar.`;
+}
 
 export function GabaritoSection({ subject }: Props) {
   const gabarito = findGabaritoSubject(subject);
@@ -43,7 +69,13 @@ export function GabaritoSection({ subject }: Props) {
 
               <div className="p-4 space-y-3">
                 <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
-                  {unit.questions.map((item) => (
+                  {unit.questions.map((item) => {
+                    const flags = gabaritoQuestionFlags(item, unit.notes);
+                    const warning = questionWarning(flags);
+                    const extraFlags = flags.filter(
+                      (flag): flag is Exclude<GabaritoQuestionFlag, 'sem-letra'> => flag !== 'sem-letra',
+                    );
+                    return (
                     <div key={`${unit.title}-${item.question}`} className="rounded-lg border border-border/40 bg-background/50 p-3">
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Questão {item.question}</span>
@@ -51,17 +83,37 @@ export function GabaritoSection({ subject }: Props) {
                           {item.answer === '—' ? 'Sem letra' : item.answer}
                         </Badge>
                       </div>
+                      {extraFlags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mb-2">
+                          {extraFlags.map((flag) => (
+                            <Badge
+                              key={flag}
+                              variant="outline"
+                              className="gap-1 border-amber-500/40 bg-amber-500/10 text-[10px] normal-case tracking-normal text-amber-900 dark:text-amber-200"
+                            >
+                              {flag === 'depende-imagem'
+                                ? <ImageOff className="h-3 w-3" aria-hidden="true" />
+                                : flag === 'sem-enunciado'
+                                  ? <FileQuestion className="h-3 w-3" aria-hidden="true" />
+                                  : <AlertTriangle className="h-3 w-3" aria-hidden="true" />}
+                              {FLAG_LABEL[flag]}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
                       {item.prompt && (
                         <p className="text-[11px] leading-relaxed text-muted-foreground mb-2">{item.prompt}</p>
                       )}
                       {item.response && <p className="text-xs leading-relaxed text-foreground/80">{item.response}</p>}
-                      {item.answer === '—' && (
-                        <p className="mt-1.5 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
-                          Questão dependente de imagem/enunciado não preservado na fonte: a letra não foi inventada — confira no AVA atual.
+                      {warning && (
+                        <p className="mt-2 flex items-start gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/5 px-2 py-1.5 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" aria-hidden="true" />
+                          <span>{warning}</span>
                         </p>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
 

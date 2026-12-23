@@ -23,8 +23,8 @@ function applyTokens(tpl: string, s: CoverSubject) {
     .replace(/\{semestre\}/gi, s.semester ? `${s.semester}º semestre` : 'Extracurricular');
 }
 
-/** Quebra o título em linhas por largura aproximada de caractere */
-function wrap(text: string, maxChars: number, maxLines: number): string[] {
+/** Quebra o título em linhas por largura aproximada de caractere (sem cortar palavra) */
+function wrap(text: string, maxChars: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let cur = '';
@@ -36,14 +36,31 @@ function wrap(text: string, maxChars: number, maxLines: number): string[] {
     } else {
       cur = next;
     }
-    if (lines.length === maxLines) break;
   }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  if (lines.length === maxLines) {
-    const joinedLen = lines.join(' ').length;
-    if (joinedLen < text.length) lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, '…');
-  }
+  if (cur) lines.push(cur);
   return lines;
+}
+
+/**
+ * Título inteiro na capa: em vez de truncar com '…' (títulos longos como
+ * 'Arquitetura de Computadores e Desempenho de CPU: MIPS, CPI e
+ * Frequência' perdiam o fim), a fonte encolhe até caber em até 5 linhas.
+ * Só um título absurdamente longo cai no corte como último recurso.
+ */
+function fitTitle(title: string, baseSize: number, availableWidth: number): { lines: string[]; size: number } {
+  const maxLines = 5;
+  for (let size = baseSize; size >= 24; size -= 2) {
+    const maxChars = Math.max(8, Math.round(availableWidth / (size * 0.5)));
+    const lines = wrap(title, maxChars);
+    if (lines.length <= maxLines) return { lines, size };
+  }
+  const size = 24;
+  const maxChars = Math.max(8, Math.round(availableWidth / (size * 0.5)));
+  const lines = wrap(title, maxChars).slice(0, maxLines);
+  if (lines.join(' ').length < title.length) {
+    lines[maxLines - 1] = `${lines[maxLines - 1].replace(/\s*\S*$/, '')}…`;
+  }
+  return { lines, size };
 }
 
 export function buildCoverSvg(subject: CoverSubject, theme: CoverTheme = DEFAULT_COVER_THEME): string {
@@ -56,9 +73,8 @@ export function buildCoverSvg(subject: CoverSubject, theme: CoverTheme = DEFAULT
   const subtitle = applyTokens(content.subtitle, subject);
   const signature = applyTokens(content.signature, subject);
 
-  const maxChars = Math.max(8, Math.round(((COVER_W - m * 2) / (t.titleSize * 0.5)) * 1));
-  const titleLines = wrap(subject.title, maxChars, 4);
-  const lineHeight = t.titleSize * 1.08;
+  const { lines: titleLines, size: titleSize } = fitTitle(subject.title, t.titleSize, COVER_W - m * 2);
+  const lineHeight = titleSize * 1.08;
 
   const gridLines: string[] = [];
   if (grid.enabled && grid.size > 4) {
@@ -89,7 +105,7 @@ export function buildCoverSvg(subject: CoverSubject, theme: CoverTheme = DEFAULT
   ${grid.accentBar > 0 ? `<rect x="0" y="0" width="${COVER_W}" height="${grid.accentBar}" fill="${accent}"/>` : ''}
   ${grid.rules ? `<line x1="${m}" y1="${m + 46}" x2="${COVER_W - m}" y2="${m + 46}" stroke="${palette.muted}" stroke-opacity="0.35"/>` : ''}
   <text x="${m}" y="${m + 26}" fill="${accent}" font-family="${esc(t.kickerFont)}" font-size="${t.kickerSize}" font-weight="600" letter-spacing="${t.kickerTracking}">${esc(kicker)}</text>
-  <g fill="${palette.text}" font-family="${esc(t.titleFont)}" font-size="${t.titleSize}" ${t.titleItalic ? 'font-style="italic"' : ''}>
+  <g fill="${palette.text}" font-family="${esc(t.titleFont)}" font-size="${titleSize}" ${t.titleItalic ? 'font-style="italic"' : ''}>
     ${titleLines
       .map((l, i) => `<text x="${m}" y="${titleTop + i * lineHeight}">${esc(l)}</text>`)
       .join('\n    ')}

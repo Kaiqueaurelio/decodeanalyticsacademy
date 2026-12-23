@@ -249,6 +249,36 @@ export const GABARITOS: GabaritoSubject[] = [
   },
 ];
 
+export type GabaritoQuestionFlag =
+  | 'sem-letra'
+  | 'sem-enunciado'
+  | 'depende-imagem'
+  | 'conferir-ava';
+
+/**
+ * Lacunas reais de uma questão, derivadas só do que está registrado:
+ * sem letra (fonte truncada), sem enunciado preservado, dependente de
+ * imagem não exibida aqui, ou citada nas notas da unidade para
+ * conferência. Nada é preenchido/inventado — a UI só sinaliza.
+ */
+export const gabaritoQuestionFlags = (
+  question: GabaritoQuestion,
+  unitNotes?: string[],
+): GabaritoQuestionFlag[] => {
+  const flags: GabaritoQuestionFlag[] = [];
+  if (question.answer === '—') flags.push('sem-letra');
+  if (!question.prompt?.trim()) flags.push('sem-enunciado');
+  const text = `${question.prompt ?? ''} ${question.response ?? ''}`;
+  if (/imagem|exibid[oa]s? como|ocultad|não preservad|truncad/i.test(text)) {
+    flags.push('depende-imagem');
+  }
+  const mentionedInNotes = (unitNotes ?? []).some((note) =>
+    new RegExp(`\\bQ${question.question}\\b`).test(note),
+  );
+  if (mentionedInNotes && question.answer !== '—') flags.push('conferir-ava');
+  return flags;
+};
+
 export const normalizeSubjectKey = (value: string) => value
   .toLowerCase()
   .normalize('NFD')

@@ -108,7 +108,7 @@ function sanitizeHtml(html: string): string {
       'table', 'thead', 'tbody', 'tr', 'th', 'td', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
       'code', 'pre', 'blockquote', 'img', 'hr', 'math', 'mi', 'mo', 'mn', 'msup', 'msub', 'msubsup', 'mfrac', 'msqrt', 'mroot', 'mrow', 'mtext', 'mspace', 'semantics'
     ],
-    ALLOWED_ATTR: ['style', 'class', 'href', 'target', 'rel', 'src', 'alt', 'width', 'height', 'align', 'data-float', 'data-mx', 'data-my', 'data-align', 'border', 'cellpadding', 'cellspacing', 'colspan', 'rowspan'],
+    ALLOWED_ATTR: ['style', 'class', 'href', 'target', 'rel', 'src', 'alt', 'width', 'height', 'align', 'data-float', 'data-mx', 'data-my', 'data-align', 'border', 'cellpadding', 'cellspacing', 'colspan', 'rowspan', 'start', 'value'],
     ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
     FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur', 'formaction'],
   });
@@ -131,7 +131,9 @@ function normalizeExoticChars(value: string): string {
 function removeEditorialPlaceholders(value: string): string {
   return value
     .replace(/\[\s*nome a confirmar\s*\]/gi, '')
-    .replace(/[ \t]{2,}/g, ' ')
+    // Só colapsa espaços internos: o recuo no início da linha é a
+    // hierarquia da lista aninhada e não pode virar um espaço só.
+    .replace(/(?<=\S)[ \t]{2,}/g, ' ')
     .replace(/ +([.,;:!?])/g, '$1');
 }
 
@@ -529,10 +531,13 @@ function renderInline(input: string): { __html: string } {
   return { __html: safe };
 }
 
+type ListItem = { content: string; children?: ListData[] };
+type ListData = { items: ListItem[]; ordered: boolean; start?: number };
+
 type Block =
   | { type: 'paragraph'; content: string }
   | { type: 'heading'; level: number; content: string }
-  | { type: 'list'; items: string[]; ordered: boolean }
+  | ({ type: 'list' } & ListData)
   | { type: 'quote'; content: string }
   | { type: 'callout'; kind: 'info' | 'tip' | 'warning'; title: string; content: string }
   | { type: 'table'; header: string[]; rows: string[][] }
@@ -927,7 +932,46 @@ function unwrapHtmlBlocks(text: string): string {
       || /^\s*[*•](?:\s|$)/.test(plain) || /^\s*\*\S+;\s*$/.test(plain)
       || /^\s*#{1,6}\s/.test(plain);
   };
-  let out = text
+  // Lista HTML numerada (com start) ou aninhada vira markdown indentado,
+  // preservando nível e numeração; ul plana segue o caminho antigo abaixo.
+  // Antes todo <li> virava '- ' e a hierarquia/numeração se perdia.
+  const convertHtmlLists = (html: string): string => {
+    const hasOl = /<ol\b/i.test(html);
+    const opens = [...html.matchAll(/<(ul|ol)\b[^>]*>|<\/(ul|ol)\s*>/gi)];
+    let depthScan = 0; let nested = false;
+    for (const t of opens) { depthScan += t[0].startsWith('</') ? -1 : 1; if (depthScan > 1) nested = true; }
+    if (!hasOl && !nested) return html;
+    const stack: Array<{ ordered: boolean; counter: number }> = [];
+    let trimNextText = false;
+    return html.replace(/<\/?(?:ul|ol|li|p|div)\b[^>]*>|[^<]+|</gi, (token) => {
+      const tag = token.match(/^<(\/?)(ul|ol|li|p|div)\b([^>]*)>$/i);
+      if (!tag) {
+        if (stack.length && !token.trim()) return '';
+        const outText = trimNextText ? token.replace(/^\s+/, '') : token;
+        trimNextText = false;
+        return outText;
+      }
+      const [, closing, nameRaw, attrs] = tag;
+      const name = nameRaw.toLowerCase();
+      if (name === 'p' || name === 'div') return stack.length ? ' ' : token;
+      if (name === 'ul' || name === 'ol') {
+        if (closing) { stack.pop(); return '\n'; }
+        const startAttr = attrs.match(/\bstart\s*=\s*["']?(\d+)/i);
+        stack.push({ ordered: name === 'ol', counter: startAttr ? Number(startAttr[1]) : 1 });
+        return '\n';
+      }
+      // li
+      if (closing) return '\n';
+      const frame = stack[stack.length - 1];
+      if (!frame) return '\n- ';
+      const valueAttr = attrs.match(/\bvalue\s*=\s*["']?(\d+)/i);
+      if (valueAttr) frame.counter = Number(valueAttr[1]);
+      const marker = frame.ordered ? `${frame.counter++}. ` : '- ';
+      trimNextText = true;
+      return `\n${'  '.repeat(Math.max(0, stack.length - 1))}${marker}`;
+    });
+  };
+  let out = convertHtmlLists(text)
     .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi,
       (_m, level: string, inner: string) => `\n\n${'#'.repeat(Number(level))} ${inner.replace(/<\/?(?:p|div)\b[^>]*>/gi, ' ').trim()}\n\n`)
     .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre\s*>/gi, (full, inner: string) => {
@@ -1177,7 +1221,7 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
       if (hMatch && isTableSep(trimmed)) { i++; continue; }
       if (hMatch && /^[*+\-•](?!\*)\s*\S/.test(hMatch[2].trim())) {
         flushParagraph();
-        blocks.push({ type: 'list', items: [hMatch[2].trim().replace(/^[*+\-•](?!\*)\s*/, '')], ordered: false });
+        blocks.push({ type: 'list', items: [{ content: hMatch[2].trim().replace(/^[*+\-•](?!\*)\s*/, '') }], ordered: false });
         i++; continue;
       }
       if (hMatch && !isTableRow(trimmed)) {
@@ -1495,39 +1539,94 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
         }
         if (items.length) {
           flushParagraph();
-          blocks.push({ type: 'list', items, ordered: false });
+          blocks.push({ type: 'list', items: items.map((content) => ({ content })), ordered: false });
           i = j;
           continue;
         }
       }
 
-      // lista (não-ordenada ou ordenada)
-      const ulMatch = trimmed.match(/^(?:[*+\-•]\s+|\*(?![*\s<])\s*)(.+)$/);
-      const olMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
-      if (ulMatch || olMatch) {
+      // Lista (não-ordenada ou ordenada) com hierarquia por indentação e
+      // número inicial respeitado: antes o trim achatava subitens no nível
+      // de cima e toda lista numerada recomeçava do 1 (start descartado).
+      type ListLine = { indent: number; ordered: boolean; number: number; content: string };
+      const parseListLine = (raw: string): ListLine | null => {
+        const expanded = raw.replace(/\t/g, '    ');
+        const indent = expanded.match(/^ */)?.[0].length ?? 0;
+        const t = expanded.trim();
+        const o = t.match(/^(\d+)[.)]\s+(.+)$/);
+        if (o) return { indent, ordered: true, number: Number(o[1]), content: o[2] };
+        const u = t.match(/^(?:[*+\-•]\s+|\*(?![*\s<])\s*)(.+)$/);
+        if (u) return { indent, ordered: false, number: 0, content: u[1] };
+        return null;
+      };
+      const firstListLine = parseListLine(line);
+      if (firstListLine) {
         flushParagraph();
-        const ordered = !!olMatch;
-        const items: string[] = [];
         // Item com marcador duplicado ('- * NAT;') perde o segundo marcador;
         // item que é só o marcador ('- *', de <li>*</li>) é descartado.
         const cleanItem = (raw: string) => raw.trim().replace(/^[*+•](?!\*)\s*/, '').trim();
-        while (i < lines.length) {
-          const t = lines[i].trim();
-          const u = t.match(/^(?:[*+\-•]\s+|\*(?![*\s<])\s*)(.+)$/);
-          const o = t.match(/^\d+[.)]\s+(.+)$/);
-          if (ordered && o) { const it = cleanItem(o[1]); if (it && !/^[*•]$/.test(it)) items.push(it); i++; }
-          else if (!ordered && u) { const it = cleanItem(u[1]); if (it && !/^[*•]$/.test(it)) items.push(it); i++; }
-          else if (items.length && t && !/^#{1,6}\s/.test(t) && !isTableRow(t)
-            && (/^\s{2,}\S/.test(lines[i])
-              || (ordered
-                ? /^\d+[.)]\s+/.test((lines[i + 1] || '').trim())
-                : /^(?:[*+\-•]\s+|\*(?![*\s<])\s*)/.test((lines[i + 1] || '').trim())))) {
-            items[items.length - 1] = `${items[items.length - 1]} ${t}`;
-            i++;
+        const parseListAt = (startIdx: number, baseIndent: number): { data: ListData; next: number } => {
+          const first = parseListLine(lines[startIdx])!;
+          const data: ListData = {
+            items: [],
+            ordered: first.ordered,
+            ...(first.ordered ? { start: first.number } : {}),
+          };
+          let idx = startIdx;
+          while (idx < lines.length) {
+            const rawLine = lines[idx];
+            const t = rawLine.trim();
+            if (!t) {
+              // Linha em branco dentro da lista: continua se o próximo
+              // conteúdo é item (mesmo nível ou subitem) ou continuação
+              // indentada; senão a lista termina aqui.
+              let k = idx + 1;
+              while (k < lines.length && !lines[k].trim()) k++;
+              const peek = k < lines.length ? parseListLine(lines[k]) : null;
+              const peekIndent = k < lines.length
+                ? (lines[k].replace(/\t/g, '    ').match(/^ */)?.[0].length ?? 0) : 0;
+              if (data.items.length && k < lines.length && k - idx <= 3
+                && ((peek && peek.indent >= baseIndent) || peekIndent > baseIndent)) { idx = k; continue; }
+              break;
+            }
+            const item = parseListLine(rawLine);
+            if (item) {
+              if (item.indent < baseIndent) break;
+              if (item.indent >= baseIndent + 2) {
+                // Sublista do último item (recursão no nível dela).
+                if (!data.items.length) break;
+                const sub = parseListAt(idx, item.indent);
+                if (sub.next <= idx) break;
+                const parent = data.items[data.items.length - 1];
+                parent.children = [...(parent.children ?? []), sub.data];
+                idx = sub.next;
+                continue;
+              }
+              if (item.ordered !== data.ordered) break;
+              const content = cleanItem(item.content);
+              if (content && !/^[*•]$/.test(content)) data.items.push({ content });
+              idx++;
+              continue;
+            }
+            // Continuação do último item: linha indentada, ou linha colada
+            // seguida de novo item do mesmo tipo (quebra de linha do autor).
+            const indent = rawLine.replace(/\t/g, '    ').match(/^ */)?.[0].length ?? 0;
+            const nextItem = idx + 1 < lines.length ? parseListLine(lines[idx + 1]) : null;
+            if (data.items.length && !/^#{1,6}\s/.test(t) && !isTableRow(t)
+              && (indent > baseIndent
+                || (nextItem && nextItem.ordered === data.ordered && nextItem.indent <= baseIndent + 1))) {
+              const last = data.items[data.items.length - 1];
+              last.content = `${last.content} ${t}`;
+              idx++;
+              continue;
+            }
+            break;
           }
-          else break;
-        }
-        if (items.length) blocks.push({ type: 'list', items, ordered });
+          return { data, next: idx };
+        };
+        const parsed = parseListAt(i, firstListLine.indent);
+        if (parsed.data.items.length) blocks.push({ type: 'list', ...parsed.data });
+        i = Math.max(parsed.next, i + 1);
         continue;
       }
 
@@ -1557,7 +1656,12 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
   const merged: Block[] = [];
   for (const b of blocks) {
     const prev = merged[merged.length - 1];
-    if (b.type === 'list' && prev?.type === 'list' && prev.ordered === b.ordered) {
+    // Listas vizinhas do mesmo tipo fundem; numerada só funde quando a
+    // numeração continua (1,2 + 3) — um novo start explícito (ex.: 7)
+    // é lista nova e o número dele é respeitado, não renumerado.
+    const continuesNumbering = b.type === 'list' && prev?.type === 'list'
+      && (!b.ordered || (b.start ?? 1) === (prev.start ?? 1) + prev.items.length);
+    if (b.type === 'list' && prev?.type === 'list' && prev.ordered === b.ordered && continuesNumbering) {
       prev.items.push(...b.items);
     } else {
       merged.push(b);
@@ -1589,7 +1693,12 @@ function parseBlocks(rawInput: string, depth = 0): Block[] {
   const blockText = (b: Block): string => {
     switch (b.type) {
       case 'paragraph': case 'heading': case 'quote': return b.content;
-      case 'list': return b.items.join(' ');
+      case 'list': {
+        const flatten = (items: ListItem[]): string => items
+          .map((it) => [it.content, ...(it.children ?? []).map((c) => flatten(c.items))].join(' '))
+          .join(' ');
+        return flatten(b.items);
+      }
       case 'table': return [...b.header, ...b.rows.flat()].join(' ');
       case 'html-table': return b.html;
       case 'code': case 'diagram': return b.code;
@@ -1912,29 +2021,49 @@ function QuoteBlock({ content }: { content: string }) {
   );
 }
 
-function ListBlock({ items, ordered }: { items: string[]; ordered: boolean }) {
+function ListBlock({ items, ordered, start, depth = 0 }: ListData & { depth?: number }) {
+  const nested = depth > 0;
+  const children = (it: ListItem) => (it.children ?? []).map((child, ci) => (
+    <ListBlock key={ci} {...child} depth={depth + 1} />
+  ));
   if (ordered) {
+    const first = start ?? 1;
     return (
-      <ol className="my-4 sm:my-6 ml-1 sm:ml-2 space-y-2.5 sm:space-y-3 list-none counter-reset-decode">
+      <ol
+        start={first}
+        data-list-depth={depth}
+        className={nested
+          ? 'my-2 ml-1 space-y-1.5 list-none'
+          : 'my-4 sm:my-6 ml-1 sm:ml-2 space-y-2.5 sm:space-y-3 list-none counter-reset-decode'}
+      >
         {items.map((it, idx) => (
           <li key={idx} className="pl-9 sm:pl-12 relative text-[15px] sm:text-[16px] leading-relaxed text-foreground/90 group py-1 break-words">
             <span className="absolute left-0 top-[0.2em] w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-accent/10 border border-border/40 text-muted-foreground font-display font-black text-[11px] sm:text-[12px] flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-all duration-300 shadow-sm">
-              {idx + 1}
-
+              {first + idx}
             </span>
-            <span dangerouslySetInnerHTML={renderInline(it)} />
+            <span dangerouslySetInnerHTML={renderInline(it.content)} />
+            {children(it)}
           </li>
         ))}
       </ol>
     );
   }
   return (
-    <ul className="my-4 sm:my-6 ml-1 sm:ml-2 space-y-2.5 sm:space-y-3">
+    <ul
+      data-list-depth={depth}
+      className={nested
+        ? 'my-2 ml-1 space-y-1.5'
+        : 'my-4 sm:my-6 ml-1 sm:ml-2 space-y-2.5 sm:space-y-3'}
+    >
       {items.map((it, idx) => (
         <li key={idx} className="pl-7 sm:pl-10 relative text-[15px] sm:text-[16px] leading-relaxed text-foreground/90 group py-1 break-words">
-          <span className="absolute left-1 top-[0.6em] w-2.5 h-2.5 rounded-full border-2 border-primary/30 group-hover:bg-primary group-hover:border-primary transition-all duration-300 shadow-sm" />
-          <span dangerouslySetInnerHTML={renderInline(it)} className="font-medium" />
-
+          <span className={depth === 0
+            ? 'absolute left-1 top-[0.6em] w-2.5 h-2.5 rounded-full border-2 border-primary/30 group-hover:bg-primary group-hover:border-primary transition-all duration-300 shadow-sm'
+            : depth === 1
+              ? 'absolute left-1.5 top-[0.65em] w-2 h-2 rounded-full bg-primary/40 group-hover:bg-primary transition-all duration-300'
+              : 'absolute left-1.5 top-[0.65em] w-2 h-2 rounded-[2px] border border-primary/40 group-hover:bg-primary/60 transition-all duration-300'} />
+          <span dangerouslySetInnerHTML={renderInline(it.content)} className="font-medium" />
+          {children(it)}
         </li>
       ))}
     </ul>
@@ -2367,7 +2496,7 @@ export function ApostilaContentRenderer({ content, activeHeadingId, lessonTitle,
           case 'audio-quiz': return <AudioQuizBlock key={i} aulaId={b.aulaId} quizId={b.quizId} />;
           case 'callout': return <CalloutBlock key={i} kind={b.kind} title={b.title} content={b.content} />;
           case 'quote': return <QuoteBlock key={i} content={b.content} />;
-          case 'list': return <ListBlock key={i} items={b.items} ordered={b.ordered} />;
+          case 'list': return <ListBlock key={i} items={b.items} ordered={b.ordered} start={b.start} />;
           case 'table': return <TableBlock key={i} header={b.header} rows={b.rows} />;
           case 'html-table': return <HtmlTableBlock key={i} html={b.html} />;
           case 'heading': return <HeadingBlock key={i} level={b.level} content={b.content} id={headingIds[i]} number={headingNumbers[i]} active={!!effectiveActiveId && headingIds[i] === effectiveActiveId} />;
