@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+python3 scripts/gerar-icones-pwa.py
 npm run build
 if [ ! -d android ]; then
   npx cap add android

@@ -16,6 +16,7 @@ if [ ! -f "$KEYSTORE_PROPS" ]; then
 fi
 export ACADEMY_KEYSTORE_PROPERTIES="$KEYSTORE_PROPS"
 
+python3 scripts/gerar-icones-pwa.py
 npm run build
 if [ ! -d android ]; then
   npx cap add android

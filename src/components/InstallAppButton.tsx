@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Download, Share, SquarePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isNativeApp } from "@/lib/native-app";
 import {
   Dialog,
   DialogContent,
@@ -50,7 +51,8 @@ export function InstallAppButton() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (isStandalone() || recentlyDismissed()) return;
+    // Dentro do app nativo (APK/iOS) ou já instalado: nunca convidar.
+    if (isNativeApp() || isStandalone() || recentlyDismissed()) return;
 
     const onPrompt = (event: Event) => {
       event.preventDefault();
@@ -65,10 +67,13 @@ export function InstallAppButton() {
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
 
-    // iOS nunca dispara beforeinstallprompt: mostra o botão com instruções.
-    if (isIos()) setVisible(true);
+    // iOS nunca dispara beforeinstallprompt: mostra o convite com
+    // instruções, com uma respiração para não cair na cara ao abrir.
+    let timer: number | undefined;
+    if (isIos()) timer = window.setTimeout(() => setVisible(true), 4000);
 
     return () => {
+      if (timer) window.clearTimeout(timer);
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
@@ -99,6 +104,13 @@ export function InstallAppButton() {
   return (
     <>
       <div className="fixed bottom-20 left-4 z-40 flex items-center gap-1 rounded-full border border-border bg-background/95 py-1 pl-1 pr-2 shadow-lg backdrop-blur sm:bottom-6">
+        <img
+          src="/icon-192.png?v=11"
+          alt=""
+          width={28}
+          height={28}
+          className="ml-1 h-7 w-7 rounded-full"
+        />
         <Button size="sm" className="rounded-full" onClick={install}>
           <Download className="mr-2 h-4 w-4" />
           Instalar app

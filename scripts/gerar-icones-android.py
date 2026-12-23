@@ -7,13 +7,19 @@ partir de public/icon-512.png e public/logo-decode.png. Requer Pillow
 """
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "android/app/src/main/res"
 ICON = Image.open(ROOT / "public/icon-512.png").convert("RGBA")
 LOGO = Image.open(ROOT / "public/logo-decode.png").convert("RGBA")
-BG = (18, 24, 21, 255)  # fundo escuro da Academy (#121815)
+BG = (10, 14, 46, 255)  # azul-marinho do ícone novo (#0a0e2e)
+MASKABLE = Image.open(ROOT / "public/icon-maskable-512.png").convert("RGBA")
+# Coruja + livros do logo real, sem texto, com leve realce (splash viva).
+OWL = LOGO.crop((280, 110, 750, 745))
+OWL = OWL.crop(OWL.getbbox())
+OWL = ImageEnhance.Color(OWL).enhance(1.12)
+OWL = ImageEnhance.Contrast(OWL).enhance(1.05)
 
 # Ícone legado (quadrado e redondo) por densidade.
 for density, size in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:
@@ -23,10 +29,8 @@ for density, size in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144)
     ICON.resize((size, size), Image.LANCZOS).save(folder / "ic_launcher_round.png")
     # Foreground do ícone adaptativo: ícone com respiro (zona segura).
     fg_size = int(size * 108 / 48)
-    fg = Image.new("RGBA", (fg_size, fg_size), (0, 0, 0, 0))
-    inner = int(fg_size * 0.72)
-    fg.alpha_composite(ICON.resize((inner, inner), Image.LANCZOS),
-                       ((fg_size - inner) // 2, (fg_size - inner) // 2))
+    # Foreground = ícone maskable em tela cheia (arte já na zona segura).
+    fg = MASKABLE.resize((fg_size, fg_size), Image.LANCZOS)
     fg.save(folder / "ic_launcher_foreground.png")
 
 # Splash: logo real centralizado no fundo escuro, retrato e paisagem.
@@ -42,9 +46,9 @@ for folder_name, (w, h) in splash_sizes.items():
     folder = RES / folder_name
     folder.mkdir(parents=True, exist_ok=True)
     canvas = Image.new("RGBA", (w, h), BG)
-    logo_w = int(min(w, h) * 0.45)
-    logo_h = int(logo_w * LOGO.height / LOGO.width)
-    canvas.alpha_composite(LOGO.resize((logo_w, logo_h), Image.LANCZOS),
+    logo_h = int(min(w, h) * 0.52)
+    logo_w = int(logo_h * OWL.width / OWL.height)
+    canvas.alpha_composite(OWL.resize((logo_w, logo_h), Image.LANCZOS),
                            ((w - logo_w) // 2, (h - logo_h) // 2))
     canvas.convert("RGB").save(folder / "splash.png")
 
