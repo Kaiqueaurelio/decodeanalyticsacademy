@@ -1,4 +1,4 @@
-# Gramaticas geram linguagens produzindo cadeias 23/04/26
+# Gramáticas geram linguagens produzindo cadeias 23/04/26
 
 Material de revisão com resumo de estudo e glossário dos principais termos.
 
@@ -15,9 +15,13 @@ Ambiguidade ocorre quando uma cadeia tem duas árvores de derivação distintas,
 ## Glossário
 
 **Produção** — regra de substituição da gramática, como S → aSb, que troca uma variável por uma sequência de símbolos.
+
 **Derivação** — sequência de aplicações de produções que transforma o símbolo inicial em uma cadeia de terminais.
+
 **Terminal** — símbolo do alfabeto final da linguagem, que aparece nas cadeias geradas e não é substituído.
+
 **Não terminal** — variável da gramática, substituível pelas produções, que não aparece na cadeia final.
+
 **Ambiguidade** — situação em que uma mesma cadeia pode ser derivada por duas árvores de derivação diferentes.
 
 ---
