@@ -522,6 +522,18 @@ export default function LoginPage() {
   };
 
   const filledLoginFields = Number(Boolean(normalizeIdentifier(identifier))) + Number(Boolean(password));
+  // Estilingue da senha: cada caractere puxa o elástico (no cadastro vale
+  // o campo de senha mais preenchido). Nome/foto do cartão vêm da sessão
+  // real após o sucesso; sem sessão, o cartão mostra a Academy.
+  const slingshotPasswordLength = isSignUp
+    ? Math.max(password.length, confirmPassword.length)
+    : password.length;
+  const profileMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
+  const profileName = [profileMetadata.full_name, profileMetadata.name]
+    .find((value): value is string => typeof value === 'string' && value.trim().length > 0);
+  const profilePhotoCandidate = [profileMetadata.avatar_url, profileMetadata.picture]
+    .find((value): value is string => typeof value === 'string' && value.startsWith('https://'));
+  const profilePhotoUrl = profilePhotoCandidate;
   const loginHint = filledLoginFields === 0
     ? 'Preencha RA/e-mail e senha para entrar.'
     : filledLoginFields === 1
@@ -730,7 +742,7 @@ export default function LoginPage() {
 
                       <div className="space-y-3"><div className="flex items-center justify-between gap-2 text-[11px] text-white/40"><span>{loginHint}</span><span className="shrink-0 font-semibold text-[#8fd0e8]">{filledLoginFields}/2</span></div><div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#5fb6d9] transition-all duration-500 motion-reduce:transition-none" style={{ width: `${filledLoginFields * 50}%` }} /></div></div>
 
-                      <LoginSlingshot status={submitStatus} pullLevel={filledLoginFields} />
+                      <LoginSlingshot status={submitStatus} passwordLength={slingshotPasswordLength} profileName={profileName} profilePhotoUrl={profilePhotoUrl} />
 
                       {unverifiedEmail && !isSignUp ? <AsyncButton type="submit" status={loginButtonStatus} idleLabel="Entrar" loadingLabel="Entrando…" successLabel="Sucesso" errorLabel="Tentar novamente" className="min-h-12 w-full rounded-full bg-[#1f7ea6] font-semibold text-white transition hover:bg-[#278fb8] active:scale-[0.98]" /> : (
                         <div ref={runawayDockRef} onPointerMove={handleRunawayPointerMove} onPointerLeave={resetRunawayOffset} className="relative flex min-h-[84px] items-center justify-center overflow-hidden rounded-full border border-white/[0.07] bg-[#0a1830]/70 px-3">

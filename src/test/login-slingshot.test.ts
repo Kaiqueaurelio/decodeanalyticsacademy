@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  PASSWORD_PULL_MAX,
+  passwordPullOffset,
+  passwordTrembleAmplitude,
+} from "@/lib/login-slingshot-pull";
 
 const source = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 
@@ -39,11 +44,41 @@ describe("login slingshot", () => {
   it("anuncia sucesso/erro para leitores de tela e mantém Google intacto", () => {
     expect(login).toContain('aria-live="polite"');
     expect(login).toContain("signInWithOAuth");
-    expect(login).toContain("<LoginSlingshot status={submitStatus} pullLevel={filledLoginFields} />");
+    expect(login).toContain("passwordLength={slingshotPasswordLength}");
   });
 
   it("usa imagem leve, sem avatar pesado no login", () => {
     expect(slingshot).toContain("owl-icon-144.webp");
     expect(slingshot).not.toContain("ella-avatar");
+  });
+
+  it("cada caractere da senha puxa mais, com teto visual", () => {
+    expect(passwordPullOffset(0)).toBe(0);
+    expect(passwordPullOffset(1)).toBeGreaterThan(3);
+    expect(passwordPullOffset(4)).toBeGreaterThan(passwordPullOffset(1));
+    expect(passwordPullOffset(8)).toBeGreaterThan(passwordPullOffset(4));
+    expect(passwordPullOffset(12)).toBeGreaterThan(passwordPullOffset(8));
+    // Senha longa não arrasta a coruja para fora do palco.
+    expect(passwordPullOffset(64)).toBeLessThanOrEqual(PASSWORD_PULL_MAX);
+    expect(passwordPullOffset(64)).toBeGreaterThan(PASSWORD_PULL_MAX * 0.95);
+    // Apagar solta proporcionalmente: depende só do comprimento atual.
+    expect(passwordPullOffset(3)).toBeLessThan(passwordPullOffset(9));
+  });
+
+  it("tremida só com o elástico esticado e cresce com a tensão", () => {
+    expect(passwordTrembleAmplitude(0)).toBe(0);
+    expect(passwordTrembleAmplitude(2)).toBe(0);
+    expect(passwordTrembleAmplitude(8)).toBeGreaterThan(0);
+    expect(passwordTrembleAmplitude(16)).toBeGreaterThan(passwordTrembleAmplitude(8));
+  });
+
+  it("senha puxa no Entrar e no Criar conta, sem simular sucesso", () => {
+    expect(login).toContain("Math.max(password.length, confirmPassword.length)");
+    expect(slingshot).toContain("passwordPullOffset(passwordLength)");
+    expect(slingshot).toContain("data-password-length={passwordLength}");
+    // Lançamento e selo só no sucesso real; foto/nome vêm da sessão.
+    expect(slingshot).toContain('const showPhoto = isSuccess && Boolean(profilePhotoUrl)');
+    expect(login).toContain("user?.user_metadata");
+    expect(login).toContain("startsWith('https://')");
   });
 });

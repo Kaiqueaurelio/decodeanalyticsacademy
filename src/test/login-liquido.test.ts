@@ -61,7 +61,7 @@ describe("login líquido (dois painéis)", () => {
     expect(login).toContain("setIsForgotRa(true)");
     expect(login).toContain("navigate('/esqueci-senha')");
     expect(login).toContain("const MAX_LOGIN_ATTEMPTS = 5;");
-    expect(login).toContain("<LoginSlingshot status={submitStatus} pullLevel={filledLoginFields} />");
+    expect(login).toContain("passwordLength={slingshotPasswordLength}");
     expect(login).toContain("<LoginErrorDominoes />");
     expect(login).toContain("window.setTimeout(completeNavigation, 850)");
   });
