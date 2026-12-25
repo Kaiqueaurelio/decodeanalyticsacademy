@@ -5,25 +5,27 @@ import { PASSWORD_PULL_MAX, passwordPullOffset, passwordTrembleAmplitude } from 
 import owlIcon from "@/assets/owl-icon-144.webp";
 
 /**
- * Microinteração própria do login, inspirada na ideia de um estilingue:
- * cada caractere digitado na senha puxa a corujinha da Academy para trás
- * pelo elástico (apagar solta de volta, na mesma proporção). Ao enviar,
- * a autenticação real roda com o elástico esticado e tremendo; no sucesso
- * ela é lançada pela abertura até o cartão de perfil com o selo de
- * verificado e, no erro, bate num vidro translúcido avermelhado e volta.
+ * Palco do estilingue do login: forquilha grande, elástico em V deformando
+ * junto com a coruja (ou a foto real da sessão), abertura à frente e cartão
+ * de perfil do outro lado. Cada caractere da senha puxa para trás com
+ * física elástica (overshoot ao digitar e ao apagar); no sucesso real ela é
+ * lançada pela abertura até o cartão, que se revela com o selo de
+ * verificado; no erro bate no vidro vermelho, racha e ricocheteia de volta.
  *
  * Não simula verificação inexistente: o lançamento só acontece após o
  * sucesso real do envio (RA/e-mail + senha). Com prefers-reduced-motion,
- * mostra o estado direto, sem voo nem tremida — a puxada da digitação
- * vira posição imediata, sem animação.
+ * mostra o estado direto, sem voo nem tremida.
  */
 
-const AVATAR_BASE_X = 92;
-const TARGET_X = 262;
-const LAUNCH_OFFSET = TARGET_X - AVATAR_BASE_X; // 170
-const BARRIER_HIT_OFFSET = 118; // centro em 210, encostando no vidro em 227
-const LOADING_PULL = -40;
+const AVATAR_BASE_X = 112;
+const AVATAR_Y = 66;
+const TARGET_X = 289;
+const LAUNCH_OFFSET = TARGET_X - AVATAR_BASE_X; // 177
+const BARRIER_HIT_OFFSET = 104; // centro em 216, encostando no vidro em 240
+const LOADING_PULL = -48;
 const MAX_DOTS = 12;
+const FORK_TOP = { x: 58, y: 26 };
+const FORK_BOTTOM = { x: 58, y: 106 };
 
 export function LoginSlingshot({
   status,
@@ -42,12 +44,29 @@ export function LoginSlingshot({
   const prefersReducedMotion = useReducedMotion();
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const bandEndX = useTransform(x, (value) => AVATAR_BASE_X + value - 14);
-  const bandEndYTop = useTransform(y, (value) => 36 + value);
-  const bandEndYBottom = useTransform(y, (value) => 48 + value);
+
+  // Elástico em V: curvas quadráticas das pontas da forquilha até a bolsa
+  // atrás da coruja, deformando junto com a puxada e com a tremida.
+  const bandTopD = useTransform([x, y], ([xv, yv]: number[]) => {
+    const endX = AVATAR_BASE_X + xv - 20;
+    const endY = AVATAR_Y - 12 + yv;
+    const ctrlX = (FORK_TOP.x + endX) / 2;
+    const ctrlY = (FORK_TOP.y + endY) / 2 + Math.max(0, -xv) * 0.12;
+    return `M ${FORK_TOP.x} ${FORK_TOP.y} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
+  });
+  const bandBottomD = useTransform([x, y], ([xv, yv]: number[]) => {
+    const endX = AVATAR_BASE_X + xv - 20;
+    const endY = AVATAR_Y + 12 + yv;
+    const ctrlX = (FORK_BOTTOM.x + endX) / 2;
+    const ctrlY = (FORK_BOTTOM.y + endY) / 2 - Math.max(0, -xv) * 0.12;
+    return `M ${FORK_BOTTOM.x} ${FORK_BOTTOM.y} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
+  });
+  // Inclinação e achatamento conforme a tensão; volta ereta ao soltar.
+  const rotate = useTransform(x, [LOADING_PULL, 0, LAUNCH_OFFSET], [-11, 0, 0]);
+  const scaleX = useTransform(x, [LOADING_PULL, 0, LAUNCH_OFFSET], [0.9, 1, 1.06]);
 
   const pull = passwordPullOffset(passwordLength);
-  const tension = pull / PASSWORD_PULL_MAX;
+  const tension = Math.min(1, pull / PASSWORD_PULL_MAX);
   const isSuccess = status === "success";
   const isError = status === "error";
   const showPhoto = isSuccess && Boolean(profilePhotoUrl);
@@ -63,54 +82,56 @@ export function LoginSlingshot({
 
     if (status === "loading") {
       // Elástico no limite, tremendo enquanto a autenticação real roda.
-      const pullControls = animate(x, LOADING_PULL, { type: "spring", stiffness: 300, damping: 22 });
-      const trembleControls = animate(y, [0, -1.6, 0, 1.6, 0], {
-        duration: 0.45,
+      const pullControls = animate(x, LOADING_PULL, { type: "spring", stiffness: 280, damping: 16 });
+      const trembleControls = animate(y, [0, -2.2, 0, 2.2, 0], {
+        duration: 0.4,
         repeat: Infinity,
         ease: "easeInOut",
       });
       return () => {
         pullControls.stop();
         trembleControls.stop();
+        y.set(0);
       };
     }
 
     if (isSuccess) {
-      // Lançamento rápido com assentamento elástico: total ~0,7s.
+      // Lançamento rápido pela abertura, aterrissagem com assentamento.
       y.set(0);
-      const controls = animate(x, [LAUNCH_OFFSET, LAUNCH_OFFSET - 7, LAUNCH_OFFSET], {
-        duration: 0.7,
-        times: [0.72, 0.88, 1],
+      const controls = animate(x, [LAUNCH_OFFSET + 12, LAUNCH_OFFSET - 8, LAUNCH_OFFSET], {
+        duration: 0.78,
+        times: [0.62, 0.84, 1],
         ease: [0.16, 1, 0.3, 1],
       });
       return () => controls.stop();
     }
 
     if (isError) {
-      // Bate no vidro avermelhado e volta com elástico, sem passar dele.
+      // Voo curto, impacto no vidro vermelho e ricochete de volta.
       y.set(0);
-      const controls = animate(x, [BARRIER_HIT_OFFSET, 66, -12, -pull], {
-        duration: 0.85,
-        times: [0.38, 0.68, 0.88, 1],
+      const controls = animate(x, [BARRIER_HIT_OFFSET, 74, -18, -pull], {
+        duration: 0.9,
+        times: [0.34, 0.62, 0.84, 1],
         ease: "easeOut",
       });
       return () => controls.stop();
     }
 
-    // Digitação: spring até a puxada do comprimento atual; apagar solta
-    // de volta proporcionalmente. Tremida leve conforme a tensão cresce.
-    const pullControls = animate(x, -pull, { type: "spring", stiffness: 320, damping: 21 });
+    // Digitação: spring com overshoot até a puxada atual; apagar solta de
+    // volta com o mesmo elástico. Tremida cresce com a tensão.
+    const pullControls = animate(x, -pull, { type: "spring", stiffness: 260, damping: 14, mass: 0.9 });
     const amplitude = passwordTrembleAmplitude(passwordLength);
     const trembleControls = amplitude > 0
       ? animate(y, [0, -amplitude, 0, amplitude, 0], {
-          duration: 0.55,
+          duration: 0.5,
           repeat: Infinity,
           ease: "easeInOut",
         })
-      : animate(y, 0, { duration: 0.15 });
+      : animate(y, 0, { duration: 0.12 });
     return () => {
       pullControls.stop();
       trembleControls.stop();
+      if (amplitude === 0) y.set(0);
     };
   }, [status, isSuccess, isError, pull, passwordLength, prefersReducedMotion, x, y]);
 
@@ -120,116 +141,170 @@ export function LoginSlingshot({
       data-testid="login-slingshot"
       data-status={status}
       data-password-length={passwordLength}
-      className="relative h-[84px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0a1830]/70"
+      className="relative h-[160px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0a1830]/70"
     >
-      <svg viewBox="0 0 320 84" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+      <svg viewBox="0 0 340 160" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
         <defs>
           <clipPath id="login-slingshot-avatar-clip">
-            <circle cx={AVATAR_BASE_X} cy="42" r="17" />
+            <circle cx={AVATAR_BASE_X} cy={AVATAR_Y} r="22" />
           </clipPath>
         </defs>
 
-        {/* Trilha pontilhada até o cartão */}
-        <line x1="112" y1="42" x2="232" y2="42" stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" strokeDasharray="2 6" strokeLinecap="round" />
+        {/* Trajetória pontilhada em arco até o cartão */}
+        <path
+          d={`M 140 ${AVATAR_Y} Q 196 ${AVATAR_Y - 26} 248 ${AVATAR_Y}`}
+          fill="none"
+          stroke="rgba(255,255,255,0.16)"
+          strokeWidth="2"
+          strokeDasharray="2 7"
+          strokeLinecap="round"
+        />
+
+        {/* Abertura: anel por onde a coruja passa no lançamento */}
+        <circle
+          cx="228"
+          cy={AVATAR_Y}
+          r="31"
+          fill="none"
+          stroke={isSuccess ? "#7cc7dd" : "rgba(255,255,255,0.2)"}
+          strokeWidth="2"
+          strokeDasharray="5 6"
+          strokeLinecap="round"
+        />
 
         {/* Pontinhos da senha: um por caractere, até o teto visual */}
         {Array.from({ length: MAX_DOTS }, (_, index) => (
           <circle
             key={index}
-            cx={118 + index * 9.5}
-            cy="74"
-            r="2.4"
+            cx={118 + index * 11}
+            cy="142"
+            r="3"
             fill={index < dots ? "#7cc7dd" : "rgba(255,255,255,0.14)"}
           />
         ))}
 
-        {/* Cartão de perfil-alvo */}
-        <motion.rect
-          x="238"
-          y="17"
-          width="58"
-          height="50"
-          rx="12"
-          fill={isSuccess ? "rgba(124,199,221,0.14)" : "rgba(255,255,255,0.04)"}
-          stroke={isSuccess ? "#7cc7dd" : isError ? "rgba(248,113,113,0.55)" : "rgba(255,255,255,0.22)"}
-          strokeWidth="1.5"
-        />
-        {/* Nome no cartão: real da sessão no sucesso, Academy antes disso */}
-        <text
-          x="267"
-          y="58"
-          textAnchor="middle"
-          fontSize="7.5"
-          fontWeight="600"
-          fill={isSuccess ? "rgba(238,244,251,0.92)" : "rgba(255,255,255,0.4)"}
+        {/* Cartão de perfil do outro lado, revelado no sucesso */}
+        <motion.g
+          initial={false}
+          animate={
+            isSuccess && !prefersReducedMotion
+              ? { scale: [1, 1.05, 1] }
+              : { scale: 1 }
+          }
+          transition={{ duration: 0.55, delay: isSuccess ? 0.45 : 0, ease: "easeOut" }}
+          style={{ originX: "289px", originY: "70px" }}
         >
-          {cardName.length > 13 ? `${cardName.slice(0, 12)}…` : cardName}
-        </text>
-        <line x1="256" y1="63" x2="278" y2="63" stroke="rgba(255,255,255,0.14)" strokeWidth="3" strokeLinecap="round" />
+          <rect
+            x="252"
+            y="26"
+            width="74"
+            height="88"
+            rx="14"
+            fill={isSuccess ? "rgba(124,199,221,0.16)" : "rgba(255,255,255,0.04)"}
+            stroke={isSuccess ? "#7cc7dd" : isError ? "rgba(248,113,113,0.55)" : "rgba(255,255,255,0.22)"}
+            strokeWidth="1.8"
+          />
+          <text
+            x="289"
+            y="96"
+            textAnchor="middle"
+            fontSize="9"
+            fontWeight="600"
+            fill={isSuccess ? "rgba(238,244,251,0.95)" : "rgba(255,255,255,0.42)"}
+          >
+            {cardName.length > 14 ? `${cardName.slice(0, 13)}…` : cardName}
+          </text>
+          <line x1="272" y1="104" x2="306" y2="104" stroke="rgba(255,255,255,0.16)" strokeWidth="3.5" strokeLinecap="round" />
+        </motion.g>
 
-        {/* Vidro translúcido avermelhado do erro */}
-        <motion.rect
-          x="227"
-          y="11"
-          width="7"
-          height="62"
-          rx="3.5"
-          fill="rgba(248,113,113,0.28)"
-          stroke="rgba(248,113,113,0.75)"
-          strokeWidth="1"
+        {/* Vidro translúcido avermelhado do erro, com rachadura no impacto */}
+        <motion.g
           initial={false}
           animate={{ opacity: isError ? 1 : 0 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
-        />
+          transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
+        >
+          <rect x="240" y="18" width="8" height="96" rx="4" fill="rgba(248,113,113,0.3)" stroke="rgba(248,113,113,0.8)" strokeWidth="1.2" />
+          <motion.path
+            d="M244 66 l-9 -14 M244 66 l10 -9 M244 66 l-11 6 M244 66 l9 13 M244 66 l-4 18 M235 52 l7 4 M254 57 l-6 5"
+            fill="none"
+            stroke="rgba(255,220,220,0.9)"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            initial={false}
+            animate={{ opacity: isError ? 1 : 0 }}
+            transition={{ duration: 0.12, delay: isError && !prefersReducedMotion ? 0.3 : 0 }}
+          />
+        </motion.g>
 
-        {/* Forquilha do estilingue */}
+        {/* Forquilha grande do estilingue */}
         <path
-          d="M54 16 L67 42 L54 68 M67 42 V76"
+          d={`M ${FORK_TOP.x} ${FORK_TOP.y} L 74 ${AVATAR_Y} L ${FORK_BOTTOM.x} ${FORK_BOTTOM.y} M 74 ${AVATAR_Y} V 146`}
           fill="none"
-          stroke="rgba(255,255,255,0.55)"
-          strokeWidth="5"
+          stroke="rgba(255,255,255,0.6)"
+          strokeWidth="7"
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        {/* Elásticos até a corujinha: engrossam conforme a senha estica */}
-        <motion.line x1="54" y1="18" x2={bandEndX} y2={bandEndYTop} stroke="#7cc7dd" strokeWidth={2.2 + tension * 1.6} strokeLinecap="round" initial={false} animate={{ opacity: isSuccess ? 0 : 0.85 }} transition={{ duration: 0.2, delay: isSuccess && !prefersReducedMotion ? 0.3 : 0 }} />
-        <motion.line x1="54" y1="66" x2={bandEndX} y2={bandEndYBottom} stroke="#7cc7dd" strokeWidth={2.2 + tension * 1.6} strokeLinecap="round" initial={false} animate={{ opacity: isSuccess ? 0 : 0.85 }} transition={{ duration: 0.2, delay: isSuccess && !prefersReducedMotion ? 0.3 : 0 }} />
+        <circle cx={FORK_TOP.x} cy={FORK_TOP.y} r="5" fill="#7cc7dd" />
+        <circle cx={FORK_BOTTOM.x} cy={FORK_BOTTOM.y} r="5" fill="#7cc7dd" />
 
-        {/* Corujinha (ou foto real da sessão no sucesso) lançada */}
-        <motion.g style={{ x, y }}>
-          <circle cx={AVATAR_BASE_X} cy="42" r="19" fill="#10233f" stroke={isError ? "rgba(248,113,113,0.8)" : "#7cc7dd"} strokeWidth="2" />
+        {/* Elástico em V deformando junto; some no lançamento */}
+        <motion.path d={bandTopD} fill="none" stroke="#7cc7dd" strokeWidth={2.6 + tension * 2} strokeLinecap="round" initial={false} animate={{ opacity: isSuccess ? 0 : 0.9 }} transition={{ duration: 0.18, delay: isSuccess && !prefersReducedMotion ? 0.22 : 0 }} />
+        <motion.path d={bandBottomD} fill="none" stroke="#7cc7dd" strokeWidth={2.6 + tension * 2} strokeLinecap="round" initial={false} animate={{ opacity: isSuccess ? 0 : 0.9 }} transition={{ duration: 0.18, delay: isSuccess && !prefersReducedMotion ? 0.22 : 0 }} />
+
+        {/* Rastro do lançamento */}
+        {[0, 1, 2].map((index) => (
+          <motion.circle
+            key={index}
+            cy={AVATAR_Y}
+            r={16 - index * 4}
+            fill="rgba(124,199,221,0.35)"
+            initial={false}
+            animate={
+              isSuccess && !prefersReducedMotion
+                ? { cx: [AVATAR_BASE_X, TARGET_X - 30 - index * 26], opacity: [0, 0.7, 0] }
+                : { opacity: 0 }
+            }
+            transition={{ duration: 0.55, delay: index * 0.06, ease: "easeOut" }}
+          />
+        ))}
+
+        {/* Coruja (ou foto real da sessão no sucesso) na bolsa do elástico */}
+        <motion.g style={{ x, y, rotate, scaleX, originX: `${AVATAR_BASE_X}px`, originY: `${AVATAR_Y}px` }}>
+          <circle cx={AVATAR_BASE_X} cy={AVATAR_Y} r="24" fill="#10233f" stroke={isError ? "rgba(248,113,113,0.85)" : "#7cc7dd"} strokeWidth="2.4" />
           {showPhoto ? (
             <image
               href={profilePhotoUrl}
-              x={AVATAR_BASE_X - 17}
-              y="25"
-              width="34"
-              height="34"
+              x={AVATAR_BASE_X - 22}
+              y={AVATAR_Y - 22}
+              width="44"
+              height="44"
               preserveAspectRatio="xMidYMid slice"
               clipPath="url(#login-slingshot-avatar-clip)"
             />
           ) : (
-            <image href={owlIcon} x={AVATAR_BASE_X - 16} y="26" width="32" height="32" preserveAspectRatio="xMidYMid meet" />
+            <image href={owlIcon} x={AVATAR_BASE_X - 20} y={AVATAR_Y - 20} width="40" height="40" preserveAspectRatio="xMidYMid meet" />
           )}
         </motion.g>
 
-        {/* Selo de verificado sobre o cartão */}
+        {/* Selo de verificado surgindo com pop sobre o cartão */}
         <motion.g
           initial={false}
           animate={{
             opacity: isSuccess ? 1 : 0,
-            scale: isSuccess ? 1 : 0.5,
+            scale: isSuccess ? 1 : 0.4,
           }}
           transition={{
-            duration: prefersReducedMotion ? 0 : 0.28,
-            delay: isSuccess && !prefersReducedMotion ? 0.48 : 0,
+            duration: prefersReducedMotion ? 0 : 0.3,
+            delay: isSuccess && !prefersReducedMotion ? 0.58 : 0,
             type: "spring",
-            stiffness: 320,
-            damping: 18,
+            stiffness: 340,
+            damping: 15,
           }}
-          style={{ originX: "292px", originY: "20px" }}
+          style={{ originX: "322px", originY: "30px" }}
         >
-          <circle cx="292" cy="20" r="11" fill="#7cc7dd" />
-          <path d="M286.5 20.5 l4 4 l7-8" fill="none" stroke="#0d1f3c" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="322" cy="30" r="13" fill="#7cc7dd" />
+          <path d="M315.5 30.5 l4.5 4.5 l8-9" fill="none" stroke="#0d1f3c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </motion.g>
       </svg>
     </div>

@@ -89,6 +89,27 @@ describe("login slingshot", () => {
     expect(login).toContain("0_0_36px_rgba(95,182,217,0.22)");
   });
 
+  it("palco em destaque: forquilha grande, abertura, cartão e trajetória", () => {
+    expect(slingshot).toContain('viewBox="0 0 340 160"');
+    expect(slingshot).toContain("FORK_TOP");
+    expect(slingshot).toContain("Abertura: anel");
+    expect(slingshot).toContain("Cartão de perfil do outro lado");
+    expect(slingshot).toContain("Trajetória pontilhada em arco");
+  });
+
+  it("elástico em V deforma junto, com overshoot ao digitar e apagar", () => {
+    expect(slingshot).toContain("bandTopD");
+    expect(slingshot).toContain("bandBottomD");
+    expect(slingshot).toContain("damping: 14");
+    expect(slingshot).toContain("rotate");
+  });
+
+  it("sucesso tem rastro e selo com pop; erro racha o vidro e ricocheteia", () => {
+    expect(slingshot).toContain("Rastro do lançamento");
+    expect(slingshot).toContain("rachadura no impacto");
+    expect(slingshot).toContain("delay: isSuccess && !prefersReducedMotion ? 0.58 : 0");
+  });
+
   it("fuga nunca impede teclado/leitor de tela e no toque é curta", () => {
     expect(login).toContain('aria-describedby="login-fields-hint"');
     expect(login).toContain('id="login-fields-hint"');
