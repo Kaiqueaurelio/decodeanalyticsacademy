@@ -81,4 +81,19 @@ describe("login slingshot", () => {
     expect(login).toContain("user?.user_metadata");
     expect(login).toContain("startsWith('https://')");
   });
+
+  it("botão foge só enquanto faltar campo e assenta com o cartão aceso", () => {
+    expect(login).toContain("const loginFieldsComplete = filledLoginFields === 2");
+    expect(login).toContain("!loginFieldsComplete && !runawayReducedMotion");
+    expect(login).toContain("data-login-complete={loginFieldsComplete}");
+    expect(login).toContain("0_0_36px_rgba(95,182,217,0.22)");
+  });
+
+  it("fuga nunca impede teclado/leitor de tela e no toque é curta", () => {
+    expect(login).toContain('aria-describedby="login-fields-hint"');
+    expect(login).toContain('id="login-fields-hint"');
+    expect(login).toContain("onFocus={settleRunawayOnFocus}");
+    expect(login).toContain("pointerType === 'touch' ? 64 : 118");
+    expect(login).not.toContain("pointerType === 'touch') return");
+  });
 });

@@ -540,7 +540,14 @@ export default function LoginPage() {
       ? 'Falta preencher um campo.'
       : 'Tudo preenchido. Toque em Entrar.';
 
-  const runawayStrength = 0; // botão sempre clicável: validação visível ao enviar
+  // “Catch the Button” adaptado: o botão foge do cursor/toque só enquanto
+  // faltar RA/e-mail ou senha. Preencheu os dois, ele assenta no centro e
+  // o cartão acende. Teclado/leitor de tela nunca são impedidos: o botão
+  // continua focável, Enter envia e o aviso diz o que falta. Com
+  // prefers-reduced-motion não há fuga.
+  const runawayReducedMotion = useReducedMotion();
+  const loginFieldsComplete = filledLoginFields === 2;
+  const runawayStrength = !loginFieldsComplete && !runawayReducedMotion && !isLocked && !loading && submitStatus === 'idle' ? 1 : 0;
   const loginButtonStatus: AsyncStatus = isLocked
     ? 'disabled'
     : submitStatus === 'success'
@@ -550,7 +557,7 @@ export default function LoginPage() {
         : submitStatus;
 
   const evadeFromPointer = (clientX: number, clientY: number, pointerType: string) => {
-    if (runawayStrength === 0 || pointerType === 'touch') return;
+    if (runawayStrength === 0) return;
     const dock = runawayDockRef.current;
     const button = runawayButtonRef.current;
     if (!dock || !button) return;
@@ -570,7 +577,9 @@ export default function LoginPage() {
 
     const now = performance.now();
     const angle = Math.atan2(distanceY, distanceX) + Math.PI + Math.sin(now / 75) * 0.32;
-    const push = Math.min(118, Math.max(48, triggerDistance - distance + 34)) * runawayStrength;
+    // No toque a fuga é curta e sempre dentro do cartão; no mouse, maior.
+    const maxPush = pointerType === 'touch' ? 64 : 118;
+    const push = Math.min(maxPush, Math.max(40, triggerDistance - distance + 34)) * runawayStrength;
     const maxX = Math.max(0, (dockRect.width - buttonRect.width) / 2 - 10);
     const maxY = Math.max(0, (dockRect.height - buttonRect.height) / 2 - 8);
     const targetX = Math.max(-maxX, Math.min(maxX, Math.cos(angle) * push));
@@ -593,6 +602,12 @@ export default function LoginPage() {
       runawayX.set(0);
       runawayY.set(0);
     }
+  };
+
+  // Foco por teclado/leitor de tela sempre assenta o botão no centro.
+  const settleRunawayOnFocus = () => {
+    runawayX.set(0);
+    runawayY.set(0);
   };
 
   useEffect(() => {
@@ -689,7 +704,7 @@ export default function LoginPage() {
             conteúdo troca com deslize vertical curto. Com
             prefers-reduced-motion não há deslize: troca direta.
           */}
-          <div className="relative flex flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#0d1f3c] shadow-[0_24px_80px_rgba(0,0,0,0.45)] lg:grid lg:grid-cols-2">
+          <div className={`relative flex flex-col overflow-hidden rounded-[28px] border bg-[#0d1f3c] transition-[border-color,box-shadow] duration-500 motion-reduce:transition-none lg:grid lg:grid-cols-2 ${loginFieldsComplete && !isReset && !isForgotRa ? 'border-[#5fb6d9]/60 shadow-[0_24px_80px_rgba(0,0,0,0.45),0_0_36px_rgba(95,182,217,0.22)]' : 'border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.45)]'}`}>
             <section
               aria-labelledby="login-form-title"
               className={`relative order-2 min-w-0 transition-transform duration-[620ms] ease-[cubic-bezier(0.65,0,0.25,1)] motion-reduce:transition-none lg:order-none ${isSignUp && !isReset && !isForgotRa ? 'lg:translate-x-full' : 'lg:translate-x-0'}`}
@@ -740,16 +755,16 @@ export default function LoginPage() {
                       {isSignUp && <div className="space-y-2"><Label htmlFor="confirmPassword" className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">Confirmar senha</Label><PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" enterKeyHint="go" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="••••••••" className="min-h-12 border-white/12 bg-[#0a1830] text-white transition-colors placeholder:text-white/25 hover:border-white/25 focus-visible:border-[#5fb6d9] focus-visible:ring-[#5fb6d9]/25" toggleClassName="text-white/35 transition hover:text-[#8fd0e8]" /></div>}
                       <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3"><Checkbox id="terms" aria-label="Aceitar os Termos de Uso e a Política de Privacidade" checked={agreedToTerms} onCheckedChange={(v) => { const accepted = !!v; setAgreedToTerms(accepted); if (accepted) localStorage.setItem(`decode_terms_accepted_${TERMS_VERSION}`, 'true'); else localStorage.removeItem(`decode_terms_accepted_${TERMS_VERSION}`); }} className="mt-0.5 h-4 w-4 shrink-0 !min-h-4 border-white/50 bg-[#0a1830] data-[state=unchecked]:bg-[#0a1830] data-[state=checked]:border-[#1f7ea6] data-[state=checked]:bg-[#1f7ea6] data-[state=checked]:text-white" /><Label htmlFor="terms" className="cursor-pointer select-none text-[11px] leading-relaxed text-white/50">Eu li e concordo com os <button type="button" onClick={() => navigate('/terms')} className="text-[#8fd0e8] underline-offset-2 transition hover:text-white hover:underline">Termos de Uso</button> e a <button type="button" onClick={() => navigate('/transparency')} className="text-[#8fd0e8] underline-offset-2 transition hover:text-white hover:underline">Política de Privacidade</button>.</Label></div>
 
-                      <div className="space-y-3"><div className="flex items-center justify-between gap-2 text-[11px] text-white/40"><span>{loginHint}</span><span className="shrink-0 font-semibold text-[#8fd0e8]">{filledLoginFields}/2</span></div><div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#5fb6d9] transition-all duration-500 motion-reduce:transition-none" style={{ width: `${filledLoginFields * 50}%` }} /></div></div>
+                      <div className="space-y-3"><div className="flex items-center justify-between gap-2 text-[11px] text-white/40"><span id="login-fields-hint">{loginHint}</span><span className="shrink-0 font-semibold text-[#8fd0e8]">{filledLoginFields}/2</span></div><div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#5fb6d9] transition-all duration-500 motion-reduce:transition-none" style={{ width: `${filledLoginFields * 50}%` }} /></div></div>
 
                       <LoginSlingshot status={submitStatus} passwordLength={slingshotPasswordLength} profileName={profileName} profilePhotoUrl={profilePhotoUrl} />
 
                       {unverifiedEmail && !isSignUp ? <AsyncButton type="submit" status={loginButtonStatus} idleLabel="Entrar" loadingLabel="Entrando…" successLabel="Sucesso" errorLabel="Tentar novamente" className="min-h-12 w-full rounded-full bg-[#1f7ea6] font-semibold text-white transition hover:bg-[#278fb8] active:scale-[0.98]" /> : (
-                        <div ref={runawayDockRef} onPointerMove={handleRunawayPointerMove} onPointerLeave={resetRunawayOffset} className="relative flex min-h-[84px] items-center justify-center overflow-hidden rounded-full border border-white/[0.07] bg-[#0a1830]/70 px-3">
+                        <div ref={runawayDockRef} data-login-complete={loginFieldsComplete} onPointerMove={handleRunawayPointerMove} onPointerLeave={resetRunawayOffset} className={`relative flex min-h-[84px] items-center justify-center overflow-hidden rounded-full border px-3 transition-[border-color,box-shadow,background-color] duration-500 motion-reduce:transition-none ${loginFieldsComplete ? 'border-[#5fb6d9]/70 bg-[#0d2a47]/80 shadow-[0_0_0_1px_rgba(95,182,217,0.35),0_0_28px_rgba(95,182,217,0.28)]' : 'border-white/[0.07] bg-[#0a1830]/70'}`}>
                           <div className="pointer-events-none absolute inset-x-8 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-[#5fb6d9]/25 to-transparent" />
                           <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-[7.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#5fb6d9]/30" />
                           <motion.div style={{ x: runawaySpringX, y: runawaySpringY }} className="flex w-full justify-center">
-                                                      <AsyncButton ref={runawayButtonRef} type="submit" disabled={authSettling || loading} onPointerEnter={handleRunawayPointerEnter} status={loginButtonStatus} idleLabel={isLocked ? <><Lock className="mr-1 h-4 w-4" /> Bloqueada</> : isSignUp ? 'Criar conta' : 'Entrar'} loadingLabel={isSignUp ? 'Criando…' : 'Entrando…'} successLabel={isSignUp ? 'Conta criada' : 'Sucesso'} errorLabel="Tentar novamente" className="relative z-10 min-h-12 w-full max-w-full rounded-full border border-[#278fb8] bg-[#1f7ea6] px-4 font-semibold text-white transition hover:bg-[#278fb8] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Entrar no Decode Analytics Academy" />
+                                                      <AsyncButton ref={runawayButtonRef} type="submit" disabled={authSettling || loading} aria-describedby="login-fields-hint" onFocus={settleRunawayOnFocus} onPointerEnter={handleRunawayPointerEnter} onPointerDown={handleRunawayPointerEnter} status={loginButtonStatus} idleLabel={isLocked ? <><Lock className="mr-1 h-4 w-4" /> Bloqueada</> : isSignUp ? 'Criar conta' : 'Entrar'} loadingLabel={isSignUp ? 'Criando…' : 'Entrando…'} successLabel={isSignUp ? 'Conta criada' : 'Sucesso'} errorLabel="Tentar novamente" className="relative z-10 min-h-12 w-auto min-w-[150px] max-w-full rounded-full border border-[#278fb8] bg-[#1f7ea6] px-8 font-semibold text-white transition hover:bg-[#278fb8] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Entrar no Decode Analytics Academy" />
 
                           </motion.div>
                         </div>
