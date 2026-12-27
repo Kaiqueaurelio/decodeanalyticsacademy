@@ -10,11 +10,16 @@ describe('simplified admin navigation', () => {
     }
   });
 
-  it('exposes only the NVIDIA provider in the main navigation', () => {
+  it('keeps the NVIDIA provider clear and every section reachable in the 7 groups', () => {
+    // Decisão 27/12/2026 (Admin 2.0): 7 seções e tudo que existe acessível,
+    // incluindo auditoria/integrações — nada escondido, linguagem simples.
     const visibleGroups = navigation.slice(navigation.indexOf('export const ADMIN_NAV_GROUPS'));
     expect(visibleGroups).toContain("id: 'ai'");
     expect(visibleGroups).toContain('Provedor de IA (NVIDIA)');
-    expect(visibleGroups).not.toContain("id: 'ella-audit'");
-    expect(visibleGroups).not.toContain("id: 'mcp-settings'");
+    expect(visibleGroups).toContain("id: 'ella-audit'");
+    expect(visibleGroups).toContain("id: 'mcp-settings'");
+    for (const group of ['Visão geral', 'Alunos', 'Conteúdo', 'Comunidade', 'Relatórios', 'Qualidade', 'Configurações']) {
+      expect(visibleGroups).toContain(`label: '${group}'`);
+    }
   });
 });
