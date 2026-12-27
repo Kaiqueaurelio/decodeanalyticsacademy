@@ -52,7 +52,7 @@ function KpiCard({ label, value, sub, icon: Icon, color, animate, onClick }: {
   const inner = (
     <>
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-muted-foreground">{label}</span>
+        <span className="text-[13px] font-medium leading-tight text-muted-foreground">{label}</span>
         <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ backgroundColor: `${color}1f`, color }}>
           <Icon className="h-5 w-5" aria-hidden />
         </span>
@@ -259,7 +259,7 @@ export const AdminHomePanel: React.FC<{ onNavigate: (tab: string) => void }> = (
                         <span
                           key={hour}
                           title={`${WEEKDAYS[day]} às ${hour}h: ${count} abertura(s)`}
-                          className="h-4 flex-1 rounded-[3px]"
+                          className="h-5 flex-1 rounded-[3px]"
                           style={{
                             backgroundColor: count === 0
                               ? 'hsl(var(--muted))'
@@ -292,7 +292,7 @@ export const AdminHomePanel: React.FC<{ onNavigate: (tab: string) => void }> = (
               ) : (
                 <ul className="flex flex-wrap items-end gap-3" aria-label="Apostilas por disciplina">
                   {data.categories.map((cat, i) => {
-                    const size = 56 + Math.min(cat.value, 20) * 4;
+                    const size = 44 + Math.min(cat.value, 20) * 2.2;
                     return (
                       <li key={cat.name} className="flex flex-col items-center gap-1 text-center">
                         <span
