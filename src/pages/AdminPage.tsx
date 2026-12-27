@@ -19,6 +19,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { ApostilaVersionHistory } from '@/components/admin/ApostilaVersionHistory';
 import { AdminGlobalSearch } from '@/components/admin/AdminGlobalSearch';
 import { AdminAnalyticsTab } from '@/components/admin/AdminAnalyticsTab';
+import { AdminHomePanel } from '@/components/admin/AdminHomePanel';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -2244,11 +2245,14 @@ export default function AdminPage({ tab: propTab, setTab: propSetTab }: AdminPag
             <div key={tab} className="animate-fade-in">
             {/* OVERVIEW */}
             {tab === 'overview' && (
+              <div className="space-y-6">
+              <AdminHomePanel onNavigate={(newTab) => setTab(newTab as Tab)} />
               <AdminDashboard 
                 onNavigate={(newTab) => setTab(newTab as Tab)} 
                 filterSemester={filterSemester}
                 setFilterSemester={setFilterSemester}
               />
+              </div>
             )}
             {tab === 'apostila-validation' && <ApostilaValidationDashboard externalQuery={searchQuery} />}
             {tab === 'health-dashboard' && <ApostilaHealthDashboard />}
