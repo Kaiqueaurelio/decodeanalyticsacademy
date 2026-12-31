@@ -31,6 +31,8 @@ import { StartHereCard } from '@/components/dashboard/StartHereCard';
 import { WeeklyChallengeCard } from '@/components/dashboard/WeeklyChallengeCard';
 import { RitmoEstudoCard } from '@/components/dashboard/RitmoEstudoCard';
 import { LigaSemanaCard } from '@/components/dashboard/LigaSemanaCard';
+import { DesafioJaneiroCard } from '@/components/dashboard/DesafioJaneiroCard';
+import { TestimonialInviteCard } from '@/components/dashboard/TestimonialInviteCard';
 import { MapaJornadaCard } from '@/components/dashboard/MapaJornadaCard';
 import { certificateEligible } from '@/lib/study-increments';
 import { ExamPlanCard, MilestonesCard } from '@/components/dashboard/FreeFeaturesCards';
@@ -387,7 +389,13 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <StartHereCard apostilasIniciadas={apostilasIniciadas} answeredExercises={answeredExercises} />
+          <StartHereCard
+            apostilasIniciadas={apostilasIniciadas}
+            answeredExercises={answeredExercises}
+            apostilas={apostilasRaw.filter((a) => a.published)}
+            readingProgress={readingProgress}
+            profileSemester={profile?.semester ?? null}
+          />
 
           {/* Dashboard por prioridade: hoje → caminho → conquistas.
               Nenhum card foi removido; só agrupado com hierarquia. */}
@@ -416,6 +424,7 @@ export default function DashboardPage() {
               </div>
               <LigaSemanaCard />
             </div>
+            <DesafioJaneiroCard />
           </section>
 
           <section aria-label="Seu caminho de estudos" className="space-y-4">
@@ -436,6 +445,11 @@ export default function DashboardPage() {
               <p className="text-sm text-muted-foreground">O que você já conquistou e o plano até a prova.</p>
             </div>
             <MilestonesCard answered={answeredExercises} completed={apostilasConcluidas} started={apostilasIniciadas} />
+            <TestimonialInviteCard
+              completedApostilas={apostilasConcluidas}
+              answeredExercises={answeredExercises}
+              level={gamification.xp.level}
+            />
             <CertificatesCard studentName={profile?.full_name} apostilas={apostilas} readingProgress={readingProgress} />
             <div className="grid items-start gap-4 lg:grid-cols-2">
               <ExamPlanCard total={apostilas.length} completed={apostilasConcluidas} />
