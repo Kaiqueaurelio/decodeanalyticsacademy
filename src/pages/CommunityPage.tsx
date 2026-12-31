@@ -19,6 +19,8 @@ import { MentionTextarea, MentionContent } from '@/components/MentionTextarea';
 import { notifyMentions } from '@/lib/mentions';
 import { useLongPress } from '@/hooks/useLongPress';
 import { weeklyCommunityPrompt, communityChannelEmptyState } from '@/lib/agenda-estudos';
+import { DesafioJaneiroCard } from '@/components/dashboard/DesafioJaneiroCard';
+import { ConviteVoltaCard } from '@/components/ConviteVoltaCard';
 import { getEllaAvatarUrl } from '@/lib/ellaAvatar';
 
 interface Channel {
@@ -450,11 +452,25 @@ export default function CommunityPage() {
                 )}
               </Card>
             )}
+            {/* Comunidade viva com dado real: desafio de janeiro com
+                ranking só de participantes e convite pra quem está
+                há dias sem estudar. Nada é postado em nome de
+                ninguém; os botões só levam a ações reais. */}
+            {user && (
+              <div className="mb-4">
+                <DesafioJaneiroCard variant="comunidade" />
+              </div>
+            )}
+            {user && activeChannel && (
+              <ConviteVoltaCard
+                onAnswerWeekly={() => fillComposer(weeklyCommunityPrompt().starter)}
+              />
+            )}
             {/* Pergunta da semana da Ella: motivo semanal pra voltar.
                 Nada é publicado automaticamente — o botão só preenche
                 o compositor para o aluno revisar. */}
             {user && activeChannel && (
-              <Card className="p-4 mb-4">
+              <Card className="p-4 mb-4 border-primary/30">
                 <div className="flex items-start gap-3">
                   <img
                     src={getEllaAvatarUrl()}

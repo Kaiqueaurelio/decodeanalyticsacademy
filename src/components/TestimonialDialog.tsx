@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,7 +18,7 @@ const COURSES = [
   { value: 'OUTRO', label: 'Outro curso' },
 ];
 
-export function TestimonialDialog() {
+export function TestimonialDialog({ trigger }: { trigger?: ReactNode } = {}) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [content, setContent] = useState('');
@@ -52,10 +52,12 @@ export function TestimonialDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2">
-          <MessageSquareQuote className="h-4 w-4" />
-          Deixar depoimento
-        </Button>
+        {trigger ?? (
+          <Button variant="outline" className="gap-2">
+            <MessageSquareQuote className="h-4 w-4" />
+            Deixar depoimento
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent
         className="max-w-md max-h-[90vh] overflow-y-auto"
